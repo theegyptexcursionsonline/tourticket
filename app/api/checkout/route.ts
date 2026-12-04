@@ -974,9 +974,20 @@ export async function POST(request: NextRequest) {
         discountAmount: computedPricing.discount > 0 ? formatMoney(computedPricing.discount) : undefined,
       });
       console.log(`[Checkout] Admin alert sent for booking ${bookingId}`);
+      // Recorded on the booking so staff can see the team was told, as the
+      // payment webhook already does for the bookings it creates.
+      await Booking.updateMany(
+        { _id: { $in: createdBookings.map((booking) => booking._id) } },
+        { $set: { operatorNotificationSentAt: new Date() }, $unset: { operatorNotificationFailedAt: 1, operatorNotificationFailureCode: 1 } },
+      ).catch(() => undefined);
     } catch (emailError) {
       console.error('Failed to send admin alert email:', emailError);
-      // Don't fail the booking if admin email fails
+      // Don't fail the booking if admin email fails, but never leave it silent.
+      const failureCode = (emailError instanceof Error ? emailError.message : 'unknown_error').slice(0, 200);
+      await Booking.updateMany(
+        { _id: { $in: createdBookings.map((booking) => booking._id) } },
+        { $set: { operatorNotificationFailedAt: new Date(), operatorNotificationFailureCode: failureCode } },
+      ).catch(() => undefined);
     }
 
     // CUSTOMER EMAIL: Only send immediately for bank transfers

@@ -46,6 +46,15 @@ function isAttachmentRejection(error: unknown): boolean {
   return /attach|inline|size|too large|payload/.test(details);
 }
 
+/** No address at all for the team's copy of a booking event. Recorded on the booking, never ignored. */
+export class NoOperationsRecipientError extends Error {
+  readonly code = 'no_operations_recipient';
+  constructor(channel: string) {
+    super(`${channel} not sent: no operations address is configured.`);
+    this.name = 'NoOperationsRecipientError';
+  }
+}
+
 export class EmailService {
   private static generateEmailTemplate<T extends object>(type: EmailType, data: T): EmailTemplate {
     return renderEmailTemplate(type, data);
@@ -260,42 +269,44 @@ export class EmailService {
   }
 
   /**
-   * The internal address for a brand's own operations mail.
+   * Who receives the team's copy of a booking event.
    *
-   * The platform inbox belongs to the platform. Falling back to it for a named
-   * white-label brand does two wrong things at once: that brand's operator
-   * never learns about their booking, and the platform's staff receive another
-   * company's customer name, email, phone and pickup address. So a named brand
-   * with no notification address of its own fails closed and says so.
+   * Every brand this storefront serves is a site of the Egypt Excursions Online
+   * network, run by the same operations team. That team works from the platform
+   * inbox (`ADMIN_NOTIFICATION_EMAIL`), so it must hear about every booking on
+   * every brand. Sending a brand's alert only to the brand's own address meant a
+   * paid El Gouna booking (30 Nov 2026) reached a mailbox nobody watches and the
+   * team never learned of it. The brand's own address, when it has a valid one,
+   * still gets a copy.
+   *
+   * Nothing is skipped silently: with no address at all this throws, so the
+   * caller records the failure on the booking instead of marking it notified.
    */
-  private static internalRecipient(
+  private static internalRecipients(
     channel: string,
     data: { tenantId?: string; notificationEmail?: string },
     platformInbox: string | undefined,
-  ): string | null {
+  ): { to: string; cc?: string } {
     const named = Boolean(data.tenantId) && data.tenantId !== 'default';
-    if (named) {
-      if (isValidEmailAddress(data.notificationEmail)) return data.notificationEmail;
-      console.error(
-        `${channel} not sent: tenant "${data.tenantId}" has no notification address, and the platform inbox must not receive another brand's customer data.`,
-      );
-      return null;
+    const platform = isValidEmailAddress(platformInbox) ? platformInbox.trim() : undefined;
+    const brand = named && isValidEmailAddress(data.notificationEmail) ? data.notificationEmail.trim() : undefined;
+    const to = platform ?? brand;
+    if (!to) {
+      console.error(`${channel} not sent: no operations address is configured (tenant "${data.tenantId || 'default'}").`);
+      throw new NoOperationsRecipientError(channel);
     }
-    if (isValidEmailAddress(platformInbox)) return platformInbox;
-    console.warn(`${channel} not sent: no platform notification address is configured.`);
-    return null;
+    const cc = brand && brand.toLowerCase() !== to.toLowerCase() ? brand : undefined;
+    return { to, cc };
   }
 
   // ADMIN BOOKING ALERT
   static async sendAdminBookingAlert(data: AdminAlertData): Promise<void> {
-    const recipient = this.internalRecipient(
+    const { to, cc } = this.internalRecipients(
       'Admin booking alert',
       data,
       process.env.ADMIN_NOTIFICATION_EMAIL,
     );
-    if (!recipient) return;
-
-    await this.deliver('admin-booking-alert', data, recipient);
+    await this.deliver('admin-booking-alert', data, to, cc);
   }
 
   static async sendAdminInviteEmail(data: AdminInviteEmailData): Promise<void> {
@@ -308,12 +319,11 @@ export class EmailService {
 
   // OPERATOR BOOKING UPDATE (sent when admin edits a booking)
   static async sendOperatorBookingUpdate(data: OperatorBookingUpdateData): Promise<void> {
-    const recipient = this.internalRecipient(
+    const { to, cc } = this.internalRecipients(
       'Operator booking update',
       data,
       process.env.OPERATOR_NOTIFICATION_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL,
     );
-    if (!recipient) return;
 
     // Render the change time in Cairo local time instead of a raw UTC ISO
     // string — operators read this to know when the change actually happened.
@@ -326,7 +336,7 @@ export class EmailService {
           hour: 'numeric', minute: '2-digit', hour12: true,
         })} (Cairo time)`;
 
-    await this.deliver('operator-booking-update', { ...data, changedAt }, recipient);
+    await this.deliver('operator-booking-update', { ...data, changedAt }, to, cc);
   }
 
   /** Render and send one message. Every simple sender routes through here. */
@@ -334,6 +344,7 @@ export class EmailService {
     type: EmailType,
     data: T,
     recipient: string | undefined,
+    cc?: string,
   ): Promise<void> {
     if (!isValidEmailAddress(recipient)) throw new InvalidRecipientError('recipient');
     const template = this.generateEmailTemplate(type, data);
@@ -343,6 +354,7 @@ export class EmailService {
       html: template.html,
       text: template.text,
       type,
+      ...(cc ? { cc } : {}),
       fromName: this.fromName(data as { companyName?: string }),
     });
   }

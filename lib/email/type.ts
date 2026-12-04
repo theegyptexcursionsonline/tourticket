@@ -177,8 +177,8 @@ export interface AdminAlertData extends BaseEmailData {
   adminDashboardLink?: string;
   baseUrl?: string;
   /**
-   * The tenant this booking belongs to. A named brand's alert must never fall
-   * back to the platform inbox: that inbox belongs to a different company.
+   * The tenant this booking belongs to. The operations inbox receives every
+   * brand's alert; a named brand's own address gets a copy.
    */
   tenantId?: string;
   /** The brand's own operations address, from its tenant record. */
@@ -220,7 +220,7 @@ export interface OperatorBookingUpdateData extends BaseEmailData {
   bookingId: string;
   tourTitle: string;
   customerPhone?: string;
-  /** See `AdminAlertData.tenantId` — same fail-closed rule. */
+  /** See `AdminAlertData.tenantId` — same routing rule. */
   tenantId?: string;
   /** The brand's own operations address, from its tenant record. */
   notificationEmail?: string;

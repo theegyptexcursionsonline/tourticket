@@ -30,7 +30,7 @@ async function resolveBookingTenant(bookingId: string) {
     /** Matching filter — the default brand's rows predate the field. */
     filter: paidTenantFilter(tenantId),
     branding: paidTenantEmailBranding(tenant),
-    /** The brand's own operations inbox, never the platform's. */
+    /** The brand's own address; it receives a copy beside the operations inbox. */
     notificationEmail: tenant.contactEmail,
   };
 }

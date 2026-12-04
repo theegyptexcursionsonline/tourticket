@@ -1,9 +1,12 @@
 /**
- * Internal operations mail used to go to `ADMIN_NOTIFICATION_EMAIL` no matter
- * whose booking it described. For a white-label brand that did two wrong things
- * at once: the brand's own operator never heard about their booking, and the
- * platform's staff received another company's customer name, email, phone and
- * pickup address.
+ * Who hears about a booking.
+ *
+ * Every brand on this storefront is a site of the Egypt Excursions Online
+ * network, run by one operations team that reads the platform inbox. A paid
+ * El Gouna booking (30 Nov 2026) was announced only to the brand's own mailbox,
+ * so the team never heard of it. The team inbox now receives every brand's
+ * alert and the brand's own address gets a copy; with no address at all the
+ * send fails loudly so the booking records it.
  */
 jest.mock('@/lib/mailgun', () => ({
   __esModule: true,
@@ -12,7 +15,7 @@ jest.mock('@/lib/mailgun', () => ({
   InvalidRecipientError: class extends Error {},
 }));
 
-import { EmailService } from '@/lib/email/emailService';
+import { EmailService, NoOperationsRecipientError } from '@/lib/email/emailService';
 import { sendEmail } from '@/lib/mailgun';
 import { SAMPLES } from '../sampleData';
 
@@ -40,7 +43,9 @@ afterEach(() => {
 describe('admin booking alert routing', () => {
   it('goes to the platform inbox for the platform’s own tenant', async () => {
     await EmailService.sendAdminBookingAlert(alert({ tenantId: 'default' }));
+    expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].to).toBe('platform-ops@example.com');
+    expect(send.mock.calls[0][0].cc).toBeUndefined();
   });
 
   it('treats a missing tenantId as the platform tenant', async () => {
@@ -48,35 +53,63 @@ describe('admin booking alert routing', () => {
     expect(send.mock.calls[0][0].to).toBe('platform-ops@example.com');
   });
 
-  it('goes to the brand’s own address for a named tenant', async () => {
+  it('ignores a notification address passed for the platform tenant', async () => {
+    await EmailService.sendAdminBookingAlert(alert({ tenantId: 'default', notificationEmail: 'someone@example.org' }));
+    expect(send.mock.calls[0][0]).toMatchObject({ to: 'platform-ops@example.com' });
+    expect(send.mock.calls[0][0].cc).toBeUndefined();
+  });
+
+  it('reaches the team inbox for a network brand and copies the brand’s own address', async () => {
     await EmailService.sendAdminBookingAlert(alert({
       tenantId: 'el-gouna',
       notificationEmail: 'ops@elgounaexcursions.example',
       companyName: 'El Gouna Excursions',
     }));
 
+    expect(send).toHaveBeenCalledTimes(1);
     const message = send.mock.calls[0][0];
-    expect(message.to).toBe('ops@elgounaexcursions.example');
+    expect(message.to).toBe('platform-ops@example.com');
+    expect(message.cc).toBe('ops@elgounaexcursions.example');
     expect(message.fromName).toBe('El Gouna Excursions');
     expect(message.html).toContain('El Gouna Excursions');
-    expect(message.html).not.toContain('Egypt Excursions Online');
   });
 
-  it('FAILS CLOSED rather than leaking a brand’s customer to the platform inbox', async () => {
-    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
-
+  it('reaches the team inbox for a brand with no address of its own', async () => {
     await EmailService.sendAdminBookingAlert(alert({ tenantId: 'el-gouna' }));
-
-    expect(send).not.toHaveBeenCalled();
-    const logged = error.mock.calls.flat().join(' ');
-    expect(logged).toContain('el-gouna');
-    expect(logged).toMatch(/must not receive another brand/i);
+    expect(send.mock.calls[0][0].to).toBe('platform-ops@example.com');
+    expect(send.mock.calls[0][0].cc).toBeUndefined();
   });
 
-  it('skips quietly when the platform has no inbox configured', async () => {
+  it('does not copy the same address twice', async () => {
+    await EmailService.sendAdminBookingAlert(alert({ tenantId: 'el-gouna', notificationEmail: 'PLATFORM-OPS@example.com' }));
+    expect(send.mock.calls[0][0].cc).toBeUndefined();
+  });
+
+  it('ignores a malformed brand address rather than failing the team’s alert', async () => {
+    await EmailService.sendAdminBookingAlert(alert({ tenantId: 'el-gouna', notificationEmail: 'not an address' }));
+    expect(send.mock.calls[0][0]).toMatchObject({ to: 'platform-ops@example.com' });
+    expect(send.mock.calls[0][0].cc).toBeUndefined();
+  });
+
+  it('falls back to the brand’s own address when the team inbox is not configured', async () => {
     delete process.env.ADMIN_NOTIFICATION_EMAIL;
-    await EmailService.sendAdminBookingAlert(alert({ tenantId: 'default' }));
+    await EmailService.sendAdminBookingAlert(alert({ tenantId: 'el-gouna', notificationEmail: 'ops@elgounaexcursions.example' }));
+    expect(send.mock.calls[0][0].to).toBe('ops@elgounaexcursions.example');
+    expect(send.mock.calls[0][0].cc).toBeUndefined();
+  });
+
+  it('fails loudly, never silently, when there is no address at all', async () => {
+    delete process.env.ADMIN_NOTIFICATION_EMAIL;
+    await expect(EmailService.sendAdminBookingAlert(alert({ tenantId: 'default' })))
+      .rejects.toMatchObject({ code: 'no_operations_recipient' });
+    await expect(EmailService.sendAdminBookingAlert(alert({ tenantId: 'el-gouna' })))
+      .rejects.toBeInstanceOf(NoOperationsRecipientError);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('passes a provider failure back to the caller so it is recorded', async () => {
+    send.mockRejectedValueOnce(Object.assign(new Error('provider down'), { status: 503 }));
+    await expect(EmailService.sendAdminBookingAlert(alert({ tenantId: 'el-gouna' }))).rejects.toThrow('provider down');
   });
 });
 
@@ -87,19 +120,25 @@ describe('operator booking update routing', () => {
     expect(send.mock.calls[0][0].to).toBe('operations@example.com');
   });
 
-  it('goes to the brand’s own address for a named tenant', async () => {
+  it('reaches the operator inbox for a network brand and copies the brand', async () => {
     process.env.OPERATOR_NOTIFICATION_EMAIL = 'operations@example.com';
     await EmailService.sendOperatorBookingUpdate(operatorUpdate({
       tenantId: 'el-gouna',
       notificationEmail: 'ops@elgounaexcursions.example',
       companyName: 'El Gouna Excursions',
     }));
-    expect(send.mock.calls[0][0].to).toBe('ops@elgounaexcursions.example');
+    expect(send.mock.calls[0][0]).toMatchObject({ to: 'operations@example.com', cc: 'ops@elgounaexcursions.example' });
   });
 
-  it('fails closed for a named tenant with no address of its own', async () => {
-    process.env.OPERATOR_NOTIFICATION_EMAIL = 'operations@example.com';
+  it('uses the platform inbox when no operator inbox is set', async () => {
     await EmailService.sendOperatorBookingUpdate(operatorUpdate({ tenantId: 'el-gouna' }));
+    expect(send.mock.calls[0][0].to).toBe('platform-ops@example.com');
+  });
+
+  it('fails loudly with no address at all', async () => {
+    delete process.env.ADMIN_NOTIFICATION_EMAIL;
+    await expect(EmailService.sendOperatorBookingUpdate(operatorUpdate({ tenantId: 'el-gouna' })))
+      .rejects.toMatchObject({ code: 'no_operations_recipient' });
     expect(send).not.toHaveBeenCalled();
   });
 });
