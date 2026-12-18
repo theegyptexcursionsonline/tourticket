@@ -70,7 +70,8 @@ async function POSTHandler(request: NextRequest) {
               } 
             } 
           } 
-        }]
+        }],
+        { updatePipeline: true }
       );
 
       results.tours.count = tourImageResult.modifiedCount;
@@ -186,7 +187,8 @@ async function POSTHandler(request: NextRequest) {
               } 
             } 
           } 
-        }]
+        }],
+        { updatePipeline: true }
       );
 
       results.attractionPages.count = attractionHeroResult.modifiedCount;

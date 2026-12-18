@@ -131,7 +131,7 @@ async function claimNext(now: Date): Promise<ClaimedEvent | null> {
       },
       $inc: { attempts: 1 },
     },
-    { new: true, sort: { availableAt: 1, createdAt: 1 } },
+    { returnDocument: 'after', sort: { availableAt: 1, createdAt: 1 } },
   ).lean<ClaimedEvent | null>();
   return claimed;
 }

@@ -407,7 +407,7 @@ describe('PUT /api/admin/content/category', () => {
         }),
         $inc: { __v: 1 },
       },
-      { new: true, runValidators: true, context: 'query' },
+      { returnDocument: 'after', runValidators: true, context: 'query' },
     );
     expect(await response.json()).toEqual(expect.objectContaining({ revision: 6, liveUrl: `https://egypt-excursionsonline.com/categories/${validCategory.slug}` }));
   });

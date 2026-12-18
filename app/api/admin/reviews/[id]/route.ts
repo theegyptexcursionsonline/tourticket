@@ -27,7 +27,7 @@ async function PATCHHandler(
     const updatedReview = await Review.findOneAndUpdate(
       { _id: id, ...DEFAULT_TENANT_FILTER },
       { verified },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updatedReview) {

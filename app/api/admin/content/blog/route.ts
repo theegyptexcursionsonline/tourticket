@@ -552,7 +552,7 @@ async function PUTHandler(req: NextRequest) {
         contentEngineUpdateReceiptId: { $exists: false },
       },
       { $set: update, $inc: { __v: 1 } },
-      { new: true, runValidators: true, context: "query" },
+      { returnDocument: "after", runValidators: true, context: "query" },
     );
     if (!updated) {
       const current = await Blog.findOne(naturalFilter).select("+contentEngineUpdateReceiptId");

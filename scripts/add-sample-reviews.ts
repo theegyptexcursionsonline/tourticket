@@ -126,8 +126,7 @@ async function addSampleReviews() {
           firstName: reviewer.firstName,
           lastName: reviewer.lastName,
           email,
-          password: 'hashedpassword123',
-          isVerified: true
+          password: 'hashedpassword123'
         });
       }
 

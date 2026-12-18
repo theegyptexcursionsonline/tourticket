@@ -191,6 +191,7 @@ describeWithMongo('FoxesConnect booking-event real Mongo invariants', () => {
         paymentStatus: 'paid',
         paymentConfirmedAt: { $ifNull: ['$paymentConfirmedAt', confirmedAt] },
       } }],
+      { updatePipeline: true },
     );
 
     const durable = await Booking.find({ _id: { $in: rows.map((row) => row._id) } }).sort({ _id: 1 });

@@ -71,7 +71,7 @@ describe('tour booking cutoff updates', () => {
   it('saves a scoped cutoff alone without content providers', async () => {
     const response = await PUT(request({ bookingCutoffMinutes: 120 }), context);
     expect(response.status).toBe(200);
-    expect(mockFindOneAndUpdate).toHaveBeenCalledWith(expect.objectContaining({ $or: expect.any(Array) }), expect.objectContaining({ $set: expect.objectContaining({ bookingCutoffMinutes: 120 }) }), { new: true, runValidators: true });
+    expect(mockFindOneAndUpdate).toHaveBeenCalledWith(expect.objectContaining({ $or: expect.any(Array) }), expect.objectContaining({ $set: expect.objectContaining({ bookingCutoffMinutes: 120 }) }), { returnDocument: 'after', runValidators: true });
     expect(mockAutoTranslateTour).not.toHaveBeenCalled();
     expect(mockDeleteTourFromAlgolia).not.toHaveBeenCalled();
   });

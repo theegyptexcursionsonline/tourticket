@@ -371,7 +371,7 @@ export async function persistPreparedCheckoutQuote(input: {
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   ).lean();
   if (
     !savedQuote

@@ -694,7 +694,7 @@ async function claimCanonicalMobileBooking(input: {
       },
       { $unset: 'inventoryReservationFailureCode' },
     ],
-    { new: true },
+    { returnDocument: 'after', updatePipeline: true },
   ).lean<CanonicalMobileBooking | null>();
   if (!claimed) {
     throw new MobileCommerceError(409, 'BOOKING_COMMIT_CONFLICT', 'The booking was claimed by different commerce evidence.');
@@ -815,6 +815,7 @@ export async function commitMobileCommerceHold(
       },
       { $unset: 'inventoryReservationFailureCode' },
     ],
+    { updatePipeline: true },
   );
   if (finalized.matchedCount !== 1) {
     throw new MobileCommerceError(503, 'BOOKING_COMMIT_RECEIPT_FAILED', 'Inventory was protected, but its booking receipt needs reconciliation.');

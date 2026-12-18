@@ -91,7 +91,7 @@ export async function resolveEffectivePrice(input: { tourId: string; optionKey?:
     version: override?.version ?? 0,
     overrideId: override?._id ? String(override._id) : null,
     executionId: override?.executionId ?? null,
-    source: override ? 'override' : 'catalogue',
+    source: override ? 'override' as const : 'catalogue' as const,
     sourceVersion: pricingCatalogueVersion(tour),
   };
 }

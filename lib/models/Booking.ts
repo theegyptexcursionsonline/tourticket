@@ -22,8 +22,8 @@ export const BOOKING_STATUSES: BookingStatus[] = ['Confirmed', 'Pending', 'Compl
 export interface IBooking extends Document {
   tenantId: string;
   bookingReference: string;
-  tour: mongoose.Schema.Types.ObjectId;
-  user: mongoose.Schema.Types.ObjectId;
+  tour: mongoose.Types.ObjectId;
+  user: mongoose.Types.ObjectId;
   date: Date;
   dateString?: string; // YYYY-MM-DD format - timezone-safe for display
   time: string;
@@ -84,8 +84,8 @@ export interface IBooking extends Document {
   operatorNotificationFailureCode?: string;
   paymentMethod?: string;
   specialRequests?: string;
-  customerPhone?: string;
-  customerCountry?: string;
+  customerPhone?: string | null;
+  customerCountry?: string | null;
   pickupLocation?: string;
   pickupAddress?: string;
   internalNotes?: string;

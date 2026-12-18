@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import type Stripe from 'stripe';
 import Booking, { type BookingStatus } from '@/lib/models/Booking';
@@ -12,7 +13,7 @@ export type BookingRefundKind = 'customer_cancel' | 'admin_cancel' | 'admin_full
 export type BookingRefundState = 'not_required' | 'manual_required' | 'pending' | 'succeeded' | 'failed';
 
 type RefundBooking = {
-  _id: unknown;
+  _id: Types.ObjectId;
   __v: number;
   tenantId: string;
   user: unknown;
@@ -229,7 +230,7 @@ async function finalizeWithoutStripe(input: {
         },
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<RefundBooking | null>();
   if (updated) {
     return {
@@ -379,7 +380,7 @@ export async function requestBookingRefund(
         },
         $inc: { __v: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean<RefundBooking | null>();
     if (claimed) booking = claimed;
     else {
@@ -503,7 +504,7 @@ export async function requestBookingRefund(
         },
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<RefundBooking | null>();
   if (finalized) {
     return {
@@ -570,7 +571,7 @@ export async function reconcileStripeBookingRefund(refund: Stripe.Refund) {
         refundCompletedAt: now,
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<RefundBooking | null>();
   return { handled: true, finalized: Boolean(updated), state: 'succeeded', bookingId };
 }
@@ -633,7 +634,7 @@ export async function reconcileUnboundStripeRefund(refund: Stripe.Refund) {
         refundReason: 'Automatic payment reconciliation',
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<RefundBooking | null>();
   return {
     handled: true,

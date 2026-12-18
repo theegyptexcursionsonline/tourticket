@@ -115,7 +115,7 @@ async function POSTHandler(request: NextRequest) {
           ...Object.fromEntries(PENDING_ADMIN_FIELDS.map((field) => [field, 1])),
         },
       },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
     if (!accepted) {
       return NextResponse.json(

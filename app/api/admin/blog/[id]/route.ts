@@ -48,7 +48,7 @@ async function PUTHandler(
       { _id: id, ...DEFAULT_TENANT_FILTER, archivedAt: null, ...(expectedRevision !== undefined ? { __v: expectedRevision } : {}) },
       { $set: data, $inc: { __v: 1 } },
       { 
-        new: true, 
+        returnDocument: 'after', 
         runValidators: true 
       }
     );

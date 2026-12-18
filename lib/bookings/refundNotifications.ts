@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import Booking from '@/lib/models/Booking';
+import Booking, { type IBooking } from '@/lib/models/Booking';
 import Tour from '@/lib/models/Tour';
 import User from '@/lib/models/user';
 import { EmailService } from '@/lib/email/emailService';
@@ -106,7 +106,7 @@ export async function sendBookingRefundNotification(bookingId: string): Promise<
       },
       $inc: { refundNotificationAttempts: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).populate([{ path: 'tour', model: Tour }, { path: 'user', model: User }]);
   if (!booking) return { customer: 'already_handled', operator: 'skipped' };
 
@@ -238,7 +238,7 @@ export async function sendBookingRefundNotification(bookingId: string): Promise<
   return { customer: 'sent', operator };
 }
 
-const FINAL_REFUND_STATES = ['succeeded', 'not_required', 'manual_required'];
+const FINAL_REFUND_STATES: NonNullable<IBooking['refundState']>[] = ['succeeded', 'not_required', 'manual_required'];
 
 /**
  * Admin-initiated resend of a booking's notification emails.

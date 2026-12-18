@@ -133,7 +133,7 @@ async function PUTHandler(request: NextRequest) {
     const settings = await HeroSettings.findOneAndUpdate(
       { isActive: true },
       body,
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: 'after', upsert: true, runValidators: true }
     );
 
     revalidateStorefrontContent();

@@ -1,7 +1,7 @@
 import dbConnect from '@/lib/dbConnect';
 import Tour, { type ITour } from '@/lib/models/Tour';
 import { NextRequest, NextResponse } from 'next/server';
-import mongoose, { type FilterQuery } from 'mongoose';
+import mongoose, { type QueryFilter } from 'mongoose';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { rankLiveSearchResults } from '@/lib/search/liveSearchRanking';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
         // Only show tours from the default tenant (exclude German/other tenant tours)
         if (!searchQuery) {
             // Return tours based on filters when no search query
-            const query: FilterQuery<ITour> = { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER };
+            const query: QueryFilter<ITour> = { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER };
 
             const categories = searchParams.get('categories');
             if (categories) {

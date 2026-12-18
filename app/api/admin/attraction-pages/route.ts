@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     // Then populate categoryId manually for better error handling
     const pagesWithCategories = await Promise.all(
       pages.map(async (page) => {
-        let categoryId: unknown = page.categoryId;
+        let categoryId: mongoose.Types.ObjectId | { _id: mongoose.Types.ObjectId } | null | undefined = page.categoryId;
         if (page.categoryId) {
           try {
             const category = await Category.findOne({

@@ -105,7 +105,7 @@ export async function requestNewsletterSubscription(input: {
         },
         $inc: { generation: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
     consent = reactivated || await loadConsent(key);
     replayed = !reactivated;

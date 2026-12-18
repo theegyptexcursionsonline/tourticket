@@ -71,7 +71,7 @@ async function PUTHandler(request: NextRequest) {
         $set: { paymentExperience: body.paymentExperience },
         $setOnInsert: { tenantId: 'default' },
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     ).select('paymentExperience updatedAt -_id').lean<{
       paymentExperience: unknown;
       updatedAt?: Date;

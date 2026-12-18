@@ -1,7 +1,8 @@
+import type { Types } from 'mongoose';
 import CheckoutPaymentQuote from '@/lib/models/CheckoutPaymentQuote';
 
 export type PersistedWebhookQuote = {
-  _id: unknown;
+  _id: Types.ObjectId;
   paymentIntentId: string;
   checkoutSessionId?: string;
   quoteBinding: string;
@@ -52,7 +53,7 @@ export async function loadWebhookPaymentQuote(input: {
       paymentIntentId: hostedQuote.checkoutSessionId,
     },
     { $set: { paymentIntentId: input.paymentIntentId } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<PersistedWebhookQuote | null>();
   if (adopted) return adopted;
 

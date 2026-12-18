@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
-import BookingSupportRequest from '@/lib/models/BookingSupportRequest';
+import BookingSupportRequest, { type BookingSupportRequestStatus } from '@/lib/models/BookingSupportRequest';
 import { requireAdminAuth } from '@/lib/auth/adminAuth';
 import { recordAdminMutation, withAdminAudit } from '@/lib/admin/adminAudit';
 
@@ -18,9 +18,11 @@ export async function GET(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
   await dbConnect();
   const params = request.nextUrl.searchParams;
-  const status = params.get('status');
+  const rawStatus = params.get('status');
   const cursor = params.get('cursor');
-  if (status && !['received', 'in_progress', 'resolved', 'withdrawn'].includes(status)) {
+  const listedStatuses: readonly BookingSupportRequestStatus[] = ['received', 'in_progress', 'resolved', 'withdrawn'];
+  const status = listedStatuses.find((candidate) => candidate === rawStatus);
+  if (rawStatus && !status) {
     return NextResponse.json({ success: false, error: 'Invalid status filter' }, { status: 400 });
   }
   if (cursor && !mongoose.isValidObjectId(cursor)) {
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest) {
   }
   const rows = await BookingSupportRequest.find({
     tenantId: TENANT_ID,
-    status: status ? status : { $in: ['received', 'in_progress'] },
+    status: status ? status : { $in: ['received', 'in_progress'] as BookingSupportRequestStatus[] },
     ...(cursor ? { _id: { $lt: new mongoose.Types.ObjectId(cursor) } } : {}),
   })
     .sort({ _id: -1 })
@@ -77,7 +79,7 @@ async function PATCHHandler(request: NextRequest) {
   const note = typeof body.note === 'string' ? body.note.replace(/\s+/g, ' ').trim().slice(0, 600) : '';
   if (!requestId || !status) return NextResponse.json({ success: false, error: 'requestId and status (in_progress|resolved) are required' }, { status: 400 });
   await dbConnect();
-  const from = status === 'in_progress' ? ['received'] : ['received', 'in_progress'];
+  const from: BookingSupportRequestStatus[] = status === 'in_progress' ? ['received'] : ['received', 'in_progress'];
   const updated = await BookingSupportRequest.findOneAndUpdate(
     { tenantId: TENANT_ID, requestId, status: { $in: from } },
     {
@@ -86,7 +88,7 @@ async function PATCHHandler(request: NextRequest) {
         ...(status === 'resolved' ? { resolvedAt: new Date(), resolvedBy: auth.email ?? auth.userId ?? 'admin', resolutionNote: note || null } : {}),
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   )
     .select('requestId status bookingReference actionKind')
     .lean();

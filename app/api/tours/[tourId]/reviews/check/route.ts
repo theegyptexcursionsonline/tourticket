@@ -1,6 +1,6 @@
 // app/api/tours/[tourId]/reviews/check/route.ts
 import dbConnect from '@/lib/dbConnect';
-import Booking from '@/lib/models/Booking';
+import Booking, { type BookingStatus } from '@/lib/models/Booking';
 import Review from '@/lib/models/Review';
 import Tour from '@/lib/models/Tour';
 import { NextResponse, NextRequest } from 'next/server';
@@ -11,7 +11,9 @@ interface Params {
   tourId: string;
 }
 
-const REVIEW_ELIGIBLE_STATUSES = ['Confirmed', 'Completed', 'confirmed', 'completed'];
+// Older bookings can still hold lowercase statuses, which the database matches as
+// stored, so this list deliberately reaches beyond the model's status type.
+const REVIEW_ELIGIBLE_STATUSES = ['Confirmed', 'Completed', 'confirmed', 'completed'] as string[] as BookingStatus[];
 
 export async function GET(
   request: NextRequest,

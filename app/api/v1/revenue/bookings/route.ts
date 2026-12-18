@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Booking, { type IBooking } from '@/lib/models/Booking';
-import type { FilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import Tour from '@/lib/models/Tour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { authenticateRevenueRequest } from '@/lib/revenue/machineResponse';
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   if ((departureFrom && !/^\d{4}-\d{2}-\d{2}$/.test(departureFrom)) || (departureTo && !/^\d{4}-\d{2}-\d{2}$/.test(departureTo))) {
     return NextResponse.json({ error: { code: 'INVALID_DATE_RANGE', message: 'Departure dates must use YYYY-MM-DD.' } }, { status: 422 });
   }
-  const query: FilterQuery<IBooking> = { tour: requestedTourId || { $in: tourIds } };
+  const query: QueryFilter<IBooking> = { tour: requestedTourId || { $in: tourIds } };
   if (departureFrom || departureTo) query.date = { ...(departureFrom ? { $gte: departureFrom } : {}), ...(departureTo ? { $lte: departureTo } : {}) };
   if (updatedSince) {
     const boundary = new Date(updatedSince);

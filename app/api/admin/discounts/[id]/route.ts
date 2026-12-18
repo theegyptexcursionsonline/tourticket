@@ -25,7 +25,7 @@ async function PUTHandler(request: NextRequest, { params }: { params: Promise<{ 
     if ((values.discountType ?? existing.discountType) === 'percentage' && (values.value ?? existing.value) > 100) throw new DiscountInputError('A percentage discount cannot exceed 100%.');
     if (values.code && values.code !== existing.code && await Discount.exists({ ...discountTenantFilter(), code: values.code, _id: { $ne: id } })) return discountMutationError({ code: 11000 });
     const updatedDiscount = await Discount.findOneAndUpdate({ ...filter, discountType: existing.discountType, value: existing.value }, { $set: values }, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 

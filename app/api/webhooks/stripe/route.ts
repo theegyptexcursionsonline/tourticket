@@ -334,6 +334,7 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
           paymentConfirmedAt: { $ifNull: ['$paymentConfirmedAt', confirmedAt] },
           paymentConfirmedBy: `stripe:${paymentId}`,
         } }],
+        { updatePipeline: true },
       );
       const admitted = await Booking.find({ paymentId }).sort({ paymentItemIndex: 1, createdAt: 1 });
       if (!matchesPaidCheckoutItems(admitted, paidCart, tenantValue)
@@ -778,6 +779,7 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
       paymentConfirmedAt: { $ifNull: ['$paymentConfirmedAt', recoveredConfirmedAt] },
       paymentConfirmedBy: `stripe:${paymentId}`,
     } }],
+    { updatePipeline: true },
   );
 
   // Queue only a fresh post-update snapshot. Some multi-item races contribute

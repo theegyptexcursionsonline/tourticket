@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Tour, { type ITour } from '@/lib/models/Tour';
-import mongoose, { type FilterQuery } from 'mongoose';
+import mongoose, { type QueryFilter } from 'mongoose';
 import Fuse from 'fuse.js';
 import { durationValuesMatchingBuckets, parseDurationBuckets } from '@/lib/tours/durationFilter';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
@@ -22,7 +22,7 @@ const fuseOptions = {
     ignoreLocation: true
 };
 
-async function performTextSearch(searchQuery: string, additionalFilters: FilterQuery<ITour> = {}) {
+async function performTextSearch(searchQuery: string, additionalFilters: QueryFilter<ITour> = {}) {
     try {
         // Try MongoDB text search first
         const textSearchResults = await Tour.find({
@@ -103,7 +103,7 @@ export async function GET(request: Request) {
 
         // Build additional filters - ALWAYS filter for published tours only
         // Exclude German/other tenant tours — only show default tenant content
-        const additionalFilters: FilterQuery<ITour> = {
+        const additionalFilters: QueryFilter<ITour> = {
             ...DEFAULT_TENANT_FILTER,
             ...PUBLIC_CONTENT_FILTER,
         };

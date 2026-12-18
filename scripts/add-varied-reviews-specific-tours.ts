@@ -98,8 +98,7 @@ async function addVariedReviewsToSpecificTours() {
           firstName: reviewer.firstName,
           lastName: reviewer.lastName,
           email,
-          password: 'hashedpassword123',
-          isVerified: true
+          password: 'hashedpassword123'
         });
       }
 

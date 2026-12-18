@@ -65,7 +65,7 @@ describe('unbound Stripe refund reconciliation', () => {
           refundAmount: 86.4,
         }),
       }),
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 

@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
           adminLockUntil: '',
         },
       },
-      { new: true, runValidators: false },
+      { returnDocument: 'after', runValidators: false },
     );
 
     // The token hash is claimed and removed in the same database mutation as

@@ -339,7 +339,7 @@ CategorySchema.index({ contentEnginePublishReceiptId: 1 }, { unique: true, spars
 CategorySchema.index({ contentEngineUpdateReceiptId: 1 }, { unique: true, sparse: true });
 
 // Pre-save middleware
-CategorySchema.pre('save', function(next) {
+CategorySchema.pre('save', function() {
   // Auto-generate slug from name if not provided
   if (this.isModified('name') && !this.isModified('slug')) {
     this.slug = this.name
@@ -360,7 +360,6 @@ CategorySchema.pre('save', function(next) {
     this.metaDescription = this.description.length > 160 ? this.description.substring(0, 157) + '...' : this.description;
   }
   
-  next();
 });
 
 // Post-save hook to sync to Algolia

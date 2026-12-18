@@ -334,28 +334,35 @@ async function POSTHandler(request: NextRequest) {
       phone: normalizeBoundedText(rawCustomer?.phone, { minimum: 1, maximum: 50 }),
       country: normalizeBoundedText(rawCustomer?.country, { minimum: 1, maximum: 100 }),
     };
-    const normalizedSpecialRequests = specialRequests === undefined
+    const rawSpecialRequests = specialRequests === undefined
       ? undefined
       : normalizeBoundedText(specialRequests, { minimum: 1, maximum: 1_000, collapseWhitespace: false });
-    const normalizedHotelPickupDetails = hotelPickupDetails === undefined
+    const rawHotelPickupDetails = hotelPickupDetails === undefined
       ? undefined
       : normalizeBoundedText(hotelPickupDetails, { minimum: 1, maximum: 300, collapseWhitespace: false });
-    const normalizedPickupLocation = pickupLocation === undefined
+    const rawPickupLocation = pickupLocation === undefined
       ? undefined
       : normalizeBoundedText(pickupLocation, { minimum: 1, maximum: 200 });
-    const normalizedPickupAddress = pickupAddress === undefined
+    const rawPickupAddress = pickupAddress === undefined
       ? undefined
       : normalizeBoundedText(pickupAddress, { minimum: 1, maximum: 300, collapseWhitespace: false });
-    const normalizedInternalNotes = internalNotes === undefined
+    const rawInternalNotes = internalNotes === undefined
       ? undefined
       : normalizeBoundedText(internalNotes, { minimum: 1, maximum: 2_000, collapseWhitespace: false });
-    if ((specialRequests !== undefined && !normalizedSpecialRequests)
-      || (hotelPickupDetails !== undefined && !normalizedHotelPickupDetails)
-      || (pickupLocation !== undefined && !normalizedPickupLocation)
-      || (pickupAddress !== undefined && !normalizedPickupAddress)
-      || (internalNotes !== undefined && !normalizedInternalNotes)) {
+    if ((specialRequests !== undefined && !rawSpecialRequests)
+      || (hotelPickupDetails !== undefined && !rawHotelPickupDetails)
+      || (pickupLocation !== undefined && !rawPickupLocation)
+      || (pickupAddress !== undefined && !rawPickupAddress)
+      || (internalNotes !== undefined && !rawInternalNotes)) {
       return NextResponse.json({ error: 'One or more booking detail fields are invalid or too long.' }, { status: 400 });
     }
+    // A supplied field that failed normalization was rejected above, so each is
+    // now either a valid string or absent.
+    const normalizedSpecialRequests = rawSpecialRequests ?? undefined;
+    const normalizedHotelPickupDetails = rawHotelPickupDetails ?? undefined;
+    const normalizedPickupLocation = rawPickupLocation ?? undefined;
+    const normalizedPickupAddress = rawPickupAddress ?? undefined;
+    const normalizedInternalNotes = rawInternalNotes ?? undefined;
     let normalizedHotelPickupLocation: {
       address: string;
       lat: number;

@@ -12,7 +12,7 @@ beforeAll(async () => {
 afterAll(async () => { await mongoose.disconnect(); await server?.stop(); });
 beforeEach(async () => { await Discount.deleteMany({}); });
 it('keeps global code uniqueness, including cross-brand and concurrent conflicts', async () => {
-  const data={code:'QA20',discountType:'percentage',value:20,isActive:true};
+  const data={code:'QA20',discountType:'percentage' as const,value:20,isActive:true};
   await Discount.create({...data,tenantId:'default'});
   await expect(Discount.create({...data,tenantId:'sharm-excursions-online'})).rejects.toMatchObject({code:11000});
   const results=await Promise.allSettled([

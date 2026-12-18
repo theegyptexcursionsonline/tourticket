@@ -1,4 +1,5 @@
 // lib/jobs/emailJobs.ts
+import type { Types } from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import Booking, { type IBooking } from '@/lib/models/Booking';
 import Tour, { type ITour } from '@/lib/models/Tour';
@@ -76,7 +77,7 @@ function dayWindow(offsetDays: number): { start: Date; end: Date } {
  * perfectly successful-looking result.
  */
 async function claim(
-  bookingId: unknown,
+  bookingId: Types.ObjectId,
   tenantId: string,
   field: 'tripReminderSentAt' | 'tripCompletionSentAt',
 ): Promise<boolean> {
@@ -89,7 +90,7 @@ async function claim(
 
 /** Release a claim so the next run can retry a send that never left the building. */
 async function releaseClaim(
-  bookingId: unknown,
+  bookingId: Types.ObjectId,
   tenantId: string,
   field: 'tripReminderSentAt' | 'tripCompletionSentAt',
 ): Promise<void> {

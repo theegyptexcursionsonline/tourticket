@@ -145,8 +145,8 @@ export interface ITour extends Document {
   urlType?: UrlType;
   breadcrumbLabel?: string;
   parentPage?: { id?: string; slug: string; label: string; kind: 'destination' | 'attraction' | 'category' | 'category-2' | 'landing'; href?: string } | null;
-  destination: mongoose.Schema.Types.ObjectId;
-  category: mongoose.Schema.Types.ObjectId | mongoose.Schema.Types.ObjectId[];
+  destination: mongoose.Types.ObjectId;
+  category: mongoose.Types.ObjectId | mongoose.Types.ObjectId[];
   description: string;
   longDescription?: string;
   price?: number;
@@ -210,11 +210,11 @@ export interface ITour extends Document {
   archivedBy?: string;
 
   // Relationships
-  reviews?: mongoose.Schema.Types.ObjectId[];
+  reviews?: mongoose.Types.ObjectId[];
   bookingCutoffMinutes?: number;
   availability: IAvailability;
-  attractions?: mongoose.Schema.Types.ObjectId[]; // Link to AttractionPage
-  interests?: mongoose.Schema.Types.ObjectId[]; // Link to AttractionPage (interest type)
+  attractions?: mongoose.Types.ObjectId[]; // Link to AttractionPage
+  interests?: mongoose.Types.ObjectId[]; // Link to AttractionPage (interest type)
 
   // Meta
   rating?: number;
@@ -328,7 +328,7 @@ const AvailabilitySchema = new Schema<IAvailability>({
   endDate: {
     type: Date,
     validate: {
-      validator: function(v: Date) {
+      validator: function(this: IAvailability, v: Date) {
         return !v || !this.startDate || v > this.startDate;
       },
       message: 'End date must be after start date'
@@ -1038,88 +1038,81 @@ TourSchema.virtual('reviewDetails', {
 });
 
 // Validation for group size consistency
-TourSchema.pre('validate', function(next) {
+TourSchema.pre('validate', function() {
   if (this.groupSize && this.groupSize.min && this.groupSize.max) {
     if (this.groupSize.min > this.groupSize.max) {
-      return next(new Error('Minimum group size cannot be greater than maximum group size'));
+      throw new Error('Minimum group size cannot be greater than maximum group size');
     }
   }
-  next();
 });
 
 // Pre-save middleware for slug generation and validation
-TourSchema.pre('save', async function(next) {
-  try {
-    // Generate slug if title is modified and slug is not manually set
-    if (this.isModified('title') && (!this.slug || !this.isModified('slug'))) {
-      let baseSlug = this.title
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
-        .replace(/\s+/g, '-')         // Replace spaces with hyphens
-        .replace(/-+/g, '-')          // Replace multiple hyphens with single
-        .replace(/^-+|-+$/g, '');     // Remove leading/trailing hyphens
+TourSchema.pre('save', async function() {
+  // Generate slug if title is modified and slug is not manually set
+  if (this.isModified('title') && (!this.slug || !this.isModified('slug'))) {
+    let baseSlug = this.title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+      .replace(/\s+/g, '-')         // Replace spaces with hyphens
+      .replace(/-+/g, '-')          // Replace multiple hyphens with single
+      .replace(/^-+|-+$/g, '');     // Remove leading/trailing hyphens
+    
+    // Reserved words that cannot be used as tour slugs
+    const reservedSlugs = [
+      'admin', 'api', 'auth', 'login', 'signup', 'destinations', 
+      'categories', 'blog', 'about', 'contact', 'privacy', 'terms', 
+      'cart', 'checkout', 'profile', 'bookings', 'wishlist', 'search',
+      'help', 'support', 'careers', 'press', 'partners', 'tours',
+      'experiences', 'activities', 'booking', 'payment', 'confirmation',
+      'sitemap', 'robots', 'manifest', 'favicon', 'images', 'uploads',
+      'static', '_next', 'monitoring', 'dashboard', 'settings', 'account',
+      'reviews', 'ratings', 'gallery', 'pricing', 'schedule', 'calendar',
+      'offer'
+    ];
+    
+    // If slug conflicts with reserved words, prefix with 'tour-'
+    if (reservedSlugs.includes(baseSlug)) {
+      baseSlug = `tour-${baseSlug}`;
+    }
+    
+    // Check for existing slugs and append number if needed
+    let slug = baseSlug;
+    let counter = 1;
+    
+    while (await (this.constructor as any).findOne({
+      slug, 
+      _id: { $ne: this._id } 
+    }).lean()) {
+      slug = `${baseSlug}-${counter}`;
+      counter++;
       
-      // Reserved words that cannot be used as tour slugs
-      const reservedSlugs = [
-        'admin', 'api', 'auth', 'login', 'signup', 'destinations', 
-        'categories', 'blog', 'about', 'contact', 'privacy', 'terms', 
-        'cart', 'checkout', 'profile', 'bookings', 'wishlist', 'search',
-        'help', 'support', 'careers', 'press', 'partners', 'tours',
-        'experiences', 'activities', 'booking', 'payment', 'confirmation',
-        'sitemap', 'robots', 'manifest', 'favicon', 'images', 'uploads',
-        'static', '_next', 'monitoring', 'dashboard', 'settings', 'account',
-        'reviews', 'ratings', 'gallery', 'pricing', 'schedule', 'calendar',
-        'offer'
-      ];
-      
-      // If slug conflicts with reserved words, prefix with 'tour-'
-      if (reservedSlugs.includes(baseSlug)) {
-        baseSlug = `tour-${baseSlug}`;
+      // Prevent infinite loop
+      if (counter > 1000) {
+        slug = `${baseSlug}-${Date.now()}`;
+        break;
       }
-      
-      // Check for existing slugs and append number if needed
-      let slug = baseSlug;
-      let counter = 1;
-      
-      while (await (this.constructor as any).findOne({
-        slug, 
-        _id: { $ne: this._id } 
-      }).lean()) {
-        slug = `${baseSlug}-${counter}`;
-        counter++;
-        
-        // Prevent infinite loop
-        if (counter > 1000) {
-          slug = `${baseSlug}-${Date.now()}`;
-          break;
-        }
-      }
-      
-      this.slug = slug;
     }
     
-    // Validation for price consistency
-    if (!this.discountPercent && this.originalPrice && this.discountPrice && this.discountPrice > this.originalPrice) {
-      return next(new Error('Discount price cannot be higher than original price'));
-    }
-    
-    // Auto-generate meta title if not provided
-    if (!this.metaTitle && this.title) {
-      this.metaTitle = this.title.length > 60 ? 
-        this.title.substring(0, 57) + '...' : 
-        this.title;
-    }
-    
-    // Auto-generate meta description if not provided
-    if (!this.metaDescription && this.description) {
-      this.metaDescription = this.description.length > 160 ? 
-        this.description.substring(0, 157) + '...' : 
-        this.description;
-    }
-    
-    next();
-  } catch (error) {
-    next(error as any);
+    this.slug = slug;
+  }
+  
+  // Validation for price consistency
+  if (!this.discountPercent && this.originalPrice && this.discountPrice && this.discountPrice > this.originalPrice) {
+    throw new Error('Discount price cannot be higher than original price');
+  }
+  
+  // Auto-generate meta title if not provided
+  if (!this.metaTitle && this.title) {
+    this.metaTitle = this.title.length > 60 ? 
+      this.title.substring(0, 57) + '...' : 
+      this.title;
+  }
+  
+  // Auto-generate meta description if not provided
+  if (!this.metaDescription && this.description) {
+    this.metaDescription = this.description.length > 160 ? 
+      this.description.substring(0, 157) + '...' : 
+      this.description;
   }
 });
 

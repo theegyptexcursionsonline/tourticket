@@ -58,8 +58,8 @@ export interface IUser extends Document {
   firstName: string;
   lastName: string;
   email: string;
-  phone?: string;
-  country?: string;
+  phone?: string | null;
+  country?: string | null;
   password?: string; // Password is required for creation, but shouldn't be sent to client
   firebaseUid?: string; // Legacy provider identifier; retained only for non-destructive record compatibility.
   authProvider?: 'firebase' | 'jwt' | 'google'; // Historical marker. New and recovered accounts use the platform JWT store.
@@ -312,7 +312,7 @@ const UserSchema: Schema<IUser> = new Schema({
   }],
 });
 
-UserSchema.pre('save', function ensurePermissions(next) {
+UserSchema.pre('save', function ensurePermissions() {
   if (!this.role) {
     this.role = DEFAULT_ADMIN_ROLE;
   }
@@ -320,8 +320,6 @@ UserSchema.pre('save', function ensurePermissions(next) {
   if ((!this.permissions || this.permissions.length === 0) && this.role !== 'customer') {
     this.permissions = getDefaultPermissions(this.role);
   }
-
-  next();
 });
 
 // Avoid recompiling the model if it's already defined

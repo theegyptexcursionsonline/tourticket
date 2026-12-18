@@ -175,7 +175,7 @@ async function PUTHandler(
     const page = await AttractionPage.findOneAndUpdate(
       { $and: [DEFAULT_TENANT_FILTER, { _id: id }] },
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     )
     .populate({
       path: 'categoryId',
@@ -272,7 +272,7 @@ async function DELETEHandler(
       $and: [DEFAULT_TENANT_FILTER, { _id: id }],
     }, {
       $set: { isPublished: false, archivedAt: new Date() },
-    }, { new: true });
+    }, { returnDocument: 'after' });
 
     if (!page) {
       return NextResponse.json({

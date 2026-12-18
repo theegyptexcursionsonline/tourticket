@@ -427,7 +427,7 @@ describe('mobile canonical commerce adapter', () => {
         paymentConfirmedBy: `stripe:${paymentIntentId}`,
       }),
       expect.any(Array),
-      { new: true },
+      { returnDocument: 'after', updatePipeline: true },
     );
     expect(mockBookingUpdateOne).toHaveBeenCalledWith(
       expect.objectContaining({ _id: booking._id }),
@@ -439,6 +439,7 @@ describe('mobile canonical commerce adapter', () => {
           }),
         }),
       ]),
+      { updatePipeline: true },
     );
 
     // Rolling compatibility: an in-flight web checkout created by the same

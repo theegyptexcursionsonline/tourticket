@@ -89,7 +89,7 @@ describe('paid brand inventory recovery', () => {
           state: 'converted',
         }),
       }),
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
     expect(assertRevenuePriceTargetSellable).not.toHaveBeenCalled();
   });
@@ -143,7 +143,7 @@ describe('paid brand inventory recovery', () => {
           state: 'active',
         }),
       }),
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
   });
 });

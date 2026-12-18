@@ -55,8 +55,8 @@ export interface IBlog extends Document {
   legacyLikesBaseline?: number;
   
   // Related Content
-  relatedDestinations?: mongoose.Schema.Types.ObjectId[];
-  relatedTours?: mongoose.Schema.Types.ObjectId[];
+  relatedDestinations?: mongoose.Types.ObjectId[];
+  relatedTours?: mongoose.Types.ObjectId[];
 
   // FAQ Q&A pairs from the content engine. These must not be emitted as
   // FAQPage JSON-LD unless the same questions and answers are visibly rendered.
@@ -224,7 +224,7 @@ const BlogSchema: Schema<IBlog> = new Schema({
     required: true,
     min: [1, 'Read time must be at least 1 minute'],
     max: [60, 'Read time cannot exceed 60 minutes'],
-    default: function() {
+    default: function(this: IBlog) {
       // Estimate read time based on content (average 200 words per minute)
       const wordCount = this.content ? this.content.split(/\s+/).length : 0;
       return Math.max(1, Math.ceil(wordCount / 200));
@@ -358,7 +358,7 @@ BlogSchema.virtual('categoryDisplay').get(function() {
 });
 
 // Pre-save middleware
-BlogSchema.pre('save', function(next) {
+BlogSchema.pre('save', function() {
   // Auto-generate slug from title if not provided
   if (this.isModified('title') && !this.isModified('slug')) {
     this.slug = this.title
@@ -384,7 +384,6 @@ BlogSchema.pre('save', function(next) {
     this.metaDescription = this.excerpt.length > 160 ? this.excerpt.substring(0, 157) + '...' : this.excerpt;
   }
   
-  next();
 });
 
 // Static methods

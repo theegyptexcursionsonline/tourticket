@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Blog from '@/lib/models/Blog';
@@ -30,7 +31,7 @@ async function findPublishedBlog(slug: string) {
 }
 
 async function ensureLegacyBaseline(blog: {
-  _id: unknown;
+  _id: Types.ObjectId;
   likes?: number;
   legacyLikesBaseline?: number;
 }) {
@@ -45,7 +46,7 @@ async function ensureLegacyBaseline(blog: {
       ],
     },
     { $set: { legacyLikesBaseline: baseline } },
-    { new: true },
+    { returnDocument: 'after' },
   ).select('legacyLikesBaseline');
   if (initialized) return Number(initialized.legacyLikesBaseline || 0);
   const reloaded = await Blog.findById(blog._id).select('legacyLikesBaseline');
@@ -138,7 +139,7 @@ export async function POST(
     const updated = await Blog.findOneAndUpdate(
       { _id: blog._id, ...DEFAULT_TENANT_FILTER },
       { $max: { likes: effectiveLikes } },
-      { new: true },
+      { returnDocument: 'after' },
     ).select('likes');
 
     const response = noStoreJson({

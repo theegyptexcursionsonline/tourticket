@@ -167,7 +167,7 @@ export async function acquireCheckoutInventoryLease(key: string, ttlMs = 60_000)
           },
           $setOnInsert: { scopeKey: key },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       ).lean<{ leaseToken?: string } | null>();
       if (lease?.leaseToken === token) {
         return token;
@@ -428,7 +428,7 @@ async function reserveOne(
           convertedBookingId: 1,
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
   });
 }
@@ -530,7 +530,7 @@ export async function commitInventoryReservationHold(input: {
           cleanupAt: new Date(now.getTime() + CLEANUP_MS),
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!converted) {
       throw new InventoryHoldError('INVENTORY_COMMIT_CONFLICT', 'The inventory hold was changed by another commit.');
@@ -605,7 +605,7 @@ export async function recoverPaidInventoryReservationHold(input: {
         },
         $unset: { releaseReason: 1, releasedAt: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!recovered) {
       throw new InventoryHoldError('INVENTORY_RECOVERY_CONFLICT', 'The paid inventory hold changed during recovery.');
@@ -667,7 +667,7 @@ export async function coverInventoryHoldsUntil(input: {
   }
   const tenantId = paidTenantValue(input.tenantId || 'default');
   const now = new Date();
-  const live = { tenantId, reservationKey: input.reservationKey, state: 'active', expiresAt: { $gt: now } };
+  const live = { tenantId, reservationKey: input.reservationKey, state: 'active' as const, expiresAt: { $gt: now } };
   const holds = await CheckoutInventoryHold.find(live).lean<Array<{ reservedAt?: Date; createdAt?: Date }>>();
   if (holds.length !== input.itemCount) {
     throw new InventoryHoldError('INVENTORY_HOLD_MISSING', 'The reservation for this checkout has lapsed. Please try again.');
@@ -790,7 +790,7 @@ async function ensureOneForPayment(input: {
           },
           $unset: { releaseReason: 1, releasedAt: 1 },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       ).lean<HoldRow | null>();
       return hold;
     }
@@ -853,7 +853,7 @@ async function ensureOneForPayment(input: {
         },
         $unset: { releaseReason: 1, releasedAt: 1 },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     ).lean<HoldRow | null>();
     return hold;
   });
@@ -921,7 +921,7 @@ export async function convertInventoryHold(input: {
         cleanupAt: new Date(Date.now() + CLEANUP_MS),
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!converted) throw new InventoryHoldError('INVENTORY_HOLD_INACTIVE', 'The paid inventory hold is not active.');
   return converted;
@@ -957,7 +957,7 @@ export async function convertInventoryReservationHold(input: {
         cleanupAt: new Date(Date.now() + CLEANUP_MS),
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!converted) throw new InventoryHoldError('INVENTORY_HOLD_INACTIVE', 'The inventory hold is not active.');
   return converted;

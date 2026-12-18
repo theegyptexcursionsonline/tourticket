@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
       // by slug so translated copy documents never appear twice.
       const visibleTours = ids
         ? tours
-        : selectLocalizedTours(tours as Array<Record<string, unknown>>, 'en')
+        : selectLocalizedTours(tours as unknown as Array<Record<string, unknown>>, 'en')
             .filter((tour) => !hasGermanLikeContent(tour, TOUR_LOCALE_FIELDS))
             .slice(0, LIMIT);
       return NextResponse.json({
@@ -153,7 +153,7 @@ export async function GET(request: NextRequest) {
             kind: 'destination',
             isPublished: destination.isPublished !== false,
           })),
-          ...(pages as Array<Record<string, unknown>>).map((page) => ({
+          ...(pages as unknown as Array<Record<string, unknown>>).map((page) => ({
             id: String(page._id),
             title: String(page.title || ''),
             label: String(page.title || ''),

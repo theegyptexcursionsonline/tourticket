@@ -98,7 +98,7 @@ describe('/api/admin/checkout-settings', () => {
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
       { tenantId: 'default' },
       expect.objectContaining({ $set: { paymentExperience: 'hosted' } }),
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     );
     expect(mockRegisterAudit).toHaveBeenCalledWith(expect.objectContaining({
       resourceType: 'checkout-settings',

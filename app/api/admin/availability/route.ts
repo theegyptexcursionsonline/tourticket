@@ -1,6 +1,7 @@
 // app/api/admin/availability/route.ts
 import { withAdminAudit } from '@/lib/admin/adminAudit';
 import { NextRequest, NextResponse } from 'next/server';
+import type { Types } from 'mongoose';
 import { revalidatePath } from 'next/cache';
 import { revalidateCategoryPages } from '@/lib/storefront/revalidateTourStorefront';
 import dbConnect from '@/lib/dbConnect';
@@ -253,7 +254,7 @@ async function POSTHandler(request: NextRequest) {
         stopSaleReason: legacyFullStopSale ? (stopSaleReason || '') : '',
         notes: notes || '',
       },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
 
     // Keep stop-sale records in sync with the single-day editor state.
@@ -571,7 +572,7 @@ async function DELETEHandler(request: NextRequest) {
 
     if (id) {
       // Delete by availability document ID
-      const candidate = await Availability.findById(id).select('tour').lean() as { tour?: unknown } | null;
+      const candidate = await Availability.findById(id).select('tour').lean() as { tour?: Types.ObjectId } | null;
       if (!candidate || !await Tour.exists({ _id: candidate.tour, ...DEFAULT_TENANT_FILTER })) {
         return NextResponse.json({ success: false, error: 'Availability not found' }, { status: 404 });
       }

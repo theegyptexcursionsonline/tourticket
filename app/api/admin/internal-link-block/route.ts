@@ -42,7 +42,7 @@ async function PUTHandler(request: NextRequest) {
     const saved = await InternalLinkBlock.findOneAndUpdate(
       { tenantId: TENANT_ID },
       { $set: { ...value, tenantId: TENANT_ID } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true },
     ).lean();
     revalidateStorefrontContent();
     return NextResponse.json({ success: true, data: sanitizeInternalLinkBlock(saved) });

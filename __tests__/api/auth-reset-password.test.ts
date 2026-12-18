@@ -131,7 +131,7 @@ describe('POST /api/auth/reset-password', () => {
           adminLockUntil: '',
         },
       },
-      { new: true, runValidators: false },
+      { returnDocument: 'after', runValidators: false },
     );
     expect(JSON.stringify(mockFindOneAndUpdate.mock.calls[0])).not.toContain(issued.token);
   });

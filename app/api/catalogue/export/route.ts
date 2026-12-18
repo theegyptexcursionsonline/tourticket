@@ -31,7 +31,8 @@ export async function GET(request: Request) {
 
     const tours = await Tour.find({
       isPublished: true,
-      archivedAt: { $in: [null, undefined] },
+      // Matches unset and null alike, as before; the filter types leave out undefined.
+      archivedAt: { $in: [null, undefined] as unknown as null[] },
       ...DEFAULT_TENANT_FILTER,
       ...cursorFilter,
     })

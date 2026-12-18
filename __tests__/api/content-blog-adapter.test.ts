@@ -547,7 +547,7 @@ describe('PUT /api/admin/content/blog', () => {
         }),
         $inc: { __v: 1 },
       },
-      { new: true, runValidators: true, context: 'query' },
+      { returnDocument: 'after', runValidators: true, context: 'query' },
     );
     expect(await response.json()).toEqual(expect.objectContaining({ revision: 3, droppedLocales: ['ru'], liveUrl: `https://egypt-excursionsonline.com/blog/${validPayload.slug}` }));
   });

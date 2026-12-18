@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { Types } from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import AttractionPage from '@/lib/models/AttractionPage';
 import Category from '@/lib/models/Category';
@@ -28,7 +29,7 @@ interface AttractionPageView {
 }
 
 interface TourView {
-  _id: { toString(): string };
+  _id: Types.ObjectId;
   title: string;
   image: string;
   rating?: number;

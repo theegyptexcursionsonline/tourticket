@@ -156,7 +156,7 @@ describe('main category item tenant boundary', () => {
           email: '',
         },
       } },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
   });
 
@@ -196,7 +196,7 @@ describe('main category item tenant boundary', () => {
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       { $and: [DEFAULT_TENANT_FILTER, { _id: '68e1825fe6bab638df5a7f31' }] },
       { $set: { isPublished: false, archivedAt: expect.any(Date) } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     expect(findOneAndDelete).not.toHaveBeenCalled();
   });

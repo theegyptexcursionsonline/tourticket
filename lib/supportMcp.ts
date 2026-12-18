@@ -603,7 +603,7 @@ async function defaultTransitionSupportRequest(input: { config: SupportMcpConfig
   const row = await BookingSupportRequest.findOneAndUpdate(
     { tenantId: input.config.tenantId, requestId: input.requestId, status: { $in: [...input.from] } },
     { $set: input.set },
-    { new: true },
+    { returnDocument: 'after' },
   )
     .select('requestId status')
     .lean();

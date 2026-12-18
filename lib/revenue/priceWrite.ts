@@ -96,7 +96,7 @@ async function acquireExistingPending(
         $unset: { applyClaimToken: 1, applyClaimExpiresAt: 1 },
         $push: { events: { type: 'apply_recovered', at: new Date().toISOString() } },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     return { result: { receipt: receipt || existing, effective, state: 'replayed' as const, outcome: 'applied' as const, replayed: true } };
   }
@@ -108,7 +108,7 @@ async function acquireExistingPending(
         $unset: { applyClaimToken: 1, applyClaimExpiresAt: 1 },
         $push: { events: { type: 'version_conflict_recovered', at: new Date().toISOString() } },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     return { result: { receipt: receipt || existing, current: effective, state: 'conflict' as const, replayed: true } };
   }
@@ -129,7 +129,7 @@ async function acquireExistingPending(
       $set: { applyClaimToken: claimToken, applyClaimExpiresAt: new Date(now.getTime() + APPLY_LEASE_MS) },
       $push: { events: { type: 'apply_resumed', at: now.toISOString() } },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!intent) {
     const latest = await RevenuePriceExecution.findById(existing._id).lean<IRevenuePriceExecution | null>();
@@ -251,7 +251,7 @@ export async function applyPriceWrite(input: PriceWrite, idempotencyKey: string,
     override = await RevenuePriceOverride.findOneAndUpdate(
       { tenantId: input.tenantId, tourId: input.target.tourId, optionKey: input.target.optionKey, date, time: input.target.time, version: input.expectedVersion },
       { $set: { currency: input.currency, prices: input.prices, cataloguePrices: current.cataloguePrices, previousPrices: current.prices, version: nextVersion, source: 'revenuepilot', recommendationId: input.recommendationId, executionId: input.executionId, active: true }, $unset: { revertedAt: 1 } },
-      { new: true, upsert: input.expectedVersion === 0, runValidators: true },
+      { returnDocument: 'after', upsert: input.expectedVersion === 0, runValidators: true },
     );
   } catch (error: unknown) {
     if (mongoErrorCode(error) !== 11000) throw error;
@@ -266,7 +266,7 @@ export async function applyPriceWrite(input: PriceWrite, idempotencyKey: string,
           $unset: { applyClaimToken: 1, applyClaimExpiresAt: 1 },
           $push: { events: { $each: [{ type: 'sellable_departure_verified', ...sellability, at: new Date().toISOString() }, { type: 'apply_recovered', at: new Date().toISOString() }] } },
         },
-        { new: true },
+        { returnDocument: 'after' },
       ).lean();
       return { receipt: recovered || intent.toObject(), effective, state: 'replayed' as const, outcome: 'applied' as const, replayed: true };
     }
@@ -281,7 +281,7 @@ export async function applyPriceWrite(input: PriceWrite, idempotencyKey: string,
       $unset: { applyClaimToken: 1, applyClaimExpiresAt: 1 },
       $push: { events: { $each: [{ type: 'sellable_departure_verified', ...sellability, at: new Date().toISOString() }, { type: 'price_applied', at: new Date().toISOString() }] } },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<IRevenuePriceExecution | null>();
   if (!receipt) {
     const latest = await RevenuePriceExecution.findById(intent._id).lean<IRevenuePriceExecution | null>();

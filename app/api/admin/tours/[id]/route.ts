@@ -142,7 +142,7 @@ async function PUTHandler(
             });
             if (scheduleError) return NextResponse.json({ error: scheduleError }, { status: 400 });
             if (cutoffOnly) {
-                const updated = await Tour.findOneAndUpdate({ _id: id, ...DEFAULT_TENANT_FILTER }, { $set: { bookingCutoffMinutes: body.bookingCutoffMinutes, updatedBy: auditStamp(auth) } }, { new: true, runValidators: true });
+                const updated = await Tour.findOneAndUpdate({ _id: id, ...DEFAULT_TENANT_FILTER }, { $set: { bookingCutoffMinutes: body.bookingCutoffMinutes, updatedBy: auditStamp(auth) } }, { returnDocument: 'after', runValidators: true });
                 if (!updated) return NextResponse.json({ error: 'Tour not found' }, { status: 404 });
                 revalidateTourStorefront();
                 return NextResponse.json({ success: true, data: updated });
@@ -317,7 +317,7 @@ async function PUTHandler(
             { _id: id, ...DEFAULT_TENANT_FILTER },
             { $set: body },
             {
-                new: true,
+                returnDocument: 'after',
                 runValidators: true,
                 upsert: false,
                 strict: false
@@ -422,13 +422,13 @@ async function DELETEHandler(
             archivedTour = await Tour.findOneAndUpdate(
                 { _id: id, ...DEFAULT_TENANT_FILTER },
                 { $set: { isPublished: false, archivedAt: new Date(), archivedBy: auth.id } },
-                { new: true },
+                { returnDocument: 'after' },
             );
         } else {
             archivedTour = await Tour.findOneAndUpdate(
                 { slug: id, ...DEFAULT_TENANT_FILTER },
                 { $set: { isPublished: false, archivedAt: new Date(), archivedBy: auth.id } },
-                { new: true },
+                { returnDocument: 'after' },
             );
         }
 

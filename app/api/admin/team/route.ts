@@ -243,7 +243,7 @@ async function POSTHandler(request: NextRequest) {
             pendingAdminInvitedBy: auth.email || 'Admin Team',
           },
         },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       );
       if (!user) {
         return NextResponse.json(

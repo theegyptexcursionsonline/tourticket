@@ -160,7 +160,7 @@ async function PUTHandler(
     const category = await Category.findOneAndUpdate(
       { $and: [DEFAULT_TENANT_FILTER, { _id: id }] },
       { $set: body },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).lean();
 
     if (!category) {
@@ -246,7 +246,7 @@ async function DELETEHandler(
       $and: [DEFAULT_TENANT_FILTER, { _id: id }],
     }, {
       $set: { isPublished: false, archivedAt: new Date() },
-    }, { new: true });
+    }, { returnDocument: 'after' });
 
     if (!category) {
       return NextResponse.json({

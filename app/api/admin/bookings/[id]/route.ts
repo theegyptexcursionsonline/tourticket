@@ -390,7 +390,7 @@ async function PATCHHandler(
         $push: { editHistory: { $each: changes } },
         $inc: { __v: 1 },
       },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
 
     const departureChanged = (requestedDate && requestedDate !== oldDate) || (time && time !== oldTime);

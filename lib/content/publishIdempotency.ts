@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import { createHash, randomUUID } from 'crypto';
 import ContentPublishReceipt from '@/lib/models/ContentPublishReceipt';
 import { DEFAULT_TENANT_ID, isDefaultTenant, normalizeTenantId } from '@/lib/tenant/tenantScope';
@@ -153,7 +154,7 @@ export async function beginPublish(input: {
   }
 
   const existing = await ContentPublishReceipt.findOne(selector).lean<{
-    _id: unknown;
+    _id: Types.ObjectId;
     requestHash: string;
     state: ContentPublishReceiptStateLike;
     statusCode?: number;
@@ -193,7 +194,7 @@ export async function beginPublish(input: {
     {
       $set: { claimToken, claimExpiresAt: new Date(now.getTime() + PUBLISH_CLAIM_LEASE_MS) },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<{ _id: unknown } | null>();
 
   if (reclaimed) {

@@ -301,7 +301,7 @@ async function PUTHandler(request: NextRequest) {
     const offer = await SpecialOffer.findByIdAndUpdate(
       _id,
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     )
       .populate('applicableTours', 'title slug bookingOptions')
       .populate('tourOptionSelections.tourId', 'title slug bookingOptions');

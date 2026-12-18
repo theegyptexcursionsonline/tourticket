@@ -1,4 +1,5 @@
 // app/api/checkout/route.ts (With booking reference generation)
+import type { Types } from 'mongoose';
 import { discountTenantFilter } from '@/lib/discounts/tenantScope';
 import { isCompletePaidCheckoutReplay } from '@/lib/checkout/confirmedCheckoutReplay';
 import { departureAdmissionTime, DepartureAdmissionError, parseQuotedDepartureDeadlines } from '@/lib/checkout/departureAdmission';
@@ -129,7 +130,7 @@ async function recordCardDiscountUsageOnce(paymentIntentId: string, discountCode
 
 export async function POST(request: NextRequest) {
   let bankReservationKey: string | undefined;
-  const bankCreatedBookingIds: unknown[] = [];
+  const bankCreatedBookingIds: Types.ObjectId[] = [];
   let paymentFulfillmentLeaseKey: string | undefined;
   let paymentFulfillmentLeaseToken: string | undefined;
   try {

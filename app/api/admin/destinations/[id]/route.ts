@@ -209,7 +209,7 @@ async function PUTHandler(
       { _id: id, ...DEFAULT_TENANT_FILTER },
       updateData, 
       { 
-        new: true, 
+        returnDocument: 'after', 
         runValidators: true,
         context: 'query'
       }
@@ -295,7 +295,7 @@ async function DELETEHandler(
           archivedBy: auth.id,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
     if (!destination) {

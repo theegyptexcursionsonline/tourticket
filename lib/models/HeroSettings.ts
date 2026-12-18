@@ -262,7 +262,7 @@ const HeroSettingsSchema: Schema<IHeroSettings> = new Schema({
 });
 
 // Pre-save validation
-HeroSettingsSchema.pre('save', function(next) {
+HeroSettingsSchema.pre('save', function() {
   // Ensure at least one image is active
   const activeImages = this.backgroundImages.filter(img => img.isActive);
   if (activeImages.length === 0 && this.backgroundImages.length > 0) {
@@ -275,18 +275,16 @@ HeroSettingsSchema.pre('save', function(next) {
     this.currentActiveImage = activeImage.desktop;
   }
   
-  next();
 });
 
 // Ensure only one settings document is active at a time
-HeroSettingsSchema.pre('save', async function(next) {
+HeroSettingsSchema.pre('save', async function() {
   if (this.isActive && this.isNew) {
     await (this.constructor as Model<IHeroSettings>).updateMany(
       { _id: { $ne: this._id } },
       { $set: { isActive: false } }
     );
   }
-  next();
 });
 
 const HeroSettings: Model<IHeroSettings> = mongoose.models.HeroSettings || mongoose.model<IHeroSettings>('HeroSettings', HeroSettingsSchema);

@@ -49,13 +49,13 @@ export function localizeAttractionTours<T extends LeanRecord>(tours: T[], locale
 const TOUR_SORT = { isFeatured: -1 as const, rating: -1 as const, bookings: -1 as const };
 
 interface PageLike {
-  _id: unknown;
+  _id: Types.ObjectId | string;
   pageType?: string;
   categoryId?: unknown;
   title?: string;
   keywords?: string[];
   highlights?: string[];
-  linkedTourIds?: unknown[];
+  linkedTourIds?: Array<Types.ObjectId | string>;
 }
 
 /**
@@ -78,7 +78,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
       .lean();
     const order = new Map(curatedIds.map((id, index) => [String(id), index]));
     curated.sort((a, b) => (order.get(String(a._id)) ?? 0) - (order.get(String(b._id)) ?? 0));
-    return { tours: curated as LeanRecord[], totalTours: curated.length };
+    return { tours: curated as unknown as LeanRecord[], totalTours: curated.length };
   }
 
   if (page.pageType === 'category' && page.categoryId) {
@@ -86,18 +86,20 @@ export async function resolveAttractionPageTours(page: PageLike) {
       typeof page.categoryId === 'object' && page.categoryId !== null && '_id' in (page.categoryId as LeanRecord)
         ? (page.categoryId as LeanRecord)._id
         : page.categoryId;
+    // Either the stored category id or the populated category's own id.
+    const categoryRef = categoryId as Types.ObjectId | string;
     const filter = {
       $and: [
         { isPublished: true },
         DEFAULT_TENANT_FILTER,
-        { $or: [{ interests: page._id }, { category: categoryId }] },
+        { $or: [{ interests: page._id }, { category: categoryRef }] },
       ],
     };
     const [tours, totalTours] = await Promise.all([
       Tour.find(filter).populate(TOUR_CARD_POPULATE).sort(TOUR_SORT).limit(60).lean(),
       Tour.countDocuments(filter),
     ]);
-    return { tours: tours as LeanRecord[], totalTours };
+    return { tours: tours as unknown as LeanRecord[], totalTours };
   }
 
   // Attraction pages: tours that reference this page directly.
@@ -113,7 +115,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
     .lean();
   if (direct.length > 0) {
     const totalTours = await Tour.countDocuments(directFilter);
-    return { tours: direct as LeanRecord[], totalTours };
+    return { tours: direct as unknown as LeanRecord[], totalTours };
   }
 
   // Keyword fallback.
@@ -138,7 +140,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
       .limit(50)
       .lean();
     if (matched.length > 0) {
-      return { tours: matched as LeanRecord[], totalTours: matched.length };
+      return { tours: matched as unknown as LeanRecord[], totalTours: matched.length };
     }
   }
 
@@ -152,7 +154,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
     .sort({ rating: -1, bookings: -1 })
     .limit(20)
     .lean();
-  return { tours: featured as LeanRecord[], totalTours: featured.length };
+  return { tours: featured as unknown as LeanRecord[], totalTours: featured.length };
 }
 
 export interface LinkedPageCard {
@@ -170,8 +172,8 @@ export interface LinkedPageCard {
  * skipped so a draft never leaks onto the storefront.
  */
 export async function resolveLinkedPageCards(page: {
-  linkedPageIds?: unknown[];
-  linkedCategoryIds?: unknown[];
+  linkedPageIds?: Array<Types.ObjectId | string>;
+  linkedCategoryIds?: Array<Types.ObjectId | string>;
 }, locale: string): Promise<LinkedPageCard[]> {
   await dbConnect();
 

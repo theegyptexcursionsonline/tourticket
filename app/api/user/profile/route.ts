@@ -54,7 +54,7 @@ export async function PUT(request: NextRequest) {
         ...(location !== undefined && { location: location.trim() })
       },
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
         select: '-password -firebaseUid' // Preserve but never expose the legacy identity field.
       }

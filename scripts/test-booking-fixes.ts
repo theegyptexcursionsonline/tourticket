@@ -170,7 +170,8 @@ async function runTests() {
         tour: new mongoose.Types.ObjectId(),
         user: new mongoose.Types.ObjectId(),
         totalPrice: 100,
-        currency: 'INVALID', // Invalid currency
+        // Invalid on purpose: the check expects the model to reject it.
+        currency: 'INVALID' as unknown as 'USD',
       });
       testResults.push({ test: 'Currency enum validation', status: 'FAIL', message: 'Invalid currency was allowed' });
       console.log('  ❌ Invalid currency was allowed (should have been rejected)');

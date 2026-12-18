@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import User from '@/lib/models/user';
 import {
   TWO_FACTOR_KEY_MIN_LENGTH,
@@ -21,7 +22,7 @@ export interface RekeySummary {
 }
 
 interface RekeyUser {
-  _id: unknown;
+  _id: Types.ObjectId;
   twoFactorSecret?: string;
   twoFactorPendingSecret?: string;
 }

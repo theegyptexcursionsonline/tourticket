@@ -59,7 +59,7 @@ async function POSTHandler(
       pendingAdminScopes: 'main',
     },
     { $set: { invitationToken, invitationExpires } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   );
   if (!rotated) {
     return NextResponse.json(

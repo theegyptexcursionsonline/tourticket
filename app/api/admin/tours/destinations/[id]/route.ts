@@ -81,7 +81,7 @@ async function PUTHandler(
       { _id: id, ...DEFAULT_TENANT_FILTER },
       data, 
       { 
-        new: true, 
+        returnDocument: 'after', 
         runValidators: true 
       }
     );

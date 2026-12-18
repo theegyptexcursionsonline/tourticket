@@ -48,7 +48,7 @@ async function PATCHHandler(req: NextRequest) {
     const archived = await Blog.findOneAndUpdate({ ...ownership, status: 'draft', archivedAt: null, __v: revision,
       contentEngineUpdateReceiptId: { $exists: false }, contentEngineArchiveOperationId: { $exists: false } },
     { $set: { archivedAt: new Date(), contentEngineArchiveOperationId: key,
-      contentEngineArchiveFingerprint: fingerprint }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+      contentEngineArchiveFingerprint: fingerprint }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
     if (archived) {
       const response = { id: String(archived._id), slug: archived.slug, status: 'archived', revision: archived.__v };
       await completePublish(claim, 200, response);

@@ -1,5 +1,6 @@
 // app/api/interests/[slug]/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import type { Types } from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import Category from '@/lib/models/Category';
 import Tour from '@/lib/models/Tour';
@@ -16,7 +17,7 @@ import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 const FLAGSHIP_PUBLIC = { ...PUBLIC_CONTENT_FILTER, $and: [DEFAULT_TENANT_FILTER] };
 
 interface InterestTour {
-  _id: { toString(): string };
+  _id: Types.ObjectId;
   image: string;
   rating?: number;
 }
@@ -33,7 +34,7 @@ interface ReviewStat {
 }
 
 interface InterestCategory {
-  _id: unknown;
+  _id: Types.ObjectId;
   description?: string;
 }
 

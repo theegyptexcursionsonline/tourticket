@@ -55,7 +55,7 @@ describe('hosted Checkout quote adoption', () => {
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ _id: 'quote-1', paymentIntentId: 'cs_test_hosted' }),
       { $set: { paymentIntentId: 'pi_hosted' } },
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
