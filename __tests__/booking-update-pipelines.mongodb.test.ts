@@ -23,11 +23,11 @@ beforeEach(async () => {
 
 async function rawBooking(fields: Record<string, unknown>) {
   const { insertedId } = await Booking.collection.insertOne({ status: 'Pending', paymentStatus: 'pending', totalPrice: 120, ...fields });
-  return insertedId;
+  return insertedId as mongoose.Types.ObjectId;
 }
 
 describe('paid booking confirmation pipeline', () => {
-  const confirm = (ids: unknown[], paymentId: string, confirmedAt: Date) =>
+  const confirm = (ids: mongoose.Types.ObjectId[], paymentId: string, confirmedAt: Date) =>
     Booking.updateMany(
       { _id: { $in: ids }, paymentId, status: { $in: ['Pending', 'Confirmed'] } },
       [{ $set: {
