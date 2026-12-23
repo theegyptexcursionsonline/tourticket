@@ -1,3 +1,4 @@
+import { isRecordId } from '@/lib/utils/recordId';
 import { withAdminAudit } from '@/lib/admin/adminAudit';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
@@ -26,6 +27,10 @@ async function PUTHandler(
     
     const { index, option } = await request.json();
     const { tourId } = await params;
+
+    if (!isRecordId(tourId)) {
+      return NextResponse.json({ error: 'A valid tour ID is required' }, { status: 400 });
+    }
 
     if (!Number.isInteger(index) || index < 0 || !option || typeof option !== 'object') {
       return NextResponse.json({ error: 'Invalid booking option' }, { status: 400 });

@@ -1,4 +1,5 @@
 // app/api/tours/[tourId]/reviews/check/route.ts
+import { isRecordId } from '@/lib/utils/recordId';
 import dbConnect from '@/lib/dbConnect';
 import Booking, { type BookingStatus } from '@/lib/models/Booking';
 import Review from '@/lib/models/Review';
@@ -24,7 +25,7 @@ export async function GET(
   try {
     const { tourId } = await params;
     
-    if (!mongoose.Types.ObjectId.isValid(tourId)) {
+    if (!isRecordId(tourId)) {
       return NextResponse.json({ hasReview: false });
     }
 

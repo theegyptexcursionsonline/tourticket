@@ -7,6 +7,7 @@
 // the admin had already stop-saled — only to hit a disabled option card on
 // the next step.
 
+import { isRecordId } from '@/lib/utils/recordId';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import StopSale from '@/lib/models/StopSale';
@@ -37,14 +38,17 @@ export async function GET(
   { params }: { params: Promise<{ tourId: string }> },
 ) {
   try {
-    await dbConnect();
     const { tourId } = await params;
+    if (!isRecordId(tourId)) {
+      return NextResponse.json({ success: false, error: 'A valid tour ID is required' }, { status: 400 });
+    }
+    await dbConnect();
 
     const { searchParams } = new URL(request.url);
     const month = Number.parseInt(searchParams.get('month') || '', 10);
     const year = Number.parseInt(searchParams.get('year') || '', 10);
 
-    if (!tourId || !month || !year) {
+    if (!tourId || !(month >= 1 && month <= 12) || !year) {
       return NextResponse.json(
         { success: false, error: 'tourId, month, year are required' },
         { status: 400 },

@@ -54,8 +54,11 @@ export function parseDiscountInput(input: unknown, partial = false): DiscountFie
 }
 
 export function discountMutationError(error: unknown) {
-  if (error instanceof DiscountInputError || error instanceof SyntaxError) {
-    return NextResponse.json({ success: false, error: error instanceof SyntaxError ? 'Enter valid discount details.' : error.message }, { status: 400 });
+  if (error instanceof SyntaxError) {
+    return NextResponse.json({ success: false, error: 'Enter valid discount details.' }, { status: 400 });
+  }
+  if (error instanceof DiscountInputError) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 400 });
   }
   if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
     return NextResponse.json({ success: false, error: 'This discount code already exists. Please use a different code.' }, { status: 409 });

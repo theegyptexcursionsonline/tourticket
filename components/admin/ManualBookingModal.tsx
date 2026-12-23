@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { X, Loader2, Search, Calendar, Clock, Users, DollarSign, Mail, Phone, User, MapPin, CreditCard, FileText, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { NextIntlClientProvider } from 'next-intl';
 import HotelPickupMap from '@/components/HotelPickupMap';
+import enMessages from '@/messages/en.json';
 
 interface Tour {
   _id: string;
@@ -617,19 +619,22 @@ const ManualBookingModal: React.FC<ManualBookingModalProps> = ({
                     </div>
 
                     <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                      <HotelPickupMap
-                        tourLocation={formData.selectedTour?.title || 'Egypt'}
-                        defaultPickupOption="now"
-                        initialLocation={formData.hotelPickupLocation || undefined}
-                        onLocationSelect={(loc) => {
-                          setFormData(prev => ({
-                            ...prev,
-                            hotelPickupLocation: loc,
-                            // If admin hasn't typed a name, default to place name/address for display
-                            hotelPickupDetails: prev.hotelPickupDetails || (loc?.name || loc?.address || ''),
-                          }));
-                        }}
-                      />
+                      {/* The dashboard has no language provider; the pickup map reads its words from one. */}
+                      <NextIntlClientProvider locale="en" messages={{ checkoutPickup: enMessages.checkoutPickup }}>
+                        <HotelPickupMap
+                          tourLocation={formData.selectedTour?.title || 'Egypt'}
+                          defaultPickupOption="now"
+                          initialLocation={formData.hotelPickupLocation || undefined}
+                          onLocationSelect={(loc) => {
+                            setFormData(prev => ({
+                              ...prev,
+                              hotelPickupLocation: loc,
+                              // If admin hasn't typed a name, default to place name/address for display
+                              hotelPickupDetails: prev.hotelPickupDetails || (loc?.name || loc?.address || ''),
+                            }));
+                          }}
+                        />
+                      </NextIntlClientProvider>
                     </div>
                   </div>
                 </div>

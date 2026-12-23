@@ -8,6 +8,16 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { listingFromPrice } from '@/lib/pricing/effectivePrice';
 
+// What a result card shows, plus what its price needs (listingFromPrice). Whole
+// tour records, every translation included, made each answer 0.3-1.4 MB and were
+// most of the wait; staff fields on them were never meant to be public.
+const CARD_FIELDS = [
+    'title', 'slug', 'urlType', 'parentPage', 'image', 'location', 'duration', 'tags', 'featured',
+    'rating', 'reviewCount', 'bookings', 'price', 'discountPrice', 'originalPrice', 'discountPercent',
+    'pricingSummary', 'bookingOptions.price', 'bookingOptions.type', 'bookingOptions.applyTourDiscount',
+    'bookingOptions.timeSlots.price', 'category', 'destination',
+].join(' ');
+
 // Fuse.js configuration for fuzzy search fallback
 const fuseOptions = {
     keys: [
@@ -29,8 +39,10 @@ async function performTextSearch(searchQuery: string, additionalFilters: QueryFi
             $text: { $search: searchQuery },
             ...additionalFilters
         })
+        .select(CARD_FIELDS)
         .select({ score: { $meta: "textScore" } })
-        .sort({ score: { $meta: "textScore" }, rating: -1 })
+        // `_id` settles equal scores, so the same search lists tours in the same order.
+        .sort({ score: { $meta: "textScore" }, rating: -1, _id: 1 })
         .populate('category', 'name')
         .populate('destination', 'name slug')
         .limit(50)
@@ -60,9 +72,10 @@ async function performTextSearch(searchQuery: string, additionalFilters: QueryFi
                 additionalFilters
             ]
         })
+        .select(CARD_FIELDS)
         .populate('category', 'name')
         .populate('destination', 'name slug')
-        .sort({ rating: -1, bookings: -1 })
+        .sort({ rating: -1, bookings: -1, _id: 1 })
         .limit(50)
         .lean();
 
@@ -75,6 +88,7 @@ async function performTextSearch(searchQuery: string, additionalFilters: QueryFi
         console.log(`Regex search found no results, trying fuzzy search for: ${searchQuery}`);
         
         const allTours = await Tour.find(additionalFilters)
+            .select(`${CARD_FIELDS} description`)
             .populate('category', 'name')
             .populate('destination', 'name slug')
             .lean();
@@ -88,7 +102,10 @@ async function performTextSearch(searchQuery: string, additionalFilters: QueryFi
         
         console.log(`Fuzzy search found ${fuzzyResults.length} results for: ${searchQuery}`);
         
-        return fuzzyResults.map(result => result.item).slice(0, 20);
+        return fuzzyResults.slice(0, 20).map(({ item }) => {
+            const { description: _matchedOnly, ...card } = item;
+            return card;
+        });
 
     } catch (error) {
         console.error('Search error:', error);
@@ -203,9 +220,10 @@ export async function GET(request: Request) {
             }
 
             tours = await Tour.find(additionalFilters)
+                .select(CARD_FIELDS)
                 .populate('category', 'name')
                 .populate('destination', 'name slug')
-                .sort(sortOption)
+                .sort({ ...sortOption, _id: 1 })
                 .limit(100) // Show up to 100 tours (increased from 50)
                 .lean();
         }

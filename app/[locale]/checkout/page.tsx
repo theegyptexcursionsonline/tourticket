@@ -38,6 +38,7 @@ import { CartItem } from '@/types';
 import toast from 'react-hot-toast';
 import { useLocale, useTranslations } from 'next-intl';
 import { parseLocalDate } from '@/utils/date';
+import { checkoutErrorMessage } from '@/lib/checkout/visitorErrors';
 import { completeCheckoutAttempt } from '@/lib/checkout/checkoutAttempt';
 import type { PaymentExperience } from '@/lib/checkout/paymentExperience';
 
@@ -456,7 +457,7 @@ const CheckoutFormStep = ({
           <div className="flex items-center gap-3">
             <UserCheck size={24} className="text-green-600" />
             <div>
-              <h3 className="font-semibold text-green-800">Welcome back, {user.firstName}!</h3>
+              <h3 className="font-semibold text-green-800">{t('checkout.welcomeBack', { name: user.firstName || user.email || '' })}</h3>
               <p className="text-sm text-green-600">{t('checkout.prefilled')}</p>
             </div>
           </div>
@@ -981,8 +982,8 @@ const handleDownloadReceipt = async () => {
                       <div className="flex-1 min-w-0">
                         <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{item.title}</h4>
                         <p className="text-xs text-slate-500">
-                          {item.quantity} Adult{item.quantity > 1 ? 's' : ''}
-                          {item.childQuantity > 0 && `, ${item.childQuantity} Child${item.childQuantity > 1 ? 'ren' : ''}`}
+                          {item.quantity} {item.quantity > 1 ? t('booking.adults') : t('booking.adult')}
+                          {item.childQuantity > 0 && ` · ${item.childQuantity} ${item.childQuantity > 1 ? t('booking.children') : t('booking.child')}`}
                         </p>
                       </div>
                       <p className="font-bold text-slate-900">{formatPrice(itemTotal)}</p>
@@ -1082,7 +1083,7 @@ const handleDownloadReceipt = async () => {
           transition={{ delay: 1 }}
           className="text-center text-xs text-slate-400 mt-8"
         >
-          Questions about your booking? Contact us at booking@egypt-excursionsonline.com
+          {t('checkout.helpContact', { email: 'booking@egypt-excursionsonline.com' })}
         </motion.p>
       </motion.div>
     </div>
@@ -1102,6 +1103,8 @@ const TrustIndicators = () => {
 
 export default function CheckoutPage() {
   const t = useTranslations();
+  const paymentWords = useTranslations('checkoutPayment');
+  const locale = useLocale();
   const { cart, clearCart, isCartReady } = useCart();
   const { formatPrice } = useSettings();
   const { user, token } = useAuth();
@@ -1199,10 +1202,12 @@ export default function CheckoutPage() {
           calculatedDiscount = discountData.value;
         }
         setDiscount(calculatedDiscount);
-        setCouponMessage(`Success! A discount of ${formatPrice(calculatedDiscount)} has been applied.`);
+        setCouponMessage(t('checkout.couponSuccess', { amount: formatPrice(calculatedDiscount) }));
       } else {
         setDiscount(0);
-        setCouponMessage(data.error || t('checkout.couponInvalid'));
+        setCouponMessage(checkoutErrorMessage({
+          payload: { message: data.error }, status: response.status, locale, t: paymentWords, fallback: t('checkout.couponInvalid'),
+        }));
       }
     } catch (error) {
       console.error('Failed to apply coupon:', error);
@@ -1305,7 +1310,12 @@ export default function CheckoutPage() {
 
         toast.success(t('checkout.bookingConfirmedToast'), { duration: 5000 });
       } else {
-        toast.error(result.message || t('checkout.bookingFailed'));
+        // The card may already be charged here, so an unrecognised failure in
+        // another language must never read as "try paying again".
+        toast.error(checkoutErrorMessage({
+          payload: result, status: response.status, locale, t: paymentWords,
+          fallback: locale === 'en' ? t('checkout.bookingFailed') : paymentWords('errors.paidUnconfirmed'),
+        }));
       }
     } catch (error) {
       console.error('Payment process error:', error);

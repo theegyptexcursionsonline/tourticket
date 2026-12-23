@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+jest.mock('next-intl', () => require('@/test-support/blogIntl').realIntl(() => 'en'));
 jest.mock('@/components/StripePaymentForm', () => ({
   __esModule: true,
   default: ({ experience }: { experience: string }) => <div>Payment experience: {experience}</div>,

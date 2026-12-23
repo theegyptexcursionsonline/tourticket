@@ -5,6 +5,7 @@ import '@testing-library/jest-dom'
 import ManualBookingModal from '@/components/admin/ManualBookingModal'
 
 // Avoid Google Maps / Places loading in unit tests
+jest.mock('next-intl', () => require('@/test-support/blogIntl').realIntl(() => 'en'));
 jest.mock('@/components/HotelPickupMap', () => {
   return function MockHotelPickupMap(props: { onLocationSelect: (loc: any) => void }) {
     // Expose a simple button to simulate selecting a place

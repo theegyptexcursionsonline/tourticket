@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+jest.mock('next-intl', () => require('@/test-support/blogIntl').realIntl(() => 'en'));
 import PaymentReconciliationNotice from '@/components/PaymentReconciliationNotice';
 describe('received payment awaiting booking confirmation', () => {
   it('shows truthful processing and a confirmation retry, not another payment action', () => {

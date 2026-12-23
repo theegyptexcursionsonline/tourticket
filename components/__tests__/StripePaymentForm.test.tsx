@@ -32,6 +32,7 @@ jest.mock('@stripe/react-stripe-js', () => ({
   useStripe: () => mockStripe,
   useElements: () => mockElements,
 }));
+jest.mock('next-intl', () => require('@/test-support/blogIntl').realIntl(() => 'en'));
 jest.mock('@/hooks/useSettings', () => ({
   useSettings: () => ({
     formatPrice: (price: number) => `$${price.toFixed(2)}`,

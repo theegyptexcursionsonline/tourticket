@@ -1,3 +1,4 @@
+import { isRecordId } from '@/lib/utils/recordId';
 import dbConnect from '@/lib/dbConnect';
 import Review from '@/lib/models/Review';
 import { NextResponse } from 'next/server';
@@ -16,8 +17,8 @@ export async function GET(request: Request) {
   await dbConnect();
   const { searchParams } = new URL(request.url);
   const tourId = searchParams.get('tourId');
-  if (!tourId) {
-    return NextResponse.json({ success: false, message: 'Tour ID is required' }, { status: 400 });
+  if (!isRecordId(tourId)) {
+    return NextResponse.json({ success: false, message: 'A valid tour ID is required' }, { status: 400 });
   }
   try {
     const reviews = await Review.find({ tour: tourId })

@@ -1,4 +1,5 @@
 // app/api/tours/[tourId]/reviews/route.ts
+import { isRecordId } from '@/lib/utils/recordId';
 import dbConnect from '@/lib/dbConnect';
 import { syncTourReviewStatsSafely } from '@/lib/reviews/tourReviewStats';
 import Booking, { type BookingStatus } from '@/lib/models/Booking';
@@ -38,7 +39,7 @@ export async function POST(
     const { tourId } = await params;
     
     // Validate tourId
-    if (!mongoose.Types.ObjectId.isValid(tourId)) {
+    if (!isRecordId(tourId)) {
       return NextResponse.json({ error: 'Invalid Tour ID' }, { status: 400 });
     }
 
@@ -173,7 +174,7 @@ export async function GET(
   try {
     const { tourId } = await params;
     
-    if (!mongoose.Types.ObjectId.isValid(tourId)) {
+    if (!isRecordId(tourId)) {
       return NextResponse.json({ error: 'Invalid Tour ID' }, { status: 400 });
     }
 

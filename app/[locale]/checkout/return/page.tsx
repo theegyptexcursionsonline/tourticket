@@ -2,7 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,22 +13,31 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+type CheckoutProblem = 'invalidLink' | 'missingLink' | 'waitBeforeChecking' | 'loadFailed';
+
+function problemFor(code: string | undefined): CheckoutProblem {
+  if (code === 'INVALID_CHECKOUT_SESSION') return 'invalidLink';
+  if (code === 'CHECKOUT_SESSION_NOT_FOUND') return 'missingLink';
+  if (code === 'RATE_LIMITED') return 'waitBeforeChecking';
+  return 'loadFailed';
+}
+
 type CheckoutStatus = 'loading' | 'confirmed' | 'processing' | 'open' | 'expired' | 'error';
 
 function HostedCheckoutReturnContent() {
   const searchParams = useSearchParams();
-  const params = useParams<{ locale?: string }>();
+  const t = useTranslations('checkoutReturn');
   const sessionId = searchParams.get('session_id') || '';
-  const locale = typeof params.locale === 'string' ? params.locale : 'en';
+  const locale = useLocale();
   const [status, setStatus] = useState<CheckoutStatus>('loading');
   const [references, setReferences] = useState<string[]>([]);
-  const [message, setMessage] = useState('');
+  const [problem, setProblem] = useState<CheckoutProblem | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const checkStatus = useCallback(async (signal?: AbortSignal) => {
     if (!sessionId) {
       setStatus('error');
-      setMessage('This checkout confirmation link is invalid.');
+      setProblem('invalidLink');
       return;
     }
     try {
@@ -39,18 +49,20 @@ function HostedCheckoutReturnContent() {
         success?: boolean;
         status?: CheckoutStatus;
         bookingReferences?: string[];
-        message?: string;
+        code?: string;
       };
       if (!response.ok || payload.success !== true || !payload.status) {
-        throw new Error(payload.message || 'Booking confirmation could not be loaded.');
+        setStatus('error');
+        setProblem(problemFor(payload.code));
+        return;
       }
       setStatus(payload.status);
       setReferences(Array.isArray(payload.bookingReferences) ? payload.bookingReferences : []);
-      setMessage('');
-    } catch (error) {
+      setProblem(null);
+    } catch {
       if (signal?.aborted) return;
       setStatus('error');
-      setMessage(error instanceof Error ? error.message : 'Booking confirmation could not be loaded.');
+      setProblem('loadFailed');
     }
   }, [sessionId]);
 
@@ -72,29 +84,30 @@ function HostedCheckoutReturnContent() {
   const content = status === 'confirmed'
     ? {
         icon: <CheckCircle2 className="h-12 w-12 text-emerald-600" />,
-        eyebrow: 'Payment confirmed',
-        title: 'Your booking is confirmed',
-        body: 'Stripe confirmed your payment and your booking is safely recorded. A confirmation email is on its way.',
+        eyebrow: t('confirmedEyebrow'),
+        title: t('confirmedTitle'),
+        body: t('confirmedBody'),
       }
     : status === 'expired'
       ? {
           icon: <Clock3 className="h-12 w-12 text-amber-600" />,
-          eyebrow: 'Checkout expired',
-          title: 'No payment was completed',
-          body: 'This Stripe Checkout session expired before payment. Your inventory hold has been released and you can start again.',
+          eyebrow: t('expiredEyebrow'),
+          title: t('expiredTitle'),
+          body: t('expiredBody'),
         }
       : status === 'error'
         ? {
             icon: <AlertCircle className="h-12 w-12 text-red-600" />,
-            eyebrow: 'Confirmation unavailable',
-            title: 'We could not confirm this booking yet',
-            body: message || 'Please retry. If you were charged, do not pay again—contact support with your Stripe receipt.',
+            eyebrow: t('errorEyebrow'),
+            title: t('errorTitle'),
+            // The warning not to pay twice is always shown, whatever went wrong.
+            body: problem ? `${t(problem)} ${t('errorBody')}` : t('errorBody'),
           }
         : {
             icon: <Loader2 className="h-12 w-12 animate-spin text-red-600" />,
-            eyebrow: 'Secure payment received',
-            title: 'Finalizing your booking',
-            body: 'Stripe is confirming the payment with our booking system. Keep this page open; it will update automatically.',
+            eyebrow: t('processingEyebrow'),
+            title: t('processingTitle'),
+            body: t('processingBody'),
           };
 
   return (
@@ -102,7 +115,7 @@ function HostedCheckoutReturnContent() {
       <section className="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
         <div className="bg-slate-950 px-6 py-7 text-white sm:px-9">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">
-            <ShieldCheck size={16} /> Stripe secure checkout
+            <ShieldCheck size={16} /> {t('stripeCheckout')}
           </div>
           <p className="mt-3 text-sm text-slate-300">Egypt Excursions Online</p>
         </div>
@@ -114,7 +127,7 @@ function HostedCheckoutReturnContent() {
 
           {references.length > 0 && (
             <div className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Booking reference{references.length > 1 ? 's' : ''}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">{t('reference', { count: references.length })}</p>
               <p className="mt-2 text-lg font-black text-emerald-950">{references.join(' · ')}</p>
             </div>
           )}
@@ -129,7 +142,7 @@ function HostedCheckoutReturnContent() {
                 }}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-extrabold text-white"
               >
-                <RefreshCw size={17} /> Check again
+                <RefreshCw size={17} /> {t('checkAgain')}
               </button>
             )}
             {(status === 'confirmed' || status === 'expired') && (
@@ -137,7 +150,7 @@ function HostedCheckoutReturnContent() {
                 href={`/${locale}`}
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-sm font-extrabold text-white"
               >
-                Return to experiences
+                {t('returnHome')}
               </Link>
             )}
           </div>
@@ -148,11 +161,12 @@ function HostedCheckoutReturnContent() {
 }
 
 function HostedCheckoutReturnFallback() {
+  const t = useTranslations('checkoutReturn');
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="text-center" aria-live="polite">
         <Loader2 className="mx-auto h-10 w-10 animate-spin text-red-600" />
-        <p className="mt-4 text-sm font-bold text-slate-700">Loading secure payment confirmation…</p>
+        <p className="mt-4 text-sm font-bold text-slate-700">{t('loading')}</p>
       </div>
     </main>
   );

@@ -1,27 +1,15 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
-import AttractionPage from '@/lib/models/AttractionPage';
+import { listPublicAttractionPages } from '@/lib/attractionPages/publicList';
 
-export async function GET() {
+// The attraction half of /api/attraction-pages, with the same paging.
+export async function GET(request: Request) {
   try {
     await dbConnect();
-    
-    const attractions = await AttractionPage.find({ 
-      isPublished: true,
-      pageType: 'attraction'
-    })
-      .sort({ featured: -1, createdAt: -1 })
-      .lean();
-
-    return NextResponse.json({ 
-      success: true, 
-      data: attractions 
-    });
+    const list = await listPublicAttractionPages(new URL(request.url).searchParams, { pageType: 'attraction' });
+    return NextResponse.json({ success: true, ...list });
   } catch (error) {
     console.error('Error fetching attractions:', error);
-    return NextResponse.json({ 
-      success: false, 
-      error: 'Failed to fetch attractions' 
-    }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Failed to fetch attractions' }, { status: 500 });
   }
 }

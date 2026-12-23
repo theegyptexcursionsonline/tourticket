@@ -1,3 +1,4 @@
+import { isRecordId } from '@/lib/utils/recordId';
 import dbConnect from '@/lib/dbConnect';
 import { syncTourReviewStatsSafely } from '@/lib/reviews/tourReviewStats';
 import Review from '@/lib/models/Review';
@@ -57,6 +58,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<Pa
     }
 
     // Find the review and check ownership
+    if (!isRecordId(id)) {
+      return NextResponse.json({ error: 'A valid review ID is required' }, { status: 400 });
+    }
+
     const review = await Review.findById(id);
     if (!review) {
       return NextResponse.json({ error: 'Review not found' }, { status: 404 });
@@ -119,6 +124,10 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const userId = String(authentication.user._id);
 
     // Find the review and check ownership
+    if (!isRecordId(id)) {
+      return NextResponse.json({ error: 'A valid review ID is required' }, { status: 400 });
+    }
+
     const review = await Review.findById(id);
     if (!review) {
       return NextResponse.json({ error: 'Review not found' }, { status: 404 });

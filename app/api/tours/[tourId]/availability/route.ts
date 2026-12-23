@@ -1,3 +1,4 @@
+import { isRecordId } from '@/lib/utils/recordId';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
@@ -12,6 +13,7 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 export async function GET(request: Request, { params }: { params: Promise<{ tourId: string }> }) {
   try {
     const { tourId } = await params;
+    if (!isRecordId(tourId)) return NextResponse.json({ message: 'A valid tour ID is required.' }, { status: 400 });
     const month = new URL(request.url).searchParams.get('month');
     if (!month || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) return NextResponse.json({ message: 'Select a valid month.' }, { status: 400 });
     await dbConnect();

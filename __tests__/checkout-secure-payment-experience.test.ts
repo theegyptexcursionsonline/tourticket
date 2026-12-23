@@ -30,7 +30,8 @@ describe('checkout secure payment experience', () => {
     expect(payment).toContain('availablePaymentMethods');
     expect(payment).toContain("experience === 'inline'");
     expect(payment).toContain('data-testid="inline-payment-experience"');
-    expect(payment).toContain('Complete your payment');
+    expect(payment).toContain("t('inlineTitle')");
+    expect(JSON.parse(source('messages/en.json')).checkoutPayment.inlineTitle).toBe('Complete your payment');
     expect(payment).toContain("fontSizeBase: '16px'");
     expect(payment).toContain("inputs: 'spaced'");
     expect(payment).toContain("labels: 'above'");

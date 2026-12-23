@@ -1,3 +1,4 @@
+import { isRecordId } from '@/lib/utils/recordId';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import { assertRevenuePriceTargetSellable } from '@/lib/revenue/sellableDeparture';
@@ -8,8 +9,11 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest, context: { params: Promise<{ tourId: string }> }) {
   try {
-    await dbConnect();
     const { tourId } = await context.params;
+    if (!isRecordId(tourId)) {
+      return NextResponse.json({ error: { code: 'INVALID_QUOTE_TARGET', message: 'A valid tour ID is required.' } }, { status: 400 });
+    }
+    await dbConnect();
     const date = request.nextUrl.searchParams.get('date') || '';
     const time = request.nextUrl.searchParams.get('time') || '';
     const optionKey = request.nextUrl.searchParams.get('optionKey') || undefined;

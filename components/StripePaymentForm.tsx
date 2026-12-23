@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   Elements,
   ExpressCheckoutElement,
@@ -22,7 +23,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSettings } from '@/hooks/useSettings';
-import { getErrorMessage, isRecord } from './componentTypes';
+import { isRecord } from './componentTypes';
+import { checkoutErrorMessage } from '@/lib/checkout/visitorErrors';
 import { getOrCreateCheckoutAttemptId } from '@/lib/checkout/checkoutAttempt';
 import { isAllowedStripeCheckoutUrl } from '@/lib/checkout/stripeCheckoutDestination';
 import { paidCheckoutReturnPath } from '@/lib/checkout/hostedCheckoutResponse';
@@ -61,6 +63,14 @@ interface CheckoutPricing {
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
+const STRIPE_LOCALES = ['en', 'ar', 'de', 'fr', 'es'] as const;
+function stripeLocale(locale: string): (typeof STRIPE_LOCALES)[number] {
+  return STRIPE_LOCALES.find((candidate) => candidate === locale) ?? 'en';
+}
+
+/** Wording that is already fit for the customer, unlike a browser's own error text. */
+class HostedCheckoutMessage extends Error {}
+
 interface PaymentFormProps {
   onSuccess: (paymentIntentId: string) => void;
   onError: (error: string) => void;
@@ -78,6 +88,7 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
   paymentCompleted,
   setPaymentCompleted,
 }) => {
+  const t = useTranslations('checkoutPayment');
   const stripe = useStripe();
   const elements = useElements();
   const [hasExpressCheckout, setHasExpressCheckout] = useState(false);
@@ -93,7 +104,7 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
     try {
       const { error: submitError } = await elements.submit();
       if (submitError) {
-        onError(submitError.message || 'Please check your payment details and try again.');
+        onError(submitError.message || t('checkDetails'));
         setIsProcessing(false);
         return;
       }
@@ -107,7 +118,7 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
       });
 
       if (error) {
-        onError(error.message || 'Payment failed');
+        onError(error.message || t('failed'));
         setIsProcessing(false);
       } else if (paymentIntent && paymentIntent.status === 'succeeded') {
         // Mark payment as completed IMMEDIATELY to prevent double-charge
@@ -116,15 +127,15 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
         // Note: Don't set isProcessing to false here - keep button disabled
       } else if (paymentIntent && paymentIntent.status === 'processing') {
         // Payment is still processing
-        toast.loading('Payment is being processed...', { duration: 5000 });
+        toast.loading(t('beingProcessed'), { duration: 5000 });
         setIsProcessing(false);
       } else {
-        onError('Payment could not be completed. Please try again.');
+        onError(t('notCompleted'));
         setIsProcessing(false);
       }
     } catch (err: unknown) {
       console.error('Payment error:', err);
-      onError(getErrorMessage(err, 'An unexpected error occurred'));
+      onError(t('unexpected'));
       setIsProcessing(false);
     }
   };
@@ -135,8 +146,8 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
       <div className="space-y-4">
         <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
           <CheckCircle2 className="w-12 h-12 text-green-600 mx-auto mb-3" />
-          <p className="text-green-800 font-semibold text-lg">Payment Successful!</p>
-          <p className="text-green-600 text-sm mt-1">Creating your booking...</p>
+          <p className="text-green-800 font-semibold text-lg">{t('succeeded')}</p>
+          <p className="text-green-600 text-sm mt-1">{t('creatingBooking')}</p>
         </div>
       </div>
     );
@@ -147,15 +158,15 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
       <section
         className={hasExpressCheckout ? 'space-y-3' : 'h-0 overflow-hidden opacity-0'}
         aria-hidden={!hasExpressCheckout}
-        aria-label="Express checkout"
+        aria-label={t('expressTitle')}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-extrabold text-slate-950">Express checkout</p>
-            <p className="mt-0.5 text-xs leading-5 text-slate-500">Use an eligible wallet already set up on this device.</p>
+            <p className="text-sm font-extrabold text-slate-950">{t('expressTitle')}</p>
+            <p className="mt-0.5 text-xs leading-5 text-slate-500">{t('expressHint')}</p>
           </div>
           <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200">
-            Fastest
+            {t('fastest')}
           </span>
         </div>
         <ExpressCheckoutElement
@@ -174,19 +185,19 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
         />
         <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
           <span className="h-px flex-1 bg-slate-200" />
-          Or choose another method
+          {t('orAnother')}
           <span className="h-px flex-1 bg-slate-200" />
         </div>
       </section>
 
-      <section className="space-y-3" aria-label="Payment method">
+      <section className="space-y-3" aria-label={t('methodTitle')}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-extrabold text-slate-950">Payment method</p>
-            <p className="mt-0.5 text-xs leading-5 text-slate-500">Choose a card or another method made available by Stripe.</p>
+            <p className="text-sm font-extrabold text-slate-950">{t('methodTitle')}</p>
+            <p className="mt-0.5 text-xs leading-5 text-slate-500">{t('methodHint')}</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
-            <Lock size={11} aria-hidden="true" /> Secure
+            <Lock size={11} aria-hidden="true" /> {t('secure')}
           </span>
         </div>
         <PaymentElement
@@ -209,12 +220,12 @@ export const StripeElementsPaymentForm: React.FC<PaymentFormProps> = ({
         {isProcessing ? (
           <>
           <Loader2 className="animate-spin" size={24} />
-            <span>Processing Payment...</span>
+            <span>{t('processing')}</span>
           </>
         ) : (
           <>
             <Lock size={18} />
-            <span>Complete secure payment</span>
+            <span>{t('complete')}</span>
           </>
         )}
       </button>
@@ -271,6 +282,16 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
   onProcessingChange,
   paymentExperience,
 }) => {
+  const t = useTranslations('checkoutPayment');
+  const locale = useLocale();
+  // Effects read the words through a ref: a new translator must never be a
+  // reason to prepare another payment.
+  const wordsRef = useRef({ t, locale });
+  useEffect(() => {
+    wordsRef.current = { t, locale };
+  }, [t, locale]);
+  const booking = useTranslations('booking');
+  const guestLabel = (guestType: 'adult' | 'child' | 'infant') => booking(guestType);
   const { resolvedTheme } = useStorefrontTheme();
   const [clientSecret, setClientSecret] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -386,7 +407,7 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
       } catch (error) {
         console.error('Unable to initialize checkout attempt:', error);
         setIsLoading(false);
-        onError('Secure checkout is unavailable in this browser. Please try another browser.');
+        onError(wordsRef.current.t('browserUnsupported'));
       }
     });
     return () => {
@@ -471,13 +492,12 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
             lastCartHashRef.current = currentCartHash;
           } else {
             console.error('Failed to create payment intent:', data.message);
-            const message = data.message || 'Failed to initialize payment';
-            onError(message);
+            const words = wordsRef.current;
+            onError(checkoutErrorMessage({ payload: data, locale: words.locale, t: words.t, fallback: words.t('initFailed') }));
           }
         } catch (error) {
           console.error('Error creating payment intent:', error);
-          const message = 'Payment service could not be reached. Please try again.';
-          onError(message);
+          onError(wordsRef.current.t('serviceUnreachable'));
         } finally {
           setIsLoading(false);
         }
@@ -495,9 +515,9 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
         <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center">
           <Loader2 className="animate-spin text-red-600" size={28} />
         </div>
-        <p className="text-lg font-semibold text-slate-900">Preparing secure payment</p>
+        <p className="text-lg font-semibold text-slate-900">{t('preparingTitle')}</p>
         <p className="text-sm text-slate-500 max-w-sm">
-          Please wait while we create a secure connection with our payment partner.
+          {t('preparingHint')}
         </p>
       </div>
     );
@@ -510,17 +530,17 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
         <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white px-6 py-4 flex items-center gap-3">
           <Lock size={20} className="text-emerald-400" />
           <div>
-            <p className="text-sm uppercase tracking-[0.2em] text-white/70">Secure Checkout</p>
-            <p className="text-lg font-semibold">Contact details required</p>
+            <p className="text-sm uppercase tracking-[0.2em] text-white/70">{t('windowTitle')}</p>
+            <p className="text-lg font-semibold">{t('contactRequired')}</p>
           </div>
         </div>
         <div className="px-6 py-8 text-center space-y-3">
           <p className="text-base text-slate-600">
             {!customer.email || !customer.firstName || !customer.lastName
-              ? 'Please complete your contact information above to unlock payment.'
-              : 'Please enter a valid email address to continue with payment.'}
+              ? t('contactRequiredHint')
+              : t('validEmailHint')}
           </p>
-          <p className="text-sm text-slate-400">We use your details to send booking confirmations and receipts.</p>
+          <p className="text-sm text-slate-400">{t('contactUse')}</p>
         </div>
       </div>
     );
@@ -540,7 +560,7 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
       try {
         const accepted = await onPriceChanged(pendingPriceChange);
         if (!accepted) {
-          setPriceChangeError('We could not save the updated quote. Your original cart is unchanged. Please try again.');
+          setPriceChangeError(t('quoteSaveFailed'));
           return;
         }
         paymentIntentCreatedRef.current = false;
@@ -549,10 +569,10 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
         setPaymentCompleted(false);
         setPendingPriceChange(null);
         setIsLoading(true);
-        toast.success('Updated price accepted. Rebuilding secure payment…');
+        toast.success(t('quoteAccepted'));
       } catch (error) {
         console.error('Unable to accept updated quote:', error);
-        setPriceChangeError('We could not save the updated quote. Your original cart is unchanged. Please try again.');
+        setPriceChangeError(t('quoteSaveFailed'));
       } finally {
         setIsAcceptingPriceChange(false);
       }
@@ -569,9 +589,9 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
             <AlertCircle size={22} aria-hidden="true" />
           </div>
           <div>
-            <p className="text-lg font-extrabold text-slate-900">Your price was updated</p>
+            <p className="text-lg font-extrabold text-slate-900">{t('priceUpdatedTitle')}</p>
             <p className="mt-1 text-sm leading-6 text-slate-600">
-              The current price changed before payment. You have not been charged. Review and accept the new server-verified quote to continue.
+              {t('priceUpdatedHint')}
             </p>
           </div>
         </div>
@@ -579,15 +599,15 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
         <div className="space-y-5 px-5 py-5 sm:px-6">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
-              {pendingPriceChange.tourTitle || 'Selected experience'}
+              {pendingPriceChange.tourTitle || t('selectedExperience')}
             </p>
             <p className="mt-1 text-sm text-slate-600">
-              {pendingPriceChange.date} at {pendingPriceChange.time} · {pendingPriceChange.currency}
+              {t('quoteWhen', { date: pendingPriceChange.date, time: pendingPriceChange.time, currency: pendingPriceChange.currency })}
             </p>
             <dl className="mt-4 grid grid-cols-3 gap-2">
               {(['adult', 'child', 'infant'] as const).map((guestType) => (
                 <div key={guestType} className="rounded-lg bg-white px-3 py-3 ring-1 ring-slate-200">
-                  <dt className="text-[11px] font-semibold capitalize text-slate-500">{guestType}</dt>
+                  <dt className="text-[11px] font-semibold capitalize text-slate-500">{guestLabel(guestType)}</dt>
                   <dd className="mt-1 text-sm font-extrabold text-slate-900">
                     {formatQuotePrice(pendingPriceChange.prices[guestType])}
                   </dd>
@@ -609,13 +629,13 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isAcceptingPriceChange ? (
-              <><Loader2 className="animate-spin" size={18} /> Saving updated quote…</>
+              <><Loader2 className="animate-spin" size={18} /> {t('savingQuote')}</>
             ) : (
-              <><ShieldCheck size={18} /> Accept updated price &amp; continue</>
+              <><ShieldCheck size={18} /> {t('acceptQuote')}</>
             )}
           </button>
           <p className="text-center text-xs text-slate-500">
-            Payment will only be prepared after you confirm this quote.
+            {t('quotePreparedAfter')}
           </p>
         </div>
       </div>
@@ -627,12 +647,12 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
       <div className="bg-white border border-red-100 rounded-2xl shadow-sm overflow-hidden p-6">
         <div className="flex items-center gap-3 text-red-600 mb-3">
           <AlertCircle size={24} />
-          <p className="font-semibold">Unable to initialize payment</p>
+          <p className="font-semibold">{t('unableTitle')}</p>
         </div>
         <p className="text-slate-600 text-sm mb-4">
           {stripePromise
-            ? 'There was a problem connecting to our payment system. Please try again.'
-            : 'Secure payment is temporarily unavailable. Please contact support.'}
+            ? t('unableRetry')
+            : t('unableSupport')}
         </p>
         {stripePromise && (
           <button
@@ -645,7 +665,7 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
             }}
             className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm font-medium"
           >
-            Try again
+            {t('tryAgain')}
           </button>
         )}
       </div>
@@ -654,6 +674,8 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
 
   const options = {
     clientSecret,
+    // Stripe's own fields follow the page language, not the browser's.
+    locale: stripeLocale(locale),
     appearance: {
       theme: resolvedTheme === 'dark' ? 'night' as const : 'stripe' as const,
       inputs: 'spaced' as const,
@@ -718,8 +740,8 @@ const StripePaymentPanel: React.FC<StripePaymentPanelProps> = ({
       {isDisplayCurrencyDifferent && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
           <p className="text-xs leading-5 text-amber-800">
-            <strong>Currency notice:</strong> Stripe will process ${(pricing?.total ?? amount ?? 0).toFixed(2)} USD.
-            The displayed {selectedCurrency.code} amount is an estimate; your bank may apply conversion fees.
+            <strong>{t('currencyNoticeTitle')}</strong>{' '}
+            {t('currencyNotice', { amount: `$${(pricing?.total ?? amount ?? 0).toFixed(2)}`, currency: selectedCurrency.code })}
           </p>
         </div>
       )}
@@ -736,6 +758,12 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
   onError,
   onPriceChanged,
 }) => {
+  const t = useTranslations('checkoutPayment');
+  const pageLocale = useLocale();
+  const wordsRef = useRef(t);
+  useEffect(() => {
+    wordsRef.current = t;
+  }, [t]);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [checkoutAttemptId, setCheckoutAttemptId] = useState('');
   const [pendingPriceChange, setPendingPriceChange] = useState<AuthoritativePriceQuote | null>(null);
@@ -757,7 +785,7 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
         setCheckoutAttemptId(getOrCreateCheckoutAttemptId());
       } catch (error) {
         console.error('Unable to initialize hosted checkout attempt:', error);
-        onError('Secure checkout is unavailable in this browser. Please try another browser.');
+        onError(wordsRef.current('browserUnsupported'));
       }
     });
   }, [onError]);
@@ -803,16 +831,15 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
         return;
       }
       if (!response.ok || payload.success !== true || typeof payload.url !== 'string') {
-        throw new Error(payload.message || 'Stripe Checkout could not be opened.');
+        throw new HostedCheckoutMessage(checkoutErrorMessage({ payload, locale: pageLocale, t, fallback: t('hostedFailed') }));
       }
 
       if (!isAllowedStripeCheckoutUrl(payload.url)) {
-        throw new Error('Stripe returned an invalid checkout destination.');
+        throw new HostedCheckoutMessage(t('hostedFailed'));
       }
       window.location.assign(payload.url);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Stripe Checkout could not be opened.';
-      onError(message);
+      onError(error instanceof HostedCheckoutMessage ? error.message : t('hostedFailed'));
       setIsRedirecting(false);
     }
   };
@@ -824,13 +851,13 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
     try {
       const accepted = await onPriceChanged(pendingPriceChange);
       if (!accepted) {
-        setPriceChangeError('We could not save the updated quote. Your original cart is unchanged. Please try again.');
+        setPriceChangeError(t('quoteSaveFailed'));
         return;
       }
       setPendingPriceChange(null);
-      toast.success('Updated price accepted. You can now continue to Stripe Checkout.');
+      toast.success(t('quoteAcceptedHosted'));
     } catch {
-      setPriceChangeError('We could not save the updated quote. Your original cart is unchanged. Please try again.');
+      setPriceChangeError(t('quoteSaveFailed'));
     } finally {
       setIsAcceptingPriceChange(false);
     }
@@ -842,9 +869,9 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
         <div className="flex items-start gap-3 bg-amber-50 px-5 py-4">
           <AlertCircle className="mt-0.5 shrink-0 text-amber-700" size={22} />
           <div>
-            <p className="font-extrabold text-slate-950">Your price was updated</p>
+            <p className="font-extrabold text-slate-950">{t('priceUpdatedTitle')}</p>
             <p className="mt-1 text-sm leading-6 text-slate-600">
-              The current server-verified total is {new Intl.NumberFormat('en-US', { style: 'currency', currency: pendingPriceChange.currency }).format(pendingPriceChange.prices.adult)} per adult. You have not been charged.
+              {t('priceUpdatedHosted', { price: new Intl.NumberFormat('en-US', { style: 'currency', currency: pendingPriceChange.currency }).format(pendingPriceChange.prices.adult) })}
             </p>
           </div>
         </div>
@@ -857,7 +884,7 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white disabled:opacity-60"
           >
             {isAcceptingPriceChange ? <Loader2 className="animate-spin" size={18} /> : <ShieldCheck size={18} />}
-            Accept updated price &amp; continue
+            {t('acceptQuote')}
           </button>
         </div>
       </div>
@@ -869,17 +896,17 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
-            <ArrowRight size={23} aria-hidden="true" />
+            <ArrowRight size={23} aria-hidden="true" className="rtl:-scale-x-100" />
           </div>
           <div>
-            <p className="text-lg font-extrabold text-slate-950">Continue to Stripe Checkout</p>
+            <p className="text-lg font-extrabold text-slate-950">{t('hostedTitle')}</p>
             <p className="mt-1 max-w-lg text-sm leading-6 text-slate-500">
-              Complete payment on Stripe’s secure hosted page, then return here for verified booking status.
+              {t('hostedHint')}
             </p>
           </div>
         </div>
-        <div className="shrink-0 sm:text-right">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Total due</p>
+        <div className="shrink-0 sm:text-end">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">{t('totalDue')}</p>
           <p className="mt-1 text-2xl font-black text-slate-950">{formatPrice(pricing?.total ?? amount ?? 0)}</p>
         </div>
       </div>
@@ -890,13 +917,13 @@ const StripeHostedCheckoutLauncher: React.FC<Omit<StripePaymentFormProps, 'isOpe
         className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 text-base font-extrabold text-white shadow-md transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
       >
         {isRedirecting ? <Loader2 className="animate-spin" size={19} /> : <Lock size={18} />}
-        {isRedirecting ? 'Opening Stripe Checkout…' : 'Pay securely with Stripe'}
-        {!isRedirecting && <ArrowRight size={18} />}
+        {isRedirecting ? t('hostedOpening') : t('hostedPay')}
+        {!isRedirecting && <ArrowRight size={18} aria-hidden="true" className="rtl:-scale-x-100" />}
       </button>
       {!customerDetailsComplete && (
-        <p className="mt-3 text-center text-sm text-slate-500">Complete your name, email, and phone number to continue.</p>
+        <p className="mt-3 text-center text-sm text-slate-500">{t('completeContact')}</p>
       )}
-      <p className="mt-3 text-center text-xs text-slate-400">Cards, Link, and eligible wallets are shown by Stripe for this device.</p>
+      <p className="mt-3 text-center text-xs text-slate-400">{t('hostedMethods')}</p>
     </div>
   );
 };
@@ -915,6 +942,7 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
   onOpenChange,
   experience = 'modal',
 }) => {
+  const t = useTranslations('checkoutPayment');
   const [uncontrolledPaymentOpen, setUncontrolledPaymentOpen] = useState(false);
   const [panelProcessing, setPanelProcessing] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
@@ -999,20 +1027,20 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
                 <CreditCard size={20} aria-hidden="true" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-300">Secure inline checkout</p>
-                <h3 id="inline-payment-title" className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">Complete your payment</h3>
-                <p className="mt-2 max-w-md text-sm leading-6 text-slate-300">Cards and eligible wallets stay on this page while Stripe handles the payment details.</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-300">{t('inlineEyebrow')}</p>
+                <h3 id="inline-payment-title" className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">{t('inlineTitle')}</h3>
+                <p className="mt-2 max-w-md text-sm leading-6 text-slate-300">{t('inlineHint')}</p>
               </div>
             </div>
-            <div className="shrink-0 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-inset ring-white/15 sm:min-w-36 sm:text-right">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Total due</p>
+            <div className="shrink-0 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-inset ring-white/15 sm:min-w-36 sm:text-end">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{t('totalDue')}</p>
               <p className="mt-1 text-2xl font-black text-white">{formattedTotal}</p>
             </div>
           </div>
           <div className="relative mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-400" aria-hidden="true" /> Stripe protected</span>
-            <span className="inline-flex items-center gap-1.5"><Lock size={14} className="text-slate-300" aria-hidden="true" /> Encrypted payment</span>
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-400" aria-hidden="true" /> Total confirmed before charge</span>
+            <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-400" aria-hidden="true" /> {t('stripeProtected')}</span>
+            <span className="inline-flex items-center gap-1.5"><Lock size={14} className="text-slate-300" aria-hidden="true" /> {t('encrypted')}</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-400" aria-hidden="true" /> {t('totalConfirmed')}</span>
           </div>
         </header>
         <div className="bg-slate-50/80 p-3 sm:p-5">
@@ -1033,8 +1061,8 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
           </div>
         </div>
         <footer className="flex flex-col gap-1.5 border-t border-slate-200 bg-white px-5 py-4 text-xs leading-5 text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-          <span>Payment details are handled by Stripe.</span>
-          <span>EEO does not store your card number.</span>
+          <span>{t('handledByStripe')}</span>
+          <span>{t('noCardStored')}</span>
         </footer>
       </section>
     );
@@ -1076,9 +1104,9 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
                   <Lock size={18} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <h2 id="secure-payment-title" className="text-xl font-extrabold text-slate-950">Secure checkout</h2>
+                  <h2 id="secure-payment-title" className="text-xl font-extrabold text-slate-950">{t('windowTitle')}</h2>
                   <p className="mt-0.5 text-sm text-slate-500">
-                    {formattedTotal} for {numberOfTours} {numberOfTours === 1 ? 'experience' : 'experiences'}
+                    {t('windowSummary', { total: formattedTotal, count: numberOfTours, n: numberOfTours })}
                   </p>
                 </div>
               </div>
@@ -1087,7 +1115,7 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
                 type="button"
                 onClick={closePayment}
                 disabled={panelProcessing}
-                aria-label="Close secure payment"
+                aria-label={t('close')}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <X size={22} aria-hidden="true" />
@@ -1112,8 +1140,8 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
             </div>
 
             <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-5 py-3 text-xs text-slate-500 sm:px-6">
-              <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} /> Protected by Stripe</span>
-              <span>EEO never stores card details</span>
+              <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} /> {t('protected')}</span>
+              <span>{t('neverStores')}</span>
             </footer>
           </section>
         </div>,
@@ -1130,14 +1158,14 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
               <CreditCard size={23} aria-hidden="true" />
             </div>
             <div>
-              <p className="text-lg font-extrabold text-slate-950">Pay securely in the next step</p>
+              <p className="text-lg font-extrabold text-slate-950">{t('nextStepTitle')}</p>
               <p className="mt-1 max-w-lg text-sm leading-6 text-slate-500">
-                Stripe will show the cards and eligible wallets available for this device.
+                {t('nextStepHint')}
               </p>
             </div>
           </div>
-          <div className="shrink-0 sm:text-right">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Total due</p>
+          <div className="shrink-0 sm:text-end">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">{t('totalDue')}</p>
             <p className="mt-1 text-2xl font-black text-slate-950">{formattedTotal}</p>
           </div>
         </div>
@@ -1149,14 +1177,14 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({
           disabled={!customerDetailsComplete}
           className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 text-base font-extrabold text-white shadow-md transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 active:translate-y-[1px] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
         >
-          <Lock size={17} aria-hidden="true" />
-          Continue to secure payment
-          <ArrowRight size={18} aria-hidden="true" />
+          <Lock size={17} aria-hidden="true" className="shrink-0" />
+          {t('continue')}
+          <ArrowRight size={18} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
         </button>
 
         {!customerDetailsComplete && (
           <p className="mt-3 text-center text-sm text-slate-500">
-            Complete your name, email, and phone number to continue.
+            {t('completeContact')}
           </p>
         )}
       </div>

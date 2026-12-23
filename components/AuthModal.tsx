@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import toast from 'react-hot-toast';
+import { useLocale, useTranslations } from 'next-intl';
 import { getErrorMessage } from './componentTypes';
 
 interface AuthModalProps {
@@ -21,6 +22,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
   initialMode = 'login',
   onSuccess
 }) => {
+  const t = useTranslations('authModal');
+  const locale = useLocale();
   const { login, signup, isLoading } = useAuth();
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [showPassword, setShowPassword] = useState(false);
@@ -61,26 +64,26 @@ const AuthModal: React.FC<AuthModalProps> = ({
 
     if (mode === 'signup') {
       if (!formData.firstName.trim()) {
-        newErrors.firstName = 'First name is required';
+        newErrors.firstName = t('firstNameRequired');
       }
       if (!formData.lastName.trim()) {
-        newErrors.lastName = 'Last name is required';
+        newErrors.lastName = t('lastNameRequired');
       }
       if (formData.password !== formData.confirmPassword) {
-        newErrors.confirmPassword = 'Passwords do not match';
+        newErrors.confirmPassword = t('passwordMismatch');
       }
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = t('emailRequired');
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Email is invalid';
+      newErrors.email = t('emailInvalid');
     }
 
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = t('passwordRequired');
     } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = t('passwordShort');
     }
 
     setErrors(newErrors);
@@ -94,7 +97,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
     try {
       if (mode === 'login') {
         await login(formData.email, formData.password);
-        toast.success('Welcome back!');
+        toast.success(t('signedIn'));
       } else {
         await signup({
           firstName: formData.firstName,
@@ -102,12 +105,14 @@ const AuthModal: React.FC<AuthModalProps> = ({
           email: formData.email,
           password: formData.password,
         });
-        toast.success('Account created successfully!');
+        toast.success(t('accountCreated'));
       }
       onSuccess?.();
       onClose();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Authentication failed'));
+      // The account service answers in English; other languages get our wording.
+      const words = mode === 'login' ? t('signInFailed') : t('signUpFailed');
+      toast.error(locale === 'en' ? getErrorMessage(error, words) : words);
     }
   };
 
@@ -144,17 +149,18 @@ const AuthModal: React.FC<AuthModalProps> = ({
           <div className="flex items-center justify-between p-6 border-b border-gray-200">
             <div>
               <h2 className="text-2xl font-bold text-gray-900">
-                {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+                {mode === 'login' ? t('welcomeBack') : t('createAccount')}
               </h2>
               <p className="text-gray-600 mt-1">
                 {mode === 'login' 
-                  ? 'Sign in to complete your booking' 
-                  : 'Join us for amazing adventures'
+                  ? t('signInHint')
+                  : t('signUpHint')
                 }
               </p>
             </div>
             <button
               onClick={onClose}
+              aria-label={t('close')}
               className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
             >
               <X size={24} />
@@ -167,20 +173,20 @@ const AuthModal: React.FC<AuthModalProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-2">
-                    First Name
+                    {t('firstName')}
                   </label>
                   <div className="relative">
-                    <User size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <User size={18} className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                     <input
                       id="firstName"
                       name="firstName"
                       type="text"
                       value={formData.firstName}
                       onChange={handleChange}
-                      className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
+                      className={`w-full ps-10 pe-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
                         errors.firstName ? 'border-red-500' : 'border-gray-300'
                       }`}
-                      placeholder="John"
+                      placeholder={t('firstNameExample')}
                     />
                   </div>
                   {errors.firstName && (
@@ -190,20 +196,20 @@ const AuthModal: React.FC<AuthModalProps> = ({
 
                 <div>
                   <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-2">
-                    Last Name
+                    {t('lastName')}
                   </label>
                   <div className="relative">
-                    <User size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <User size={18} className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                     <input
                       id="lastName"
                       name="lastName"
                       type="text"
                       value={formData.lastName}
                       onChange={handleChange}
-                      className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
+                      className={`w-full ps-10 pe-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
                         errors.lastName ? 'border-red-500' : 'border-gray-300'
                       }`}
-                      placeholder="Doe"
+                      placeholder={t('lastNameExample')}
                     />
                   </div>
                   {errors.lastName && (
@@ -215,17 +221,17 @@ const AuthModal: React.FC<AuthModalProps> = ({
 
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address
+                {t('email')}
               </label>
               <div className="relative">
-                <Mail size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <Mail size={18} className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                 <input
                   id="email"
                   name="email"
                   type="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
+                  className={`w-full ps-10 pe-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
                     errors.email ? 'border-red-500' : 'border-gray-300'
                   }`}
                   placeholder="john@example.com"
@@ -238,17 +244,17 @@ const AuthModal: React.FC<AuthModalProps> = ({
 
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                Password
+                {t('password')}
               </label>
               <div className="relative">
-                <Lock size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <Lock size={18} className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                 <input
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   value={formData.password}
                   onChange={handleChange}
-                  className={`w-full pl-10 pr-12 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
+                  className={`w-full ps-10 pe-12 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
                     errors.password ? 'border-red-500' : 'border-gray-300'
                   }`}
                   placeholder="••••••••"
@@ -256,7 +262,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                  className="absolute end-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -269,17 +276,17 @@ const AuthModal: React.FC<AuthModalProps> = ({
             {mode === 'signup' && (
               <div>
                 <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                  Confirm Password
+                  {t('confirmPassword')}
                 </label>
                 <div className="relative">
-                  <Lock size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                  <Lock size={18} className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                   <input
                     id="confirmPassword"
                     name="confirmPassword"
                     type={showPassword ? 'text' : 'password'}
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
+                    className={`w-full ps-10 pe-4 py-3 border rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent ${
                       errors.confirmPassword ? 'border-red-500' : 'border-gray-300'
                     }`}
                     placeholder="••••••••"
@@ -298,11 +305,11 @@ const AuthModal: React.FC<AuthModalProps> = ({
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="animate-spin mr-2" size={20} />
-                  {mode === 'login' ? 'Signing In...' : 'Creating Account...'}
+                  <Loader2 className="animate-spin me-2" size={20} />
+                  {mode === 'login' ? t('signingIn') : t('creatingAccount')}
                 </>
               ) : (
-                mode === 'login' ? 'Sign In' : 'Create Account'
+                mode === 'login' ? t('signIn') : t('createAccount')
               )}
             </button>
 
@@ -311,12 +318,12 @@ const AuthModal: React.FC<AuthModalProps> = ({
           {/* Footer */}
           <div className="px-6 pb-6 text-center">
             <p className="text-gray-600">
-              {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
+              {mode === 'login' ? t('noAccount') : t('haveAccount')}
               <button
                 onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-                className="ml-1 text-red-600 hover:text-red-800 font-semibold"
+                className="ms-1 text-red-600 hover:text-red-800 font-semibold"
               >
-                {mode === 'login' ? 'Sign Up' : 'Sign In'}
+                {mode === 'login' ? t('signUp') : t('signIn')}
               </button>
             </p>
           </div>
