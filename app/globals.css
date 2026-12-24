@@ -289,7 +289,7 @@ html[data-storefront-theme="dark"] body.storefront-theme .es-review-background-c
   color: #94a3b8 !important;
 }
 /* dark-theme:generated:start — built by `pnpm theme:generate`; do not hand-edit */
-/* 314 light utilities darkened, 40 deliberately preserved. */
+/* 323 light utilities darkened, 40 deliberately preserved. */
 
 html[data-storefront-theme="dark"] body.storefront-theme :where([class~="from-gray-100"], [class~="from-slate-100"]):not([class~="bg-clip-text"]) {
   --tw-gradient-from: #1e293b var(--tw-gradient-from-position) !important;
@@ -406,7 +406,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="from-ye
   --tw-gradient-to: rgb(17 24 39 / 0) var(--tw-gradient-to-position) !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:from-red-50/50"]):not([class~="bg-clip-text"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:from-red-50/50"]):not([class~="bg-clip-text"]) {
   --tw-gradient-from: rgb(17 24 39 / 0.5) var(--tw-gradient-from-position) !important;
   --tw-gradient-to: rgb(17 24 39 / 0) var(--tw-gradient-to-position) !important;
 }
@@ -491,7 +491,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="via-yel
   --tw-gradient-stops: var(--tw-gradient-from), #484023 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:via-orange-50/30"]):not([class~="bg-clip-text"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:via-orange-50/30"]):not([class~="bg-clip-text"]) {
   --tw-gradient-to: rgb(17 24 39 / 0) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), rgb(17 24 39 / 0.3) var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
 }
@@ -612,7 +612,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="to-yell
   --tw-gradient-to: #282413 var(--tw-gradient-to-position) !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:to-red-50/50"]):not([class~="bg-clip-text"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:to-red-50/50"]):not([class~="bg-clip-text"]) {
   --tw-gradient-to: rgb(17 24 39 / 0.5) var(--tw-gradient-to-position) !important;
 }
 
@@ -852,6 +852,10 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="text-ye
   color: #fde047 !important;
 }
 
+html[data-storefront-theme="dark"] body.storefront-theme :where([class~="text-red-500"], [class~="text-red-600"], [class~="text-rose-500"], [class~="text-rose-600"]):where(:not([class~="hover:text-white"]:hover)) {
+  color: #f87171 !important;
+}
+
 html[data-storefront-theme="dark"] body.storefront-theme :where([class~="text-gray-600"], [class~="text-gray-700"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-stone-600"]) {
   color: #cbd5e1 !important;
 }
@@ -920,7 +924,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="focus:b
   background-color: #111827 !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:bg-white"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:bg-white"]) {
   background-color: #111827 !important;
 }
 
@@ -940,7 +944,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="hover:b
   background-color: #1b2c47 !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:bg-blue-200"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:bg-blue-200"]) {
   background-color: #23395b !important;
 }
 
@@ -968,11 +972,11 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="hover:b
   background-color: #3a1c20 !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:bg-red-200"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:bg-red-200"]) {
   background-color: #4a2429 !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:bg-red-50"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:bg-red-50"]) {
   background-color: #2a1518 !important;
 }
 
@@ -1010,7 +1014,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="last:bo
   }
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:text-amber-700"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:text-amber-700"]) {
   color: #fcd34d !important;
 }
 
@@ -1026,7 +1030,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="hover:t
   color: #86efac !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:text-indigo-700"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:text-indigo-700"]) {
   color: #a5b4fc !important;
 }
 
@@ -1034,7 +1038,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="hover:t
   color: #a5b4fc !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:text-red-700"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:text-red-700"]) {
   color: #fca5a5 !important;
 }
 
@@ -1046,7 +1050,19 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="hover:t
   color: #fda4af !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:text-gray-600"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:focus-within :where([class~="group-focus-within:text-red-500"]):where(:not([class~="hover:text-white"]:hover)) {
+  color: #f87171 !important;
+}
+
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:text-red-500"], [class~="group-hover:text-red-600"]):where(:not([class~="hover:text-white"]:hover)) {
+  color: #f87171 !important;
+}
+
+html[data-storefront-theme="dark"] body.storefront-theme :where([class~="hover:text-red-500"], [class~="hover:text-red-600"]):hover:where(:not([class~="hover:text-white"]:hover)) {
+  color: #f87171 !important;
+}
+
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:text-gray-600"]) {
   color: #cbd5e1 !important;
 }
 
@@ -1054,7 +1070,7 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="hover:t
   color: #cbd5e1 !important;
 }
 
-.group:hover html[data-storefront-theme="dark"] body.storefront-theme :where([class~="group-hover:text-gray-900"]) {
+html[data-storefront-theme="dark"] body.storefront-theme .group:hover :where([class~="group-hover:text-gray-900"]) {
   color: #f8fafc !important;
 }
 

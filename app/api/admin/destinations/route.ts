@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { MongoError } from 'mongodb';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { autoTranslateDestination } from '@/lib/i18n/autoTranslate';
+import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import Tour from '@/lib/models/Tour';
 import {
   dedupeAdminDestinations,
@@ -129,10 +130,8 @@ async function POSTHandler(request: NextRequest) {
     const destination = await Destination.create(body);
     revalidateStorefrontContent();
 
-    // Fire-and-forget: auto-translate in background
-    autoTranslateDestination(destination._id.toString()).catch(err =>
-      console.error('Auto-translate destination failed:', err)
-    );
+    // In the background; the editor is told if it does not finish.
+    await translateAfterSave('destination', String(destination._id), () => autoTranslateDestination(String(destination._id)));
 
     return NextResponse.json({ success: true, data: destination }, { status: 201 });
 

@@ -16,6 +16,7 @@ import { ParentPageValidationError, validateParentPageSelection } from '@/lib/co
 import { finalizeAddOnAssignments, stripBookingOptionClientKeys } from '@/lib/admin/addOnAssignments';
 import { ensureBookingOptionPricingKeys } from '@/lib/revenue/pricingKeys';
 import { autoTranslateTour } from '@/lib/i18n/autoTranslate';
+import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { bookingOptionCapacityError, cleanBookingOptions } from '@/lib/admin/cleanBookingOptions';
 import { refreshTourPricingSummary } from '@/lib/revenue/pricingSummary';
@@ -352,10 +353,8 @@ async function PUTHandler(
             }
         }
 
-        // Fire-and-forget: auto-translate in background
-        autoTranslateTour(id).catch(err =>
-            console.error('Auto-translate tour failed:', err)
-        );
+        // In the background; the editor is told if it does not finish.
+        await translateAfterSave('tour', id, () => autoTranslateTour(id));
 
         // Unpriced options save ("Price on request" is kept on purpose); the
         // editor is told which ones customers cannot book online.

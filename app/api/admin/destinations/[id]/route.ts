@@ -6,6 +6,7 @@ import Destination, { type IDestination } from '@/lib/models/Destination';
 import mongoose from 'mongoose';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { autoTranslateDestination } from '@/lib/i18n/autoTranslate';
+import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { normalizeDestinationSlug } from '@/lib/admin/destinationDeduplication';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { revalidateStorefrontContent } from '@/lib/storefront/revalidateTourStorefront';
@@ -224,10 +225,8 @@ async function PUTHandler(
 
     revalidateStorefrontContent();
 
-    // Fire-and-forget: auto-translate in background
-    autoTranslateDestination(id).catch(err =>
-      console.error('Auto-translate destination failed:', err)
-    );
+    // In the background; the editor is told if it does not finish.
+    await translateAfterSave('destination', id, () => autoTranslateDestination(id));
 
     return NextResponse.json({
       success: true,

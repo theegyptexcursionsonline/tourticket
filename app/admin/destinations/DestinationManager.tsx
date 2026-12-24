@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { IDestination } from '@/lib/models/Destination';
 import TranslationEditor from '@/components/admin/TranslationEditor';
+import TranslationRunNotice, { watchTranslation } from '@/components/admin/TranslationRunNotice';
 import ContentStructuredTranslationEditor from '@/components/admin/ContentStructuredTranslationEditor';
 import { destinationTranslationFields, normalizeTranslations } from '@/lib/i18n/translationFields';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
@@ -560,6 +561,10 @@ if (result.savedDestination) {
 }
 setIsSubmitting(false);
 toast.success(result.message);
+// A new destination is not translated by its save, so there is nothing to follow.
+if (editingDestination && result.savedDestination) {
+  void watchTranslation('destination', String(result.savedDestination._id), String(result.savedDestination.name || formData.name));
+}
 
 // Refresh in background (non-blocking)
 setTimeout(() => router.refresh(), 0);
@@ -1102,7 +1107,7 @@ setTimeout(() => router.refresh(), 0);
             {/* Form Content */}
             <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
               <div className="p-8 space-y-8">
-                
+                <TranslationRunNotice modelType="destination" entityId={editingDestination?._id ? String(editingDestination._id) : undefined} />
                 {/* Basic Info Tab */}
                 {activeTab === 'basic' && (
                   <div className="space-y-6">

@@ -376,7 +376,9 @@ export async function refreshExpiredPricingSummaries(limit = 200) {
   const now = new Date();
   const staleSyncCutoff = new Date(now.getTime() - 5 * 60_000);
   const projectionTours = await Tour.find({
-    ...DEFAULT_TENANT_FILTER,
+    // Beside the site filter's own `$or`: a second `$or` replaced it, and other
+    // sites' tours could fill the batch without anything being done for them.
+    $and: [DEFAULT_TENANT_FILTER],
     $or: [
       { 'pricingSearchProjection.status': 'pending' },
       {

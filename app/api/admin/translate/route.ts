@@ -7,6 +7,7 @@ import {
   autoTranslateCategory,
   autoTranslateAttractionPage,
 } from '@/lib/i18n/autoTranslate';
+import { recordTranslationOutcome } from '@/lib/i18n/translationRuns';
 import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
 import Destination from '@/lib/models/Destination';
@@ -54,7 +55,7 @@ async function POSTHandler(request: NextRequest) {
       );
     }
 
-    const translators: Record<ModelType, (id: string) => Promise<void>> = {
+    const translators: Record<ModelType, (id: string) => Promise<string[]>> = {
       tour: autoTranslateTour,
       destination: autoTranslateDestination,
       category: autoTranslateCategory,
@@ -71,7 +72,8 @@ async function POSTHandler(request: NextRequest) {
           : await AttractionPage.exists({ _id: id, ...DEFAULT_TENANT_FILTER });
     if (!inScope) return NextResponse.json({ success: false, error: `${modelType} not found` }, { status: 404 });
 
-    await translators[modelType](id);
+    const failedLocales = (await translators[modelType](id)) ?? [];
+    if (modelType === 'tour' || modelType === 'destination') await recordTranslationOutcome(modelType, id, failedLocales);
 
     return NextResponse.json({
       success: true,

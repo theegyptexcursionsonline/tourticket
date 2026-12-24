@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Globe, Plus, Minus, Sparkles, Loader2, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { translationRunChanged } from '@/components/admin/TranslationRunNotice';
 import {
   TranslationFieldDef,
   translatableLocales,
@@ -213,6 +214,7 @@ export default function TranslationEditor({
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Auto-translate failed');
     } finally {
+      translationRunChanged();
       setTimeout(() => {
         setIsTranslating(false);
         setLocaleStatuses({});

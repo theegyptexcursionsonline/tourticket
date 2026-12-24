@@ -101,7 +101,7 @@ const faqsData = [
       },
       {
         question: "Can I pay with a different currency?",
-        answer: "Yes, our website supports multiple currencies. You can change your preferred currency at the top of the page. The final payment will be processed in your chosen currency at the prevailing exchange rate."
+        answer: "Yes, our website supports multiple currencies. You can change your preferred currency at the top of the page. Your card is charged in US dollars; the exact dollar amount is shown at checkout before you pay."
       },
       {
         question: "Are there any hidden fees?",

@@ -67,6 +67,7 @@ export function resolveVariants(variants: string[]): VariantSelector {
       case 'even': pseudo += ':nth-child(even)'; break;
       case 'placeholder': pseudo += '::placeholder'; break;
       case 'group-hover': prefix = '.group:hover ' + prefix; break;
+      case 'group-focus-within': prefix = '.group:focus-within ' + prefix; break;
       case 'group-focus': prefix = '.group:focus ' + prefix; break;
       case 'peer-focus': prefix = '.peer:focus ~ ' + prefix; break;
       default:
@@ -178,7 +179,7 @@ export function buildDarkThemeCss(root: string): BuildResult {
     if (!color) throw new Error(`Gradient stop bucket has no colour: ${group.bucket}`);
     const { prefix, pseudo, media } = resolveVariants(group.variants);
     const selector =
-      `${prefix}${SCOPE} ${tokenSelector([...group.tokens].sort())}${notExclusions}${pseudo}`;
+      `${SCOPE} ${prefix}${tokenSelector([...group.tokens].sort())}${notExclusions}${pseudo}`;
     const indent = media ? '  ' : '';
     const text = rule(selector, gradientStopDeclarations(group.position, color), indent);
     blocks.push(media ? `@media ${media} {\n${text}\n}` : text);
@@ -194,7 +195,8 @@ export function buildDarkThemeCss(root: string): BuildResult {
       // unconditional override would also crush `border-b border-red-500`.
       element += [...borderColorTokens].sort().map((t) => `:not([class~="${cssEscape(t)}"])`).join('');
     }
-    const selector = `${prefix}${SCOPE} ${element}${pseudo}${spec.suffix ?? ''}`;
+    // The group sits inside the page, so it goes after the scope.
+    const selector = `${SCOPE} ${prefix}${element}${pseudo}${spec.suffix ?? ''}`;
     const indent = media ? '  ' : '';
     const text = rule(selector, spec.declarations, indent);
     blocks.push(media ? `@media ${media} {\n${text}\n}` : text);

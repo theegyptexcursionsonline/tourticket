@@ -4,7 +4,9 @@ import {
   buildDarkThemeCss,
   extractGeneratedBlock,
 } from '../scripts/theme/buildDarkThemeCss';
-import { chroma, classifyUtility, splitVariants, tailwindColorOf } from '../scripts/theme/darkSurfaceMap';
+import {
+  chroma, classifyUtility, HUE_TINTS, NEUTRAL_SURFACES, RED_LABEL_INK, relativeLuminance, splitVariants, tailwindColorOf,
+} from '../scripts/theme/darkSurfaceMap';
 import { collectClassLists, collectStorefrontTokens } from '../scripts/theme/scanStorefront';
 
 const root = process.cwd();
@@ -214,8 +216,25 @@ describe('dark mode keeps hued card text readable', () => {
     }
   });
 
-  it('leaves lighter hued text (<=600) on its brand colour', () => {
-    expect(css).not.toContain('[class~="text-rose-500"]');
+  it('keeps small red labels at 4.5:1 or better on every dark surface and red tint', () => {
+    const ink = relativeLuminance(RED_LABEL_INK);
+    for (const surface of ['#08111f', NEUTRAL_SURFACES.white, NEUTRAL_SURFACES[50], NEUTRAL_SURFACES[100], NEUTRAL_SURFACES[200], HUE_TINTS.red[50], HUE_TINTS.red[100], HUE_TINTS.red[200]]) {
+      expect((ink + 0.05) / (relativeLuminance(surface) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
+    const at = css.indexOf('[class~="text-red-500"]');
+    const labels = css.slice(at, css.indexOf('}', at));
+    expect(labels).toContain(RED_LABEL_INK);
+    expect(labels).toContain('[class~="text-red-600"]');
+    // Buttons that fill with red on hover keep their white hover text.
+    expect(labels).toContain(':where(:not([class~="hover:text-white"]:hover))');
+  });
+
+  it('puts group states inside the themed page, where they can match', () => {
+    expect(css).toContain('body.storefront-theme .group:hover :where(');
+    expect(css).not.toMatch(/\.group:[a-z-]+ html\[/);
+  });
+
+  it('leaves other lighter hued text (<=600) on its brand colour', () => {
     expect(css).not.toContain('[class~="text-blue-600"]');
   });
 });

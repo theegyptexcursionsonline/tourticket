@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { syncTourToAlgolia } from '@/lib/algolia';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { autoTranslateTour } from '@/lib/i18n/autoTranslate';
+import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { bookingOptionCapacityError, cleanBookingOptions } from '@/lib/admin/cleanBookingOptions';
 import { refreshTourPricingSummary } from '@/lib/revenue/pricingSummary';
@@ -223,10 +224,8 @@ async function POSTHandler(request: NextRequest) {
       }
     }
 
-    // Fire-and-forget: auto-translate in background
-    autoTranslateTour(String(tour._id)).catch(err =>
-      console.error('Auto-translate tour failed:', err)
-    );
+    // In the background; the editor is told if it does not finish.
+    await translateAfterSave('tour', String(tour._id), () => autoTranslateTour(String(tour._id)));
 
     return NextResponse.json({ success: true, data: populated ?? tour, warnings: unpricedOptionsWarning(tour.bookingOptions) }, { status: 201 });
   } catch (error) {

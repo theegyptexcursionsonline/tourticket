@@ -1,0 +1,144 @@
+/** @jest-environment node */
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { NextRequest, NextResponse } from 'next/server';
+import Tour from '@/lib/models/Tour';
+import Destination from '@/lib/models/Destination';
+import ContentTranslationRun from '@/lib/models/ContentTranslationRun';
+import { verifyAdmin } from '@/lib/auth/verifyAdmin';
+import { translatableLocales } from '@/lib/i18n/translationFields';
+import { readTranslationRun, recordTranslationOutcome, translateAfterSave, TRANSLATION_RUN_LIMIT_MS } from '@/lib/i18n/translationRuns';
+import { refreshExpiredPricingSummaries } from '@/lib/revenue/pricingSummary';
+
+const mockCreate = jest.fn();
+jest.mock('@/lib/openai', () => ({ getOpenAIClient: () => ({ chat: { completions: { create: (...args: unknown[]) => mockCreate(...args) } } }) }));
+jest.mock('@/lib/admin/adminAudit', () => ({ withAdminAudit: (handler: unknown) => handler, registerAdminAuditDetail: jest.fn() }));
+jest.mock('@/lib/auth/verifyAdmin', () => ({ verifyAdmin: jest.fn() }));
+jest.mock('@/lib/dbConnect', () => ({ __esModule: true, default: async () => ({ connection: mongoose.connection }) }));
+jest.mock('@/lib/storefront/revalidateTourStorefront', () => ({ revalidateStorefrontContent: jest.fn(), revalidateTourStorefront: jest.fn() }));
+import { GET as status } from '@/app/api/admin/translate/status/route';
+import { POST as translateNow } from '@/app/api/admin/translate/route';
+import { POST as stream } from '@/app/api/admin/translate/stream/route';
+import { PUT as saveDestination } from '@/app/api/admin/destinations/[id]/route';
+
+let server: MongoMemoryServer;
+beforeAll(async () => { server = await MongoMemoryServer.create(); await mongoose.connect(server.getUri('translation_runs')); }, 60_000);
+afterAll(async () => { await mongoose.disconnect(); await server.stop(); }, 60_000);
+beforeEach(async () => {
+  await Promise.all([Tour.deleteMany({}), Destination.deleteMany({}), ContentTranslationRun.deleteMany({})]);
+  jest.clearAllMocks();
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  jest.mocked(verifyAdmin).mockResolvedValue({ id: 'e', email: '', name: 'Editor', role: 'admin' });
+  mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ name: 'Übersetzt', description: 'Text' }) } }] });
+});
+afterEach(() => jest.restoreAllMocks());
+
+const seed = async (model: typeof Tour | typeof Destination, extra: Record<string, unknown> = {}) => {
+  const _id = new mongoose.Types.ObjectId();
+  await model.collection.insertOne({ _id, name: 'Hurghada', title: 'Reef trip', slug: `s-${_id}`, description: 'Red Sea', tenantId: 'default', ...extra });
+  return String(_id);
+};
+const ask = async (modelType: string, id: string) => {
+  const response = await status(new NextRequest(`https://example.test/api/admin/translate/status?modelType=${modelType}&id=${id}`));
+  return { code: response.status, body: await response.json() };
+};
+const post = (body: unknown) => new NextRequest('https://example.test/x', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+const settled = async (id: string, kind: 'tour' | 'destination' = 'destination') => {
+  for (let i = 0; i < 100; i += 1) {
+    const run = await readTranslationRun(kind, id);
+    if (run && run.state !== 'running') return run;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('run never finished');
+};
+
+describe('staff can learn that automatic translation failed', () => {
+  it('keeps the save and reports every language when the provider refuses', async () => {
+    const id = await seed(Destination, { translations: { ar: { name: 'الغردقة' } } });
+    mockCreate.mockRejectedValue(new Error('model retired'));
+    const response = await saveDestination(
+      new NextRequest('https://example.test/x', { method: 'PUT', body: JSON.stringify({ name: 'Hurghada', description: 'New words' }), headers: { 'content-type': 'application/json' } }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(response.status).toBe(200);
+    expect(await settled(id)).toEqual({ state: 'failed', failedLocales: [...translatableLocales] });
+    const saved = await Destination.collection.findOne({ _id: new mongoose.Types.ObjectId(id) });
+    expect(saved).toMatchObject({ description: 'New words', translations: { ar: { name: 'الغردقة' } } });
+    expect((await ask('destination', id)).body.data.state).toBe('failed');
+  });
+
+  it('names only the languages that failed', async () => {
+    const id = await seed(Destination);
+    mockCreate.mockImplementation(async (request: { messages: { content: string }[] }) => {
+      if (request.messages.some((message) => message.content.includes('(fr)'))) throw new Error('timeout');
+      return { choices: [{ message: { content: JSON.stringify({ name: 'x', description: 'y' }) } }] };
+    });
+    expect((await translateNow(post({ modelType: 'destination', id }))).status).toBe(200);
+    expect(await readTranslationRun('destination', id)).toEqual({ state: 'failed', failedLocales: ['fr'] });
+  });
+
+  it('clears the failure once staff translate again', async () => {
+    const id = await seed(Destination);
+    await recordTranslationOutcome('destination', id, ['de']);
+    const events = await (await stream(post({ modelType: 'destination', id }))).text();
+    expect(events).toContain('locale_done');
+    expect((await ask('destination', id)).body.data).toEqual({ state: 'done', failedLocales: [] });
+  });
+
+  it('treats a run the server cut off as unfinished', async () => {
+    const id = await seed(Tour);
+    let release = () => {};
+    await translateAfterSave('tour', id, () => new Promise<string[]>((resolve) => { release = () => resolve([]); }));
+    expect(await readTranslationRun('tour', id)).toEqual({ state: 'running', failedLocales: [] });
+    expect(await readTranslationRun('tour', id, Date.now() + TRANSLATION_RUN_LIMIT_MS + 1000)).toEqual({ state: 'failed', failedLocales: [...translatableLocales] });
+    release();
+    expect(await settled(id, 'tour')).toEqual({ state: 'done', failedLocales: [] });
+  });
+
+  it('lets the latest save decide when an older run finishes late', async () => {
+    const id = await seed(Tour);
+    let endOld = () => {};
+    await translateAfterSave('tour', id, () => new Promise<string[]>((resolve) => { endOld = () => resolve(['ar']); }));
+    await translateAfterSave('tour', id, async () => []);
+    expect(await settled(id, 'tour')).toEqual({ state: 'done', failedLocales: [] });
+    endOld();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await readTranslationRun('tour', id)).toEqual({ state: 'done', failedLocales: [] });
+  });
+
+  it('still translates when the outcome cannot be recorded', async () => {
+    jest.spyOn(ContentTranslationRun, 'updateOne').mockImplementation(() => { throw new Error('database busy'); });
+    const translate = jest.fn().mockResolvedValue([]);
+    await expect(translateAfterSave('tour', String(new mongoose.Types.ObjectId()), translate)).resolves.toBeUndefined();
+    expect(translate).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers only for this site, for valid items and for permitted staff', async () => {
+    const id = await seed(Tour);
+    expect(await ask('tour', id)).toEqual({ code: 200, body: { success: true, data: null } });
+    expect((await ask('tour', await seed(Tour, { tenantId: 'another-site' }))).code).toBe(404);
+    expect((await ask('tour', 'not-an-id')).code).toBe(400);
+    expect((await ask('booking', id)).code).toBe(400);
+    for (const code of [401, 403]) {
+      jest.mocked(verifyAdmin).mockResolvedValue(NextResponse.json({ error: 'Denied' }, { status: code }));
+      expect((await ask('tour', id)).code).toBe(code);
+    }
+  });
+});
+
+it('the price-sync job takes this site\'s tours only', async () => {
+  const waiting = { pricingSearchProjection: { status: 'pending', summaryVersion: 1, projectionToken: 't', attempts: 0 } };
+  for (let n = 0; n < 5; n += 1) await seed(Tour, { tenantId: 'another-site', ...waiting });
+  const ours = await seed(Tour, waiting);
+  const unmarked = await seed(Tour, { tenantId: null, ...waiting });
+  const previous = process.env.REVENUEPILOT_SKIP_SEARCH_SYNC;
+  process.env.REVENUEPILOT_SKIP_SEARCH_SYNC = 'true';
+  try {
+    // A batch of two: other sites' tours used to fill it before ours were reached.
+    const { results } = await refreshExpiredPricingSummaries(2);
+    expect(results.map((result) => result.tourId).sort()).toEqual([ours, unmarked].sort());
+  } finally {
+    if (previous === undefined) delete process.env.REVENUEPILOT_SKIP_SEARCH_SYNC; else process.env.REVENUEPILOT_SKIP_SEARCH_SYNC = previous;
+  }
+  expect(await Tour.countDocuments({ tenantId: 'another-site', 'pricingSearchProjection.status': 'pending' })).toBe(5);
+});

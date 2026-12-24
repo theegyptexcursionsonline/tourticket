@@ -98,6 +98,13 @@ export const HUE_TINTS: Record<string, { 50: string; 100: string; 200: string }>
 };
 
 /**
+ * Mid-shade reds as small labels: red-600 is 3.7:1 and red-500 4.7:1 on a dark
+ * card, less on the lighter ones. One step up keeps the brand red and clears
+ * 4.5:1 on the page, every card surface (50 to 200) and every red tint.
+ */
+export const RED_LABEL_INK = '#f87171';
+
+/**
  * Readable ink for HUED text on the darkened tinted cards. The tinted
  * surfaces above are darkened, but `text-rose-800`, `text-amber-900`,
  * `text-purple-900` and friends were left at their light-mode value, so the
@@ -174,6 +181,11 @@ export function bucketSpec(bucket: string): BucketSpec {
   if (ink) return { declarations: [`color: ${ink}`] };
   const surface = bucketColor(bucket);
   if (surface) return { declarations: [`background-color: ${surface}`] };
+  if (bucket === 'label-red') return {
+    declarations: [`color: ${RED_LABEL_INK}`],
+    // Outline buttons fill with solid red on hover; their text must turn white there.
+    suffix: ':where(:not([class~="hover:text-white"]:hover))',
+  };
   switch (bucket) {
     case 'text-strong': return { declarations: [`color: ${TEXT_STRONG}`] };
     case 'text-muted': return { declarations: [`color: ${TEXT_MUTED}`] };
@@ -287,6 +299,7 @@ const RE = {
   gradientDir: /^bg-gradient-to-(?:t|tr|r|br|b|bl|l|tl)$/,
   text: new RegExp(`^text-(black|(?:${NEUTRAL_RE})-(400|500|600|700|800|900|950))(?:\\/\\d{1,3})?$`),
   textHue: new RegExp(`^text-(${HUE_RE})-(?:700|800|900|950)(?:\\/\\d{1,3})?$`),
+  textRedLabel: /^text-(?:red|rose)-(?:500|600)(?:\/\d{1,3})?$/,
   borderWhite: /^border-white(?:\/(\d{1,3}))?$/,
   borderNeutral: new RegExp(`^border-(?:${NEUTRAL_RE})-(?:50|100|200|300)(?:\\/\\d{1,3})?$`),
   borderWidth: /^border(?:-[xytrbles])?(?:-(?:0|2|4|8))?$/,
@@ -376,11 +389,13 @@ export function classifyUtility(base: string): Classification | null {
   if ((m = RE.textHue.exec(base))) {
     // Dark hued ink (700+) sat on a tint that IS darkened — lighten it to the
     // same hue so the card stays branded and readable. Lighter hued text
-    // (<=600) is already legible on a dark card and keeps its brand colour.
+    // (<=600) keeps its brand colour, reds excepted (see RED_LABEL_INK).
     return HUE_INKS[m[1]]
       ? mk('text', 'darken', `ink-${m[1]}`)
       : mk('text', 'preserve', null, 'no ink mapping for this hue');
   }
+
+  if (RE.textRedLabel.test(base)) return mk('text', 'darken', 'label-red');
 
   if ((m = RE.borderWhite.exec(base))) {
     return mk('border-color', 'preserve', null, 'white borders are outline CTAs and glass edges on imagery');

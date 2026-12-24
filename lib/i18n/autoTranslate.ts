@@ -520,7 +520,10 @@ async function translateLocalesSettled(
   return translations;
 }
 
-export async function autoTranslateTour(tourId: string): Promise<void> {
+/** Languages a run came back without. Saved ones stay saved; staff are told about these. */
+const untranslated = (translations: Record<string, unknown>) => translatableLocales.filter((locale) => !translations[locale]);
+
+export async function autoTranslateTour(tourId: string): Promise<string[]> {
   await dbConnect();
   const tour = await Tour.findById(tourId).lean();
   if (!tour) throw new Error('Tour not found');
@@ -536,9 +539,10 @@ export async function autoTranslateTour(tourId: string): Promise<void> {
   await Tour.findByIdAndUpdate(tourId, { $set: buildTranslationsSetOps(translations) });
   revalidateStorefrontContent();
   console.log(`Auto-translated tour ${tourId} into ${Object.keys(translations).join(', ')}`);
+  return untranslated(translations);
 }
 
-export async function autoTranslateDestination(destinationId: string): Promise<void> {
+export async function autoTranslateDestination(destinationId: string): Promise<string[]> {
   await dbConnect();
   const dest = await Destination.findById(destinationId).lean();
   if (!dest) throw new Error('Destination not found');
@@ -557,9 +561,10 @@ export async function autoTranslateDestination(destinationId: string): Promise<v
   await Destination.findByIdAndUpdate(destinationId, { $set: buildTranslationsSetOps(translations) });
   revalidateStorefrontContent();
   console.log(`Auto-translated destination ${destinationId} into ${Object.keys(translations).join(', ')}`);
+  return untranslated(translations);
 }
 
-export async function autoTranslateCategory(categoryId: string, tenantId = 'default'): Promise<void> {
+export async function autoTranslateCategory(categoryId: string, tenantId = 'default'): Promise<string[]> {
   await dbConnect();
   const cat = await Category.findOne({ _id: categoryId, ...tenantFilter(tenantId) }).lean();
   if (!cat) throw new Error('Category not found');
@@ -580,9 +585,10 @@ export async function autoTranslateCategory(categoryId: string, tenantId = 'defa
   if (!saved) throw new Error('Translation target no longer belongs to the requested tenant');
   revalidateStorefrontContent();
   console.log(`Auto-translated category ${categoryId} into ${Object.keys(translations).join(', ')}`);
+  return untranslated(translations);
 }
 
-export async function autoTranslateAttractionPage(pageId: string, tenantId = 'default'): Promise<void> {
+export async function autoTranslateAttractionPage(pageId: string, tenantId = 'default'): Promise<string[]> {
   await dbConnect();
   const page = await AttractionPage.findOne({ _id: pageId, ...tenantFilter(tenantId) }).lean();
   if (!page) throw new Error('Page not found');
@@ -603,4 +609,5 @@ export async function autoTranslateAttractionPage(pageId: string, tenantId = 'de
   if (!saved) throw new Error('Translation target no longer belongs to the requested tenant');
   revalidateStorefrontContent();
   console.log(`Auto-translated attraction page ${pageId} into ${Object.keys(translations).join(', ')}`);
+  return untranslated(translations);
 }

@@ -41,6 +41,7 @@ jest.mock('@/lib/openai', () => ({
 
 // ─── 4. Mock DB & Models ───
 
+jest.mock('@/lib/i18n/translationRuns', () => ({ translateAfterSave: async (_kind: string, _id: string, translate: () => Promise<unknown>) => { await translate(); }, recordTranslationOutcome: jest.fn() }));
 jest.mock('@/lib/dbConnect', () => jest.fn().mockResolvedValue(undefined));
 
 const mockTourFindById = jest.fn();

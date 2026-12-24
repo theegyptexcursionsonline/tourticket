@@ -50,6 +50,7 @@ import {
     Percent
 } from 'lucide-react';
 import TranslationEditor from '@/components/admin/TranslationEditor';
+import TranslationRunNotice, { watchTranslation } from '@/components/admin/TranslationRunNotice';
 import TourStructuredTranslationEditor from '@/components/admin/TourStructuredTranslationEditor';
 import { tourTranslationFields, normalizeTranslations } from '@/lib/i18n/translationFields';
 import Image from 'next/image';
@@ -1565,6 +1566,7 @@ const addItineraryItem = () => {
             if (response.ok) {
                 toast.success(`Tour ${tourToEdit ? 'updated' : 'created'} successfully!`);
                 showUnpricedOptionsNotice(responseData?.warnings?.unpricedOptions);
+                if (responseData?.data?._id) void watchTranslation('tour', String(responseData.data._id), responseData.data.title || formData.title);
                 setIsPanelOpen(false);
                 if (onSave) onSave();
                 // router.push('/admin/tours'); // <-- THIS LINE IS REMOVED
@@ -1663,6 +1665,7 @@ const addItineraryItem = () => {
 
     return (
         <div className="space-y-8">
+            {!isPanelOpen && <TranslationRunNotice modelType="tour" entityId={tourToEdit?._id as string | undefined} />}
             {!isPanelOpen && TourOverview()}
             
             {/* Backdrop Overlay */}
@@ -1741,7 +1744,7 @@ const addItineraryItem = () => {
                         {/* Form Content */}
                         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
                             <div className="p-8 space-y-8">
-                                
+                                <TranslationRunNotice modelType="tour" entityId={tourToEdit?._id as string | undefined} />
                                 {/* Basic Info Tab */}
                                 {activeTab === 'basic' && (
                                     <div className="space-y-6">

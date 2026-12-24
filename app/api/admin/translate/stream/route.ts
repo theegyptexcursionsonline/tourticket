@@ -28,6 +28,7 @@ import {
 } from '@/lib/i18n/translationFields';
 import { applySourceDraft, sanitizeSourceDraft } from '@/lib/i18n/sourceDraft';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { recordTranslationOutcome } from '@/lib/i18n/translationRuns';
 import { revalidateStorefrontContent } from '@/lib/storefront/revalidateTourStorefront';
 
 const VALID_MODEL_TYPES = ['tour', 'destination', 'category', 'attraction-page'] as const;
@@ -234,6 +235,11 @@ async function POSTHandler(request: NextRequest) {
 
         if (succeeded.length > 0) {
           revalidateStorefrontContent();
+        }
+
+        // Before "done", so the editor's notice is already right when it looks again.
+        if (modelType === 'tour' || modelType === 'destination') {
+          await recordTranslationOutcome(modelType, id, failed.map(({ locale }) => locale));
         }
 
         send('done', {
