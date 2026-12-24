@@ -22,6 +22,7 @@ jest.mock('next/server', () => {
 
 jest.mock('@/lib/auth/adminAuth', () => ({ requireAdminAuth: jest.fn() }));
 jest.mock('@/lib/dbConnect', () => ({ __esModule: true, default: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('@/lib/i18n/translationRuns', () => ({ rememberChange: jest.fn() }));
 jest.mock('@/lib/models/Tour', () => ({
   __esModule: true,
   default: { findOne: jest.fn() },

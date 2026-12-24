@@ -22,8 +22,9 @@ const getLocaleBucket = (
   );
 };
 
-const isEmptyString = (value: unknown): boolean =>
-  typeof value === 'string' && value.trim().length === 0;
+// An empty list is what the model stores for a list nobody translated yet.
+const isBlank = (value: unknown): boolean =>
+  (typeof value === 'string' && value.trim().length === 0) || (Array.isArray(value) && value.length === 0);
 
 export const localizeEntityFields = <T extends UnknownRecord>(
   entity: T,
@@ -40,7 +41,7 @@ export const localizeEntityFields = <T extends UnknownRecord>(
     if (
       translatedValue !== undefined &&
       translatedValue !== null &&
-      !isEmptyString(translatedValue)
+      !isBlank(translatedValue)
     ) {
       (localized as UnknownRecord)[field] = translatedValue;
     }
@@ -103,7 +104,7 @@ export const localizeStructuredEntries = <T extends UnknownRecord>(
       const merged: UnknownRecord = { ...original };
       for (const field of spec.fields) {
         const value = replacement[field];
-        if (value !== undefined && value !== null && !isEmptyString(value)) {
+        if (value !== undefined && value !== null && !isBlank(value)) {
           merged[field] = value;
         }
       }

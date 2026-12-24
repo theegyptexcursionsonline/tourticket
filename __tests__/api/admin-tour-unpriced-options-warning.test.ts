@@ -20,7 +20,7 @@ jest.mock('next/server', () => {
   return { NextRequest: jest.fn(), NextResponse: MockNextResponse };
 });
 
-jest.mock('@/lib/i18n/translationRuns', () => ({ translateAfterSave: async (_kind: string, _id: string, translate: () => Promise<unknown>) => { await translate(); }, recordTranslationOutcome: jest.fn() }));
+jest.mock('@/lib/i18n/translationRuns', () => ({ translateAfterSave: jest.fn(), rememberChange: jest.fn(), recordTranslationOutcome: jest.fn() }));
 jest.mock('@/lib/dbConnect', () => ({ __esModule: true, default: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('mongoose', () => ({
   __esModule: true,
@@ -72,7 +72,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockVerifyAdmin.mockResolvedValue({ id: 'admin-1', role: 'admin' });
   mockRequireAdminAuth.mockResolvedValue({ id: 'admin-1', role: 'admin', permissions: ['manageTours'] });
-  mockTour.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ bookingCutoffMinutes: 0, availability: { slots: [{ time: '10:00' }] }, bookingOptions: [] }) }) });
+  mockTour.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ bookingCutoffMinutes: 0, availability: { slots: [{ time: '10:00' }] }, bookingOptions: [] }) }), lean: async () => ({ _id: id, bookingOptions: [] }) });
   mockTour.findOneAndUpdate.mockImplementation(async (_filter, update) => ({ _id: id, isPublished: false, ...update.$set }));
 });
 

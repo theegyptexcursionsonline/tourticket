@@ -61,6 +61,7 @@ jest.mock('@/lib/auth/loginAudit', () => ({
   recordLoginAudit: jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.mock('@/lib/i18n/translationRuns', () => ({ rememberChange: jest.fn(), translateAfterSave: jest.fn() }));
 jest.mock('mongoose', () => ({
   __esModule: true,
   default: {

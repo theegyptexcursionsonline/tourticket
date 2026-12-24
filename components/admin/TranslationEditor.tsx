@@ -24,6 +24,8 @@ interface TranslationEditorProps {
   value: Record<string, Record<string, unknown>>;
   onChange: (translations: Record<string, Record<string, unknown>>) => void;
   /** Pass modelType and entityId to enable the "Auto Translate" button */
+  /** One language arrived from Auto Translate: it is already stored, nobody typed it. */
+  onAutoTranslated?: (locale: string, bucket: Record<string, unknown>) => void;
   modelType?: 'tour' | 'destination' | 'category' | 'attraction-page';
   entityId?: string;
   /**
@@ -60,6 +62,7 @@ export default function TranslationEditor({
   fields,
   value,
   onChange,
+  onAutoTranslated,
   modelType,
   entityId,
   sourceDraft,
@@ -74,6 +77,8 @@ export default function TranslationEditor({
   // Keep a stable ref to onChange so the streaming callback always uses the latest version
   const onChangeRef = useRef(onChange);
   useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+  const onAutoTranslatedRef = useRef(onAutoTranslated);
+  useEffect(() => { onAutoTranslatedRef.current = onAutoTranslated; }, [onAutoTranslated]);
 
   const rtl = isRTL(activeLocale);
   const localeData = (value[activeLocale] || {}) as Record<string, unknown>;
@@ -241,6 +246,7 @@ export default function TranslationEditor({
             ...translationsRef.current,
             [locale]: translations,
           };
+          onAutoTranslatedRef.current?.(locale, translations);
           // Use ref to always call the latest onChange
           onChangeRef.current({ ...translationsRef.current });
         }

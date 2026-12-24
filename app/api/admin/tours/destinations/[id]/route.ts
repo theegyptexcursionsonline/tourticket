@@ -7,7 +7,7 @@ import mongoose from 'mongoose';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { normalizeDestinationSlug } from '@/lib/admin/destinationDeduplication';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
-import { autoTranslateDestination } from '@/lib/i18n/autoTranslate';
+import { SavedMeanwhileError, saveWithTranslations, takeTranslations } from '@/lib/i18n/translationSave';
 import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { revalidateStorefrontContent } from '@/lib/storefront/revalidateTourStorefront';
 import { sanitizeContentNavigation } from '@/lib/content/contentNavigation';
@@ -30,6 +30,7 @@ async function PUTHandler(
     delete data.tenantId;
     delete data.$set;
     delete data.$unset;
+    const { posted, base } = takeTranslations(data);
     
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ 
@@ -79,26 +80,32 @@ async function PUTHandler(
       }
     }
 
-    const destination = await Destination.findOneAndUpdate(
-      { _id: id, ...DEFAULT_TENANT_FILTER },
-      data, 
-      { 
-        returnDocument: 'after', 
-        runValidators: true 
-      }
-    );
-    
-    if (!destination) {
+    const own = { _id: id, ...DEFAULT_TENANT_FILTER };
+    const outcome = await saveWithTranslations({
+      kind: 'destination',
+      values: data,
+      posted,
+      base,
+      read: () => Destination.findOne(own).lean<Record<string, unknown> | null>(),
+      write: (version, translations) => Destination.findOneAndUpdate(
+        { ...own, ...version },
+        { ...data, ...translations },
+        { returnDocument: 'after', runValidators: true },
+      ),
+    });
+
+    if (!outcome) {
       return NextResponse.json({ 
         success: false, 
         error: 'Destination not found' 
       }, { status: 404 });
     }
 
+    const destination = outcome.saved;
     revalidateStorefrontContent();
 
     // In the background; the editor is told if it does not finish.
-    await translateAfterSave('destination', id, () => autoTranslateDestination(id));
+    await translateAfterSave('destination', id, outcome.change);
 
     return NextResponse.json({ 
       success: true, 
@@ -107,6 +114,10 @@ async function PUTHandler(
     });
   } catch (error: unknown) {
     console.error('Error updating destination:', error);
+
+    if (error instanceof SavedMeanwhileError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 409 });
+    }
 
     if (error instanceof ParentPageValidationError) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 });

@@ -5,7 +5,7 @@ import dbConnect from '@/lib/dbConnect';
 import Destination, { type IDestination } from '@/lib/models/Destination';
 import mongoose from 'mongoose';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
-import { autoTranslateDestination } from '@/lib/i18n/autoTranslate';
+import { SavedMeanwhileError, saveWithTranslations, takeTranslations } from '@/lib/i18n/translationSave';
 import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { normalizeDestinationSlug } from '@/lib/admin/destinationDeduplication';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
@@ -178,7 +178,6 @@ async function PUTHandler(
     // SEO & meta
     if (data.metaTitle !== undefined) updateData.metaTitle = data.metaTitle;
     if (data.metaDescription !== undefined) updateData.metaDescription = data.metaDescription;
-    if (data.translations !== undefined) updateData.translations = data.translations;
     
     // Auto-generate slug if name is updated but slug is not provided
     if (data.name && !data.slug) {
@@ -206,27 +205,31 @@ async function PUTHandler(
       }
     }
     
-    const destination = await Destination.findOneAndUpdate(
-      { _id: id, ...DEFAULT_TENANT_FILTER },
-      updateData, 
-      { 
-        returnDocument: 'after', 
-        runValidators: true,
-        context: 'query'
-      }
-    );
-    
-    if (!destination) {
+    const own = { _id: id, ...DEFAULT_TENANT_FILTER };
+    const outcome = await saveWithTranslations({
+      kind: 'destination',
+      values: updateData as Record<string, unknown>,
+      ...takeTranslations(data),
+      read: () => Destination.findOne(own).lean<Record<string, unknown> | null>(),
+      write: (version, translations) => Destination.findOneAndUpdate(
+        { ...own, ...version },
+        { ...updateData, ...translations },
+        { returnDocument: 'after', runValidators: true, context: 'query' },
+      ),
+    });
+
+    if (!outcome) {
       return NextResponse.json({
         success: false,
         error: 'Destination not found after update'
       }, { status: 404 });
     }
 
+    const destination = outcome.saved;
     revalidateStorefrontContent();
 
     // In the background; the editor is told if it does not finish.
-    await translateAfterSave('destination', id, () => autoTranslateDestination(id));
+    await translateAfterSave('destination', id, outcome.change);
 
     return NextResponse.json({
       success: true,
@@ -238,6 +241,10 @@ async function PUTHandler(
 
   } catch (error: unknown) {
     console.error('Error updating destination:', error);
+
+    if (error instanceof SavedMeanwhileError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 409 });
+    }
 
     if (error instanceof ParentPageValidationError) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 });

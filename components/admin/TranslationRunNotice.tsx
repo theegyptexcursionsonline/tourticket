@@ -18,7 +18,7 @@ const listed = (locales: string[]) =>
 
 const failedFor = (kind: Kind, failedLocales: string[]) =>
   `The ${kind} is saved, but automatic translation did not finish for ${listed(failedLocales)}.`;
-const NEXT_STEP = 'Open the Translations tab and press Auto Translate, or type the text there and save.';
+const NEXT_STEP = 'Open the Translations tab, type the text there and save, or press Auto Translate, which redoes every text, corrected ones included.';
 
 async function readRun(kind: Kind, id: string): Promise<Run> {
   const response = await fetch(`/api/admin/translate/status?modelType=${kind}&id=${encodeURIComponent(id)}`, { cache: 'no-store' });

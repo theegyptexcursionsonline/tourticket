@@ -539,6 +539,9 @@ export default function TourForm({ tourToEdit, onSave }: { tourToEdit?: Tour, on
     // for that tour while new tours only ever offer Direct.
     const [savedUrlType, setSavedUrlType] = useState<string | null>(null);
     const [loadedForm, setLoadedForm] = useState<TourFormData | null>(null);
+    // The translations as this form received them. Sent along with a save, so the
+    // server can tell words staff typed from words that were only sent back.
+    const loadedTranslations = useRef<Record<string, Record<string, unknown>>>({});
     const [formData, setFormData] = useState<TourFormData>({
         bookingCutoffMinutes: 0,
         title: '',
@@ -766,6 +769,7 @@ export default function TourForm({ tourToEdit, onSave }: { tourToEdit?: Tour, on
             initialData.interests = interestIds;
 
             setLoadedForm(initialData as TourFormData);
+            loadedTranslations.current = initialData.translations ?? {};
             setFormData(initialData as TourFormData);
             
             // On edit, expand the first item in each collapsible section if they exist
@@ -826,6 +830,7 @@ export default function TourForm({ tourToEdit, onSave }: { tourToEdit?: Tour, on
     const resetForm = () => {
         setSavedUrlType(null);
         setLoadedForm(null);
+        loadedTranslations.current = {};
         setFormData({
             bookingCutoffMinutes: 0,
             title: '',
@@ -1543,6 +1548,7 @@ const addItineraryItem = () => {
                 attractions: Array.isArray(cleanedData.attractions) ? cleanedData.attractions.filter(Boolean) : [],
                 interests: Array.isArray(cleanedData.interests) ? cleanedData.interests.filter(Boolean) : [],
                 ...(hasTranslations ? { translations } : {}),
+                ...(hasTranslations && tourToEdit ? { translationsBase: loadedTranslations.current } : {}),
             };
 
             console.log('Payload being sent:', payload);
@@ -1564,6 +1570,7 @@ const addItineraryItem = () => {
             console.log('API Response:', responseData);
 
             if (response.ok) {
+                loadedTranslations.current = translations;
                 toast.success(`Tour ${tourToEdit ? 'updated' : 'created'} successfully!`);
                 showUnpricedOptionsNotice(responseData?.warnings?.unpricedOptions);
                 if (responseData?.data?._id) void watchTranslation('tour', String(responseData.data._id), responseData.data.title || formData.title);
@@ -3274,6 +3281,7 @@ const addItineraryItem = () => {
                                             fields={tourTranslationFields}
                                             value={formData.translations}
                                             onChange={(translations) => setFormData(prev => ({ ...prev, translations }))}
+                                            onAutoTranslated={(locale, bucket) => { loadedTranslations.current = { ...loadedTranslations.current, [locale]: bucket }; }}
                                             modelType="tour"
                                             entityId={tourToEdit?._id as string}
                                             sourceDraft={{

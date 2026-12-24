@@ -4,7 +4,7 @@ import { withAdminAudit } from '@/lib/admin/adminAudit';
 import { isMissingMainImage, MAIN_IMAGE_REQUIRED_MESSAGE } from '@/lib/admin/tourMainImage';
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
-import Tour from "@/lib/models/Tour";
+import Tour, { type ITour } from "@/lib/models/Tour";
 import Destination from "@/lib/models/Destination";
 import Category from "@/lib/models/Category";
 import mongoose from "mongoose";
@@ -15,7 +15,7 @@ import { sanitizeContentNavigation } from '@/lib/content/contentNavigation';
 import { ParentPageValidationError, validateParentPageSelection } from '@/lib/content/validateParentPage';
 import { finalizeAddOnAssignments, stripBookingOptionClientKeys } from '@/lib/admin/addOnAssignments';
 import { ensureBookingOptionPricingKeys } from '@/lib/revenue/pricingKeys';
-import { autoTranslateTour } from '@/lib/i18n/autoTranslate';
+import { SavedMeanwhileError, saveWithTranslations, takeTranslations } from '@/lib/i18n/translationSave';
 import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { bookingOptionCapacityError, cleanBookingOptions } from '@/lib/admin/cleanBookingOptions';
@@ -314,20 +314,25 @@ async function PUTHandler(
             }
         }
 
-        const updatedTour = await Tour.findOneAndUpdate(
-            { _id: id, ...DEFAULT_TENANT_FILTER },
-            { $set: body },
-            {
-                returnDocument: 'after',
-                runValidators: true,
-                upsert: false,
-                strict: false
-            }
-        );
+        const own = { _id: id, ...DEFAULT_TENANT_FILTER };
+        const { posted, base } = takeTranslations(body);
+        const outcome = await saveWithTranslations<ITour>({
+            kind: 'tour',
+            values: body,
+            posted,
+            base,
+            read: () => Tour.findOne(own).lean<Record<string, unknown> | null>(),
+            write: (version, translations) => Tour.findOneAndUpdate(
+                { ...own, ...version },
+                { $set: { ...body, ...translations } },
+                { returnDocument: 'after', runValidators: true, upsert: false, strict: false },
+            ),
+        });
 
-        if (!updatedTour) {
+        if (!outcome) {
             return NextResponse.json({ success: false, error: "Tour not found" }, { status: 404 });
         }
+        const updatedTour = outcome.saved;
 
         const pricingSummary = await refreshTourPricingSummary(id);
         if (pricingSummary) updatedTour.pricingSummary = pricingSummary;
@@ -354,7 +359,7 @@ async function PUTHandler(
         }
 
         // In the background; the editor is told if it does not finish.
-        await translateAfterSave('tour', id, () => autoTranslateTour(id));
+        await translateAfterSave('tour', id, outcome.change);
 
         // Unpriced options save ("Price on request" is kept on purpose); the
         // editor is told which ones customers cannot book online.
@@ -362,6 +367,10 @@ async function PUTHandler(
 
     } catch (error: unknown) {
         console.error('Tour update error:', error);
+
+        if (error instanceof SavedMeanwhileError) {
+            return NextResponse.json({ success: false, error: error.message }, { status: 409 });
+        }
 
         if (error instanceof ParentPageValidationError) {
             return NextResponse.json({ success: false, error: error.message }, { status: 400 });

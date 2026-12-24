@@ -22,7 +22,7 @@ jest.mock('next/server', () => {
 });
 
 jest.mock('@/lib/auth/verifyAdmin', () => ({ verifyAdmin: jest.fn() }));
-jest.mock('@/lib/i18n/translationRuns', () => ({ translateAfterSave: async (_kind: string, _id: string, translate: () => Promise<unknown>) => { await translate(); }, recordTranslationOutcome: jest.fn() }));
+jest.mock('@/lib/i18n/translationRuns', () => ({ translateAfterSave: jest.fn(), rememberChange: jest.fn(), recordTranslationOutcome: jest.fn() }));
 jest.mock('@/lib/dbConnect', () => jest.fn().mockResolvedValue(undefined));
 jest.mock('@/lib/openai', () => ({ getOpenAIClient: () => null }));
 jest.mock('@/lib/storefront/revalidateTourStorefront', () => ({

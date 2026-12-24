@@ -5,7 +5,7 @@ import Destination from '@/lib/models/Destination';
 import { NextRequest, NextResponse } from 'next/server';
 import { MongoError } from 'mongodb';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
-import { autoTranslateDestination } from '@/lib/i18n/autoTranslate';
+import { changeOnCreate } from '@/lib/i18n/translationSave';
 import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import Tour from '@/lib/models/Tour';
 import {
@@ -131,7 +131,7 @@ async function POSTHandler(request: NextRequest) {
     revalidateStorefrontContent();
 
     // In the background; the editor is told if it does not finish.
-    await translateAfterSave('destination', String(destination._id), () => autoTranslateDestination(String(destination._id), body.translations));
+    await translateAfterSave('destination', String(destination._id), changeOnCreate('destination', destination, body.translations));
 
     return NextResponse.json({ success: true, data: destination }, { status: 201 });
 

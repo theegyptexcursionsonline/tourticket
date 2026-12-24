@@ -24,7 +24,7 @@ jest.mock('next/server', () => {
   return { NextRequest: jest.fn(), NextResponse: MockNextResponse };
 });
 
-jest.mock('@/lib/i18n/translationRuns', () => ({ translateAfterSave: async (_kind: string, _id: string, translate: () => Promise<unknown>) => { await translate(); }, recordTranslationOutcome: jest.fn() }));
+jest.mock('@/lib/i18n/translationRuns', () => ({ translateAfterSave: jest.fn(), rememberChange: jest.fn(), recordTranslationOutcome: jest.fn() }));
 jest.mock('@/lib/dbConnect', () => ({ __esModule: true, default: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('mongoose', () => ({
   __esModule: true,

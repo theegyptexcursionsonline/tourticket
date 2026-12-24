@@ -11,6 +11,8 @@ export interface IContentTranslationRun {
   state: 'running' | 'done' | 'failed';
   failedLocales: string[];
   startedAt: Date;
+  /** English still waiting for a translation, by language, so a later save can finish it. */
+  due?: Record<string, string[]>;
 }
 
 const ContentTranslationRunSchema = new Schema<IContentTranslationRun>({
@@ -19,6 +21,7 @@ const ContentTranslationRunSchema = new Schema<IContentTranslationRun>({
   state: { type: String, enum: ['running', 'done', 'failed'], required: true },
   failedLocales: { type: [String], default: [] },
   startedAt: { type: Date, required: true },
+  due: { type: Schema.Types.Mixed },
 });
 
 const ContentTranslationRun: Model<IContentTranslationRun> =

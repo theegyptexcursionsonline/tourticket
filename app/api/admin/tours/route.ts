@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { syncTourToAlgolia } from '@/lib/algolia';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
-import { autoTranslateTour } from '@/lib/i18n/autoTranslate';
+import { changeOnCreate } from '@/lib/i18n/translationSave';
 import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { bookingOptionCapacityError, cleanBookingOptions } from '@/lib/admin/cleanBookingOptions';
@@ -225,7 +225,7 @@ async function POSTHandler(request: NextRequest) {
     }
 
     // In the background; the editor is told if it does not finish.
-    await translateAfterSave('tour', String(tour._id), () => autoTranslateTour(String(tour._id), body.translations));
+    await translateAfterSave('tour', String(tour._id), changeOnCreate('tour', tour, body.translations));
 
     return NextResponse.json({ success: true, data: populated ?? tour, warnings: unpricedOptionsWarning(tour.bookingOptions) }, { status: 201 });
   } catch (error) {

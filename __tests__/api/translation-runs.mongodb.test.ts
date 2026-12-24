@@ -8,6 +8,8 @@ import ContentTranslationRun from '@/lib/models/ContentTranslationRun';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { translatableLocales } from '@/lib/i18n/translationFields';
 import { readTranslationRun, recordTranslationOutcome, translateAfterSave, TRANSLATION_RUN_LIMIT_MS } from '@/lib/i18n/translationRuns';
+import { echoTranslator } from '@/test-support/echoTranslator';
+import { pieceId } from '@/lib/i18n/translationSource';
 import { refreshExpiredPricingSummaries } from '@/lib/revenue/pricingSummary';
 
 const mockCreate = jest.fn();
@@ -32,7 +34,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   jest.mocked(verifyAdmin).mockResolvedValue({ id: 'e', email: '', name: 'Editor', role: 'admin' });
-  mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ name: 'Übersetzt', description: 'Text' }) } }] });
+  mockCreate.mockImplementation(echoTranslator);
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -41,6 +43,7 @@ const seed = async (model: typeof Tour | typeof Destination, extra: Record<strin
   await model.collection.insertOne({ _id, name: 'Hurghada', title: 'Reef trip', slug: `s-${_id}`, description: 'Red Sea', tenantId: 'default', ...extra });
   return String(_id);
 };
+const titleChanged = (title: string) => ({ changed: Object.fromEntries(translatableLocales.map((locale) => [locale, [pieceId('title', title)]])), settled: {} });
 const ask = async (modelType: string, id: string) => {
   const response = await status(new NextRequest(`https://example.test/api/admin/translate/status?modelType=${modelType}&id=${id}`));
   return { code: response.status, body: await response.json() };
@@ -95,8 +98,8 @@ describe('staff can learn that automatic translation failed', () => {
     it('keeps the words staff typed and fills in the rest', async () => {
       const id = await make({ translations: { ar: { name: 'سيوة', description: '  ' } } });
       await settled(id);
-      expect((await stored(id))?.translations.ar).toMatchObject({ name: 'سيوة', description: 'Text' });
-      expect((await stored(id))?.translations.de.name).toBe('Übersetzt');
+      expect((await stored(id))?.translations.ar).toMatchObject({ name: 'سيوة', description: 'ar:Oasis' });
+      expect((await stored(id))?.translations.de.name).toBe('de:Siwa');
     });
 
     it('records no run when the destination is refused', async () => {
@@ -136,7 +139,9 @@ describe('staff can learn that automatic translation failed', () => {
   it('treats a run the server cut off as unfinished', async () => {
     const id = await seed(Tour);
     let release = () => {};
-    await translateAfterSave('tour', id, () => new Promise<string[]>((resolve) => { release = () => resolve([]); }));
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockCreate.mockImplementation(async (request) => { await gate; return echoTranslator(request); });
+    await translateAfterSave('tour', id, titleChanged('Reef trip'));
     expect(await readTranslationRun('tour', id)).toEqual({ state: 'running', failedLocales: [] });
     expect(await readTranslationRun('tour', id, Date.now() + TRANSLATION_RUN_LIMIT_MS + 1000)).toEqual({ state: 'failed', failedLocales: [...translatableLocales] });
     release();
@@ -146,8 +151,11 @@ describe('staff can learn that automatic translation failed', () => {
   it('lets the latest save decide when an older run finishes late', async () => {
     const id = await seed(Tour);
     let endOld = () => {};
-    await translateAfterSave('tour', id, () => new Promise<string[]>((resolve) => { endOld = () => resolve(['ar']); }));
-    await translateAfterSave('tour', id, async () => []);
+    const gate = new Promise<void>((resolve) => { endOld = resolve; });
+    mockCreate.mockImplementationOnce(async () => { await gate; throw new Error('timeout'); });
+    await translateAfterSave('tour', id, titleChanged('Reef trip'));
+    while (mockCreate.mock.calls.length === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+    await translateAfterSave('tour', id, titleChanged('Reef trip'));
     expect(await settled(id, 'tour')).toEqual({ state: 'done', failedLocales: [] });
     endOld();
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -156,9 +164,11 @@ describe('staff can learn that automatic translation failed', () => {
 
   it('still translates when the outcome cannot be recorded', async () => {
     jest.spyOn(ContentTranslationRun, 'updateOne').mockImplementation(() => { throw new Error('database busy'); });
-    const translate = jest.fn().mockResolvedValue([]);
-    await expect(translateAfterSave('tour', String(new mongoose.Types.ObjectId()), translate)).resolves.toBeUndefined();
-    expect(translate).toHaveBeenCalledTimes(1);
+    jest.spyOn(ContentTranslationRun, 'findOneAndUpdate').mockImplementation(() => { throw new Error('database busy'); });
+    const id = await seed(Tour);
+    await expect(translateAfterSave('tour', id, titleChanged('Reef trip'))).resolves.toBeUndefined();
+    for (let i = 0; i < 100 && !(await Tour.collection.findOne({ _id: new mongoose.Types.ObjectId(id) }))?.translations; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await Tour.collection.findOne({ _id: new mongoose.Types.ObjectId(id) }))?.translations.ar).toEqual({ title: 'ar:Reef trip' });
   });
 
   it('answers only for this site, for valid items and for permitted staff', async () => {

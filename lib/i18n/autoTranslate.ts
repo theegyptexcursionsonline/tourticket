@@ -20,14 +20,18 @@ import {
   type StructuredTranslationSpec,
 } from './translationFields';
 import { extractStructuredSpecContent } from './structuredContent';
+import { extractFields, type FieldValues } from './translationSource';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { contentShape, type TranslationKind } from './translationSource';
+import { fieldUpdates, joinUpdates, placeTranslations, requestFor, type Pieces } from './translationMerge';
+import { asRead } from './translationSave';
 import {
   buildTranslationLengthInstruction,
   enforceTranslationFieldLimits,
 } from './translationLimits';
 
-export { extractStructuredSpecContent };
+export { extractFields, extractStructuredSpecContent };
 
-type FieldValues = Record<string, string | string[]>;
 type TranslationsMap = Record<string, Record<string, string | string[]>>;
 type StructuredTranslationMap = Record<string, unknown>;
 
@@ -443,50 +447,6 @@ export async function translateTourContentForLocale(
 // ── Convenience helpers that fetch, translate, and save back ──
 
 /**
- * Fallback mappings: if a field is empty, derive it from another field.
- * e.g. metaTitle → title, metaDescription → description
- */
-const FIELD_FALLBACKS: Record<string, { from: string; transform?: (v: string) => string }> = {
-  metaTitle: { from: 'title', transform: (v) => v.length > 60 ? v.slice(0, 57) + '...' : v },
-  metaDescription: { from: 'description', transform: (v) => v.length > 160 ? v.slice(0, 157) + '...' : v },
-};
-
-// A few translatable values live one level down (destination temperatures are
-// stored as averageTemperature.summer/winter), so the flat field list reaches
-// them through a synthetic key.
-const NESTED_SOURCES: Record<string, [string, string]> = {
-  summerTemperature: ['averageTemperature', 'summer'],
-  winterTemperature: ['averageTemperature', 'winter'],
-};
-
-export function extractFields(doc: Record<string, unknown>, fieldDefs: TranslationFieldDef[]): FieldValues {
-  const fields: FieldValues = {};
-  for (const def of fieldDefs) {
-    const nested = NESTED_SOURCES[def.key];
-    let val = nested
-      ? (doc[nested[0]] as Record<string, unknown> | undefined)?.[nested[1]]
-      : doc[def.key];
-
-    // Apply fallback if field is empty
-    if ((!val || (typeof val === 'string' && !val.trim()) || (Array.isArray(val) && val.length === 0)) && FIELD_FALLBACKS[def.key]) {
-      const fallback = FIELD_FALLBACKS[def.key];
-      const source = doc[fallback.from];
-      if (typeof source === 'string' && source.trim()) {
-        val = fallback.transform ? fallback.transform(source) : source;
-      }
-    }
-
-    if (typeof val === 'string') {
-      fields[def.key] = val;
-    } else if (Array.isArray(val)) {
-      const filtered = val.filter((item): item is string => typeof item === 'string');
-      if (filtered.length > 0) fields[def.key] = filtered;
-    }
-  }
-  return fields;
-}
-
-/**
  * Build a per-locale $set payload so saving translations only touches the
  * locales that actually translated. A whole-map `$set: { translations }`
  * wiped every other locale (including manual translations) whenever a run
@@ -520,30 +480,10 @@ async function translateLocalesSettled(
   return translations;
 }
 
-const hasWords = (value: unknown): boolean => {
-  if (typeof value === 'string') return value.trim().length > 0;
-  return Boolean(value) && typeof value === 'object' && Object.values(value as object).some(hasWords);
-};
-
-/**
- * Text staff typed while creating an item wins over the machine's, field by
- * field: a translation run replaces a whole language, and would drop it.
- */
-export function keepTypedTranslations(
-  translations: Record<string, Record<string, unknown>>,
-  typed: unknown,
-): Record<string, Record<string, unknown>> {
-  const written = (typed && typeof typed === 'object' ? typed : {}) as Record<string, Record<string, unknown> | null>;
-  return Object.fromEntries(Object.entries(translations).map(([locale, bucket]) => [
-    locale,
-    { ...bucket, ...Object.fromEntries(Object.entries(written[locale] ?? {}).filter(([, value]) => hasWords(value))) },
-  ]));
-}
-
 /** Languages a run came back without. Saved ones stay saved; staff are told about these. */
 const untranslated = (translations: Record<string, unknown>) => translatableLocales.filter((locale) => !translations[locale]);
 
-export async function autoTranslateTour(tourId: string, typed?: unknown): Promise<string[]> {
+export async function autoTranslateTour(tourId: string): Promise<string[]> {
   await dbConnect();
   const tour = await Tour.findById(tourId).lean();
   if (!tour) throw new Error('Tour not found');
@@ -556,13 +496,13 @@ export async function autoTranslateTour(tourId: string, typed?: unknown): Promis
 
   if (Object.keys(translations).length === 0) throw new Error('No tour translations were generated');
 
-  await Tour.findByIdAndUpdate(tourId, { $set: buildTranslationsSetOps(keepTypedTranslations(translations, typed)) });
+  await Tour.findByIdAndUpdate(tourId, { $set: buildTranslationsSetOps(translations) });
   revalidateStorefrontContent();
   console.log(`Auto-translated tour ${tourId} into ${Object.keys(translations).join(', ')}`);
   return untranslated(translations);
 }
 
-export async function autoTranslateDestination(destinationId: string, typed?: unknown): Promise<string[]> {
+export async function autoTranslateDestination(destinationId: string): Promise<string[]> {
   await dbConnect();
   const dest = await Destination.findById(destinationId).lean();
   if (!dest) throw new Error('Destination not found');
@@ -578,10 +518,64 @@ export async function autoTranslateDestination(destinationId: string, typed?: un
   });
   if (Object.keys(translations).length === 0) throw new Error('No destination translations were generated');
 
-  await Destination.findByIdAndUpdate(destinationId, { $set: buildTranslationsSetOps(keepTypedTranslations(translations, typed)) });
+  await Destination.findByIdAndUpdate(destinationId, { $set: buildTranslationsSetOps(translations) });
   revalidateStorefrontContent();
   console.log(`Auto-translated destination ${destinationId} into ${Object.keys(translations).join(', ')}`);
   return untranslated(translations);
+}
+
+const readItem = (kind: TranslationKind, id: string) => {
+  const own = { _id: id, ...DEFAULT_TENANT_FILTER };
+  return (kind === 'tour' ? Tour.findOne(own).lean() : Destination.findOne(own).lean()) as unknown as Promise<Record<string, unknown> | null>;
+};
+const writeItem = (kind: TranslationKind, id: string, version: Record<string, unknown>, $set: Record<string, unknown>) => {
+  const own = { _id: id, ...DEFAULT_TENANT_FILTER, ...version };
+  return kind === 'tour' ? Tour.updateOne(own, { $set }) : Destination.updateOne(own, { $set });
+};
+
+async function translatePieces(kind: TranslationKind, doc: Record<string, unknown>, pieces: string[], locale: string): Promise<Map<string, string>> {
+  const { fields, blocks, read } = requestFor(kind, doc, new Set(pieces));
+  const defs = contentShape[kind].fields.filter((def) => def.key in fields);
+  const answers = await Promise.allSettled([
+    defs.length > 0 ? translateEntityFieldsForLocale(fields, defs, kind, locale) : {},
+    Object.keys(blocks).length === 0 ? {}
+      : kind === 'tour'
+        ? translateStructuredTourContentForLocale({ itinerary: [], faq: [], bookingOptions: [], addOns: [], imageMetadata: [], ...blocks }, locale)
+        : translateStructuredSpecContentForLocale(blocks as Record<string, Array<Record<string, string>>>, kind, locale, contentShape[kind].blocks),
+  ]);
+  return read(Object.assign({}, ...answers.map((answer) => (answer.status === 'fulfilled' ? answer.value : {}))));
+}
+
+/**
+ * Translate only the pieces of English that are due, and return the ones that
+ * no longer are. Whatever the provider did not deliver keeps its old wording
+ * and stays due.
+ */
+export async function translateChanges(kind: TranslationKind, id: string, due: Pieces): Promise<Pieces> {
+  await dbConnect();
+  const seen = await readItem(kind, id);
+  if (!seen) throw new Error(`${kind} not found`);
+  const locales = Object.keys(due).filter((locale) => due[locale].length > 0);
+  const found = new Map(await Promise.all(locales.map(async (locale) => [locale, await translatePieces(kind, seen, due[locale], locale)] as const)));
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const current = attempt === 0 ? seen : await readItem(kind, id);
+    if (!current) return due;
+    const done: Pieces = {};
+    const writes: Record<string, unknown>[] = [];
+    for (const locale of locales) {
+      const placed = placeTranslations(kind, seen, current, locale, due[locale], found.get(locale)!);
+      done[locale] = placed.done;
+      if (Object.keys(placed.next).length > 0) writes.push(fieldUpdates(current, locale, placed.next));
+    }
+    if (writes.length === 0) return done;
+    const result = await writeItem(kind, id, asRead(current), joinUpdates(writes));
+    if (result.matchedCount > 0) {
+      revalidateStorefrontContent();
+      return done;
+    }
+  }
+  throw new Error(`${kind} kept changing while its translation was being stored`);
 }
 
 export async function autoTranslateCategory(categoryId: string, tenantId = 'default'): Promise<string[]> {

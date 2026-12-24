@@ -9,6 +9,8 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { hasOnlyConfiguredTimeSlots } from '@/lib/pricing/bookingOptionSlots';
 import { bookingOptionCapacityError, cleanBookingOptions } from '@/lib/admin/cleanBookingOptions';
 import type { IBookingOption } from '@/lib/models/Tour';
+import { changeBetween, plain } from '@/lib/i18n/translationSave';
+import { rememberChange } from '@/lib/i18n/translationRuns';
 import { unpricedOptionsWarning } from '@/lib/admin/unpricedBookingOptions';
 
 async function PUTHandler(
@@ -58,6 +60,8 @@ async function PUTHandler(
     }
     const cleanedOption = cleanedInput as unknown as IBookingOption;
 
+    const before = plain(tour);
+
     // Ensure bookingOptions array exists
     if (!tour.bookingOptions) {
       tour.bookingOptions = [];
@@ -71,6 +75,8 @@ async function PUTHandler(
     }
 
     await tour.save();
+    // This address never translates; the next save of the tour picks it up.
+    await rememberChange('tour', tourId, changeBetween('tour', before, tour));
     // Option prices appear on category and destination cards, which are stored
     // for a few minutes; purge them so the saved price shows at once.
     revalidateStorefrontContent();

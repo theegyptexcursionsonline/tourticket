@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import type { MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -130,6 +130,9 @@ export default function DestinationManager({ initialDestinations }: { initialDes
   const [isUploading, setIsUploading] = useState(false);
   const [duplicatingDestinationId, setDuplicatingDestinationId] = useState<string | null>(null);
   const [editingDestination, setEditingDestination] = useState<IDestination | null>(null);
+  // The translations as this form received them. Sent along with a save, so the
+  // server can tell words staff typed from words that were only sent back.
+  const loadedTranslations = useRef<Record<string, Record<string, unknown>>>({});
   const [activeTab, setActiveTab] = useState('basic');
   const [listView, setListView] = useState<'published' | 'draft' | 'trash'>('published');
   const [editorFilter, setEditorFilter] = useState(() =>
@@ -252,6 +255,7 @@ export default function DestinationManager({ initialDestinations }: { initialDes
 
   const openPanelForCreate = () => {
     setEditingDestination(null);
+    loadedTranslations.current = {};
     resetForm();
     setActiveTab('basic');
     setIsPanelOpen(true);
@@ -263,6 +267,7 @@ export default function DestinationManager({ initialDestinations }: { initialDes
       return;
     }
     setEditingDestination(dest);
+    loadedTranslations.current = normalizeTranslations(dest.translations);
     setSavedUrlType(dest.urlType || 'default');
     setFormData({
       name: dest.name || '',
@@ -485,7 +490,8 @@ const handleSubmit = async (e: React.FormEvent) => {
     bestDealTourIds: formData.bestDealTourIds,
     topTourIds: formData.topTourIds.filter((tourId) => !formData.bestDealTourIds.includes(tourId)),
     tags: formData.tags.filter(t => t.trim()),
-    ...(hasTranslations ? { translations } : {})
+    ...(hasTranslations ? { translations } : {}),
+    ...(hasTranslations && editingDestination ? { translationsBase: loadedTranslations.current } : {})
   };
 
   const apiEndpoint = editingDestination
@@ -558,6 +564,7 @@ const result = await saveOperation();
 // Keep the editing interface open after save so admins can continue working.
 if (result.savedDestination) {
   setEditingDestination(result.savedDestination as IDestination);
+  loadedTranslations.current = formData.translations;
 }
 setIsSubmitting(false);
 toast.success(result.message);
@@ -1083,7 +1090,7 @@ setTimeout(() => router.refresh(), 0);
             </div>
 
             {/* Tab Navigation */}
-            <div className="flex border-b border-slate-200 bg-slate-50 px-8">
+            <div className="flex border-b border-slate-200 bg-slate-50 px-8 overflow-x-auto">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
@@ -1846,6 +1853,7 @@ setTimeout(() => router.refresh(), 0);
                       fields={destinationTranslationFields}
                       value={formData.translations}
                       onChange={(translations) => setFormData(prev => ({ ...prev, translations }))}
+                      onAutoTranslated={(locale, bucket) => { loadedTranslations.current = { ...loadedTranslations.current, [locale]: bucket }; }}
                       modelType="destination"
                       entityId={editingDestination?._id ? String(editingDestination._id) : undefined}
                       sourceDraft={{
