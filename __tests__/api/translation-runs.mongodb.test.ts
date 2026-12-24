@@ -19,6 +19,9 @@ jest.mock('@/lib/storefront/revalidateTourStorefront', () => ({ revalidateStoref
 import { GET as status } from '@/app/api/admin/translate/status/route';
 import { POST as translateNow } from '@/app/api/admin/translate/route';
 import { POST as stream } from '@/app/api/admin/translate/stream/route';
+import { POST as createDestination } from '@/app/api/admin/destinations/route';
+import { POST as createFromStaffPage } from '@/app/api/admin/tours/destinations/route';
+import { PUT as saveFromTours } from '@/app/api/admin/tours/destinations/[id]/route';
 import { PUT as saveDestination } from '@/app/api/admin/destinations/[id]/route';
 
 let server: MongoMemoryServer;
@@ -65,6 +68,51 @@ describe('staff can learn that automatic translation failed', () => {
     const saved = await Destination.collection.findOne({ _id: new mongoose.Types.ObjectId(id) });
     expect(saved).toMatchObject({ description: 'New words', translations: { ar: { name: 'الغردقة' } } });
     expect((await ask('destination', id)).body.data.state).toBe('failed');
+  });
+
+  describe.each([['the staff page', createFromStaffPage], ['the main address', createDestination]])('a new destination made through %s', (_name, create) => {
+    const fresh = { name: 'Siwa', country: 'Egypt', description: 'Oasis', image: 'https://img.test/s.jpg' };
+    const make = async (extra: Record<string, unknown> = {}) => {
+      const response = await create(post({ ...fresh, ...extra }));
+      expect(response.status).toBe(201);
+      return String((await response.json()).data._id);
+    };
+    const stored = (id: string) => Destination.collection.findOne({ _id: new mongoose.Types.ObjectId(id) });
+
+    it('is translated into every language', async () => {
+      const id = await make();
+      expect(await settled(id)).toEqual({ state: 'done', failedLocales: [] });
+      expect(Object.keys((await stored(id))?.translations ?? {}).sort()).toEqual([...translatableLocales].sort());
+    });
+
+    it('stays created and reports the failure when the provider refuses', async () => {
+      mockCreate.mockRejectedValue(new Error('model retired'));
+      const id = await make();
+      expect(await settled(id)).toEqual({ state: 'failed', failedLocales: [...translatableLocales] });
+      expect((await stored(id))?.name).toBe('Siwa');
+    });
+
+    it('keeps the words staff typed and fills in the rest', async () => {
+      const id = await make({ translations: { ar: { name: 'سيوة', description: '  ' } } });
+      await settled(id);
+      expect((await stored(id))?.translations.ar).toMatchObject({ name: 'سيوة', description: 'Text' });
+      expect((await stored(id))?.translations.de.name).toBe('Übersetzt');
+    });
+
+    it('records no run when the destination is refused', async () => {
+      await make();
+      const before = await ContentTranslationRun.countDocuments();
+      expect((await create(post(fresh))).status).toBe(409);
+      expect((await create(post({ name: 'No text' }))).status).toBe(400);
+      expect(await ContentTranslationRun.countDocuments()).toBe(before);
+    });
+  });
+
+  it('follows an edit through the second address as well', async () => {
+    const id = await seed(Destination);
+    const response = await saveFromTours(new NextRequest('https://example.test/x', { method: 'PUT', body: JSON.stringify({ description: 'New words' }) }), { params: Promise.resolve({ id }) });
+    expect(response.status).toBe(200);
+    expect(await settled(id)).toEqual({ state: 'done', failedLocales: [] });
   });
 
   it('names only the languages that failed', async () => {

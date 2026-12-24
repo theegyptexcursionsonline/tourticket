@@ -7,6 +7,8 @@ import mongoose from 'mongoose';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { normalizeDestinationSlug } from '@/lib/admin/destinationDeduplication';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { autoTranslateDestination } from '@/lib/i18n/autoTranslate';
+import { translateAfterSave } from '@/lib/i18n/translationRuns';
 import { revalidateStorefrontContent } from '@/lib/storefront/revalidateTourStorefront';
 import { sanitizeContentNavigation } from '@/lib/content/contentNavigation';
 import { ParentPageValidationError, validateParentPageSelection } from '@/lib/content/validateParentPage';
@@ -94,7 +96,10 @@ async function PUTHandler(
     }
 
     revalidateStorefrontContent();
-    
+
+    // In the background; the editor is told if it does not finish.
+    await translateAfterSave('destination', id, () => autoTranslateDestination(id));
+
     return NextResponse.json({ 
       success: true, 
       data: destination,

@@ -561,8 +561,7 @@ if (result.savedDestination) {
 }
 setIsSubmitting(false);
 toast.success(result.message);
-// A new destination is not translated by its save, so there is nothing to follow.
-if (editingDestination && result.savedDestination) {
+if (result.savedDestination) {
   void watchTranslation('destination', String(result.savedDestination._id), String(result.savedDestination.name || formData.name));
 }
 

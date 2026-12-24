@@ -225,7 +225,7 @@ async function POSTHandler(request: NextRequest) {
     }
 
     // In the background; the editor is told if it does not finish.
-    await translateAfterSave('tour', String(tour._id), () => autoTranslateTour(String(tour._id)));
+    await translateAfterSave('tour', String(tour._id), () => autoTranslateTour(String(tour._id), body.translations));
 
     return NextResponse.json({ success: true, data: populated ?? tour, warnings: unpricedOptionsWarning(tour.bookingOptions) }, { status: 201 });
   } catch (error) {

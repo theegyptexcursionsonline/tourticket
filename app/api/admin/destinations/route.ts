@@ -131,7 +131,7 @@ async function POSTHandler(request: NextRequest) {
     revalidateStorefrontContent();
 
     // In the background; the editor is told if it does not finish.
-    await translateAfterSave('destination', String(destination._id), () => autoTranslateDestination(String(destination._id)));
+    await translateAfterSave('destination', String(destination._id), () => autoTranslateDestination(String(destination._id), body.translations));
 
     return NextResponse.json({ success: true, data: destination }, { status: 201 });
 

@@ -520,10 +520,30 @@ async function translateLocalesSettled(
   return translations;
 }
 
+const hasWords = (value: unknown): boolean => {
+  if (typeof value === 'string') return value.trim().length > 0;
+  return Boolean(value) && typeof value === 'object' && Object.values(value as object).some(hasWords);
+};
+
+/**
+ * Text staff typed while creating an item wins over the machine's, field by
+ * field: a translation run replaces a whole language, and would drop it.
+ */
+export function keepTypedTranslations(
+  translations: Record<string, Record<string, unknown>>,
+  typed: unknown,
+): Record<string, Record<string, unknown>> {
+  const written = (typed && typeof typed === 'object' ? typed : {}) as Record<string, Record<string, unknown> | null>;
+  return Object.fromEntries(Object.entries(translations).map(([locale, bucket]) => [
+    locale,
+    { ...bucket, ...Object.fromEntries(Object.entries(written[locale] ?? {}).filter(([, value]) => hasWords(value))) },
+  ]));
+}
+
 /** Languages a run came back without. Saved ones stay saved; staff are told about these. */
 const untranslated = (translations: Record<string, unknown>) => translatableLocales.filter((locale) => !translations[locale]);
 
-export async function autoTranslateTour(tourId: string): Promise<string[]> {
+export async function autoTranslateTour(tourId: string, typed?: unknown): Promise<string[]> {
   await dbConnect();
   const tour = await Tour.findById(tourId).lean();
   if (!tour) throw new Error('Tour not found');
@@ -536,13 +556,13 @@ export async function autoTranslateTour(tourId: string): Promise<string[]> {
 
   if (Object.keys(translations).length === 0) throw new Error('No tour translations were generated');
 
-  await Tour.findByIdAndUpdate(tourId, { $set: buildTranslationsSetOps(translations) });
+  await Tour.findByIdAndUpdate(tourId, { $set: buildTranslationsSetOps(keepTypedTranslations(translations, typed)) });
   revalidateStorefrontContent();
   console.log(`Auto-translated tour ${tourId} into ${Object.keys(translations).join(', ')}`);
   return untranslated(translations);
 }
 
-export async function autoTranslateDestination(destinationId: string): Promise<string[]> {
+export async function autoTranslateDestination(destinationId: string, typed?: unknown): Promise<string[]> {
   await dbConnect();
   const dest = await Destination.findById(destinationId).lean();
   if (!dest) throw new Error('Destination not found');
@@ -558,7 +578,7 @@ export async function autoTranslateDestination(destinationId: string): Promise<s
   });
   if (Object.keys(translations).length === 0) throw new Error('No destination translations were generated');
 
-  await Destination.findByIdAndUpdate(destinationId, { $set: buildTranslationsSetOps(translations) });
+  await Destination.findByIdAndUpdate(destinationId, { $set: buildTranslationsSetOps(keepTypedTranslations(translations, typed)) });
   revalidateStorefrontContent();
   console.log(`Auto-translated destination ${destinationId} into ${Object.keys(translations).join(', ')}`);
   return untranslated(translations);
