@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocale } from 'next-intl';
 import { tourContentPath } from '@/lib/content/contentUrl';
 import { listingFromPrice, listingCompareAtPrice } from '@/lib/pricing/effectivePrice';
+import { tourCardRating } from '@/lib/tours/ratingDisplay';
 import ListingPrice from '@/components/pricing/ListingPrice';
 
 type TourWithDetails = Omit<ITour, 'destination'> & {
@@ -48,7 +49,7 @@ type ToursPageCopy = {
   viewDetails: string;
 };
 
-const TOURS_PAGE_COPY: Record<'en' | 'ar' | 'de', ToursPageCopy> = {
+const TOURS_PAGE_COPY: Record<'en' | 'ar' | 'de' | 'fr' | 'es', ToursPageCopy> = {
   en: {
     heroTitle: 'Explore All Tours',
     heroSubtitle: (tourCount: number, destinationCount: number) =>
@@ -100,6 +101,58 @@ const TOURS_PAGE_COPY: Record<'en' | 'ar' | 'de', ToursPageCopy> = {
     featured: 'Empfohlen',
     perPerson: 'pro Person',
     viewDetails: 'Details ansehen',
+  },
+  fr: {
+    heroTitle: 'Toutes les excursions',
+    heroSubtitle: (tourCount: number, destinationCount: number) =>
+      `Découvrez ${tourCount} expériences choisies avec soin dans ${destinationCount} destinations. Votre prochaine aventure commence ici !`,
+    searchPlaceholder: 'Rechercher une excursion par nom ou description...',
+    filters: 'Filtres',
+    clearAll: 'Tout effacer',
+    sortBy: 'Trier par :',
+    newestFirst: 'Les plus récentes',
+    priceLowToHigh: 'Prix croissant',
+    priceHighToLow: 'Prix décroissant',
+    highestRated: 'Les mieux notées',
+    destination: 'Destination',
+    category: 'Catégorie',
+    allDestinations: 'Toutes les destinations',
+    allCategories: 'Toutes les catégories',
+    showingResults: (filtered: number, total: number) =>
+      `${filtered} excursions affichées sur ${total}`,
+    noToursFoundTitle: 'Aucune excursion trouvée',
+    noToursFoundSubtitle: 'Modifiez vos filtres ou votre recherche',
+    clearAllFilters: 'Effacer tous les filtres',
+    discountSuffix: 'DE REMISE',
+    featured: 'À la une',
+    perPerson: 'par personne',
+    viewDetails: 'Voir les détails',
+  },
+  es: {
+    heroTitle: 'Todos los tours',
+    heroSubtitle: (tourCount: number, destinationCount: number) =>
+      `Descubre ${tourCount} experiencias seleccionadas en ${destinationCount} destinos. ¡Tu próxima aventura empieza aquí!`,
+    searchPlaceholder: 'Buscar tours por nombre o descripción...',
+    filters: 'Filtros',
+    clearAll: 'Borrar todo',
+    sortBy: 'Ordenar por:',
+    newestFirst: 'Más recientes',
+    priceLowToHigh: 'Precio: de menor a mayor',
+    priceHighToLow: 'Precio: de mayor a menor',
+    highestRated: 'Mejor valorados',
+    destination: 'Destino',
+    category: 'Categoría',
+    allDestinations: 'Todos los destinos',
+    allCategories: 'Todas las categorías',
+    showingResults: (filtered: number, total: number) =>
+      `Mostrando ${filtered} de ${total} tours`,
+    noToursFoundTitle: 'No se encontraron tours',
+    noToursFoundSubtitle: 'Prueba a cambiar los filtros o la búsqueda',
+    clearAllFilters: 'Borrar todos los filtros',
+    discountSuffix: 'DTO.',
+    featured: 'Destacado',
+    perPerson: 'por persona',
+    viewDetails: 'Ver detalles',
   },
   ar: {
     heroTitle: 'استكشف جميع الجولات',
@@ -190,10 +243,10 @@ const TourCard = ({ tour, copy, rtl }: { tour: TourWithDetails; copy: ToursPageC
                 <Clock className="w-4 h-4 text-red-500" />
                 <span className="font-medium">{tour.duration}</span>
               </div>
-              {tour.rating && (
+              {tourCardRating(tour) !== null && (
                 <div className="flex items-center gap-1">
                   <Star className="w-4 h-4 text-yellow-400 fill-current" />
-                  <span className="font-semibold text-slate-700">{tour.rating}</span>
+                  <span className="font-semibold text-slate-700">{tourCardRating(tour)}</span>
                   {tour.reviewCount && (
                     <span className="text-xs text-slate-500">({tour.reviewCount})</span>
                   )}
@@ -242,16 +295,15 @@ const TourCard = ({ tour, copy, rtl }: { tour: TourWithDetails; copy: ToursPageC
 export default function ToursClientPage({ tours }: ToursClientPageProps) {
   const locale = useLocale();
   const rtl = locale.startsWith('ar');
-  const copy = locale.startsWith('ar')
-    ? TOURS_PAGE_COPY.ar
-    : locale.startsWith('de')
-      ? TOURS_PAGE_COPY.de
-      : TOURS_PAGE_COPY.en;
+  const copy = TOURS_PAGE_COPY[locale.slice(0, 2) as keyof typeof TOURS_PAGE_COPY] ?? TOURS_PAGE_COPY.en;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDestination, setSelectedDestination] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'price-low' | 'price-high' | 'rating'>('newest');
   const [showFilters, setShowFilters] = useState(false);
+
+  // Without one score that real reviews back, there is nothing to sort by.
+  const hasRatings = useMemo(() => tours.some((tour) => tourCardRating(tour) !== null), [tours]);
 
   // Extract unique destinations and categories
   const destinations = useMemo(() => {
@@ -293,7 +345,7 @@ export default function ToursClientPage({ tours }: ToursClientPageProps) {
         filtered.sort((a, b) => (listingFromPrice(b) ?? -1) - (listingFromPrice(a) ?? -1));
         break;
       case 'rating':
-        filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        filtered.sort((a, b) => (tourCardRating(b) ?? 0) - (tourCardRating(a) ?? 0));
         break;
       case 'newest':
       default:
@@ -393,7 +445,7 @@ export default function ToursClientPage({ tours }: ToursClientPageProps) {
                 <option value="newest">{copy.newestFirst}</option>
                 <option value="price-low">{copy.priceLowToHigh}</option>
                 <option value="price-high">{copy.priceHighToLow}</option>
-                <option value="rating">{copy.highestRated}</option>
+                {hasRatings && <option value="rating">{copy.highestRated}</option>}
               </select>
             </div>
           </div>

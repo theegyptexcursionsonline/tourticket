@@ -34,13 +34,18 @@ const categoryRows = [
   { _id: 'c2', name: 'Empty', slug: 'empty', heroImage: '/c2.jpg', featured: false },
 ];
 const pageRows = [
-  { _id: 'p1', title: 'Karnak', slug: 'karnak-temple', keywords: ['karnak', ' '], heroImage: '/p1.jpg', featured: true, translations: { ar: { title: 'الكرنك' } } },
+  { _id: 'p1', title: 'Karnak', slug: 'karnak-temple', keywords: ['karnak', ' ', '(SHORT)', 'k.r'], heroImage: '/p1.jpg', featured: true, translations: { ar: { title: 'الكرنك' } } },
   { _id: 'p2', title: 'Broken', slug: 'broken', keywords: [], heroImage: '/p2.jpg', featured: false },
 ];
-const countDocuments = jest.fn(async (query: { $or: Array<Record<string, unknown>> }) => {
-  if (JSON.stringify(query).includes('Broken')) throw new Error('count failed');
-  return 4;
-});
+// Matched on the title, on a keyword in the title, and on a tag; "Kar" must not
+// match "Karnak", and a keyword holding a pattern character is plain text.
+const tourRows = [
+  { title: 'Luxor: KARNAK at night', tags: [] },
+  { title: 'East Bank walk', tags: ['Karnak temple'] },
+  { title: 'East Bank (short)', tags: null },
+  { title: 'Kar racing', tags: ['luxor'] },
+  {},
+];
 
 jest.mock('@/lib/models/Category', () => ({ __esModule: true, default: { find: chain('category', categoryRows) } }));
 jest.mock('@/lib/models/AttractionPage', () => ({ __esModule: true, default: { find: chain('page', pageRows) } }));
@@ -48,7 +53,7 @@ jest.mock('@/lib/models/Tour', () => ({
   __esModule: true,
   default: {
     aggregate: jest.fn(async () => [{ _id: 'c1', tourCount: 7 }]),
-    countDocuments: (query: { $or: Array<Record<string, unknown>> }) => countDocuments(query),
+    find: chain('tour', tourRows),
   },
 }));
 
@@ -61,7 +66,6 @@ const request = (query = '') => new NextRequest(`https://example.test/api/intere
 
 beforeEach(() => {
   cacheCalls.length = 0;
-  countDocuments.mockClear();
 });
 
 describe('interests list', () => {
@@ -86,30 +90,28 @@ describe('interests list', () => {
 
   it('reads only the card fields, scoped to the default tenant and published, unarchived records', async () => {
     await list.loadInterests();
-    expect(finds.category.select).toBe('name slug heroImage featured urlType parentPage translations');
-    expect(finds.page.select).toBe('title slug keywords heroImage featured urlType parentPage translations');
+    expect(finds.category.select).toBe('name slug heroImage featured urlType parentPage translations.en.name');
+    expect(finds.page.select).toBe('title slug keywords heroImage featured urlType parentPage translations.en.title');
     for (const name of ['category', 'page']) {
       expect(finds[name].filter).toMatchObject({ isPublished: true, archivedAt: null, $or: expect.arrayContaining([{ tenantId: 'default' }]) });
     }
     expect(finds.page.filter).toMatchObject({ pageType: 'attraction' });
   });
 
-  it('returns only interests with trips, featured first, and survives one failing count', async () => {
+  it('returns only interests with trips, featured first, counted from one read of the tours', async () => {
     const rows = await list.loadInterests('en');
     expect(rows.map((row) => row.slug)).toEqual(['karnak-temple', 'day-trips']);
-    expect(rows[0]).toMatchObject({ type: 'attraction', name: 'Karnak', products: 4, image: '/p1.jpg' });
+    expect(rows[0]).toMatchObject({ type: 'attraction', name: 'Karnak', products: 3, image: '/p1.jpg' });
     expect(rows[1]).toMatchObject({ type: 'category', name: 'Day trips', products: 7 });
     expect(rows[0]).not.toHaveProperty('translations');
-    // Blank keywords are ignored; the remaining ones are escaped patterns.
-    const karnakQuery = countDocuments.mock.calls.map(([q]) => q).find((q) => JSON.stringify(q).includes('Karnak'))!;
-    expect(karnakQuery.$or).toHaveLength(3);
+    expect(finds.tour.select).toBe('title tags');
+    expect(finds.tour.filter).toMatchObject({ isPublished: true, archivedAt: null, $or: expect.arrayContaining([{ tenantId: 'default' }]) });
   });
 
   it('gives Arabic names on Arabic pages and still counts trips on the English title', async () => {
     const rows = await list.loadInterests('ar');
     expect(rows.map((row) => row.name)).toEqual(['الكرنك', 'رحلات اليوم']);
-    expect(JSON.stringify(countDocuments.mock.calls)).toContain('Karnak');
-    expect(JSON.stringify(countDocuments.mock.calls)).not.toContain('الكرنك');
+    expect(rows[0].products).toBe(3);
   });
 
   it('the route answers in the requested language, and with a 500 when loading fails', async () => {

@@ -15,21 +15,12 @@ import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseLocalDate } from '@/utils/date';
+import { useLocale, useTranslations } from 'next-intl';
+import { bookingDay } from '@/lib/i18n/accountFormat';
 
 interface PopulatedBooking extends Omit<BookingType, 'tour'> {
   tour: Tour;
 }
-
-const formatDisplayDate = (dateString: string | Date): string => {
-  const date = parseLocalDate(dateString);
-  if (!date || isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric'
-  });
-};
 
 /* ---------- StatCard (mobile-optimized) ---------- */
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
@@ -43,7 +34,7 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
       <Icon size={14} className="sm:w-4 sm:h-4" />
     </div>
 
-    <div className="flex-1 min-w-0 text-center sm:text-left">
+    <div className="flex-1 min-w-0 text-center sm:text-start">
       <p className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-tight">{value}</p>
       <p className="text-[9px] sm:text-[11px] text-slate-500 uppercase tracking-wider leading-tight truncate">{title}</p>
     </div>
@@ -52,10 +43,16 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
 
 /* ---------- Booking Card (mobile-first) ---------- */
 const BookingCard = ({ booking }: { booking: PopulatedBooking & { dateString?: string; time?: string; guests?: number } }) => {
+  const t = useTranslations('account');
+  const locale = useLocale();
+  const guests = booking.guests || booking.adults || 0;
   // Prefer dateString (YYYY-MM-DD) for timezone-safe display, fall back to date
   const dateSource = booking.dateString || booking.date || booking.bookingDate;
   const bookingDate = parseLocalDate(dateSource) || new Date(booking.bookingDate);
-  const isPast = bookingDate < new Date();
+  // A trip today is still ahead, as in the counts above.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const isPast = bookingDate < today;
 
   return (
     <motion.article
@@ -65,7 +62,7 @@ const BookingCard = ({ booking }: { booking: PopulatedBooking & { dateString?: s
       exit={{ opacity: 0, scale: 0.995 }}
       transition={{ duration: 0.25 }}
       className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-all duration-300"
-      aria-label={`Booking for ${booking.tour.title}`}
+      aria-label={t('bookingFor', { title: booking.tour.title })}
     >
       <div className="flex flex-col md:flex-row">
         <div className="relative w-full h-48 md:w-64 md:h-auto flex-shrink-0">
@@ -77,14 +74,14 @@ const BookingCard = ({ booking }: { booking: PopulatedBooking & { dateString?: s
             sizes="(max-width: 768px) 100vw, 256px"
           />
           
-          <div className="absolute left-3 top-3 px-3 py-1 rounded-lg bg-black/70 text-white text-xs font-semibold backdrop-blur-sm">
-            {typeof booking.tour.destination === 'object' ? booking.tour.destination.name : 'Tour'}
+          <div className="absolute start-3 top-3 px-3 py-1 rounded-lg bg-black/70 text-white text-xs font-semibold backdrop-blur-sm">
+            {typeof booking.tour.destination === 'object' ? booking.tour.destination?.name ?? t('tour') : t('tour')}
           </div>
           
           {isPast && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm">
               <span className="text-white font-bold text-sm tracking-wider px-3 py-1 rounded-lg bg-black/40">
-                COMPLETED
+                {t('completed')}
               </span>
             </div>
           )}
@@ -98,7 +95,7 @@ const BookingCard = ({ booking }: { booking: PopulatedBooking & { dateString?: s
           <div className="space-y-2 mb-4 flex-grow">
             <div className="flex items-center gap-2 text-slate-600 text-sm">
               <Calendar size={14} className="flex-shrink-0" />
-              <span className="font-medium">{formatDisplayDate(booking.date || booking.bookingDate)}</span>
+              <span className="font-medium">{bookingDay(booking.dateString || booking.date || booking.bookingDate, locale)}</span>
             </div>
             
             <div className="flex items-center gap-2 text-slate-600 text-sm">
@@ -108,17 +105,17 @@ const BookingCard = ({ booking }: { booking: PopulatedBooking & { dateString?: s
 
             <div className="flex items-center gap-2 text-slate-600 text-sm">
               <Users size={14} className="flex-shrink-0" />
-              <span>{(booking.guests || booking.adults || 0)} guest{(booking.guests || booking.adults || 0) > 1 ? 's' : ''}</span>
+              <span>{t('guests.guests', { count: guests, n: guests })}</span>
             </div>
           </div>
 
           <div className="flex justify-end pt-3 border-t border-slate-100 md:border-0 md:pt-0">
             <Link 
-              href={`/${booking.tour.slug}`} 
+              href={`/user/bookings/${booking._id}`} 
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 active:bg-red-800 transition-colors touch-manipulation"
             >
-              View Details
-              <ChevronRight size={14} />
+              {t('viewDetails')}
+              <ChevronRight size={14} className="rtl:rotate-180" />
             </Link>
           </div>
         </div>
@@ -154,11 +151,13 @@ export default function UserDashboardPage() {
 
 const DashboardContent = () => {
   const { user, token } = useAuth();
+  const t = useTranslations('account');
+  const locale = useLocale();
   const [bookings, setBookings] = useState<PopulatedBooking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const userName = user?.name || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : user?.firstName || 'Traveler');
+  const userName = user?.name || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : user?.firstName || t('traveler'));
 
   useEffect(() => {
     if (!token) {
@@ -168,26 +167,27 @@ const DashboardContent = () => {
 
     const fetchBookings = async () => {
       try {
-        const response = await fetch('/api/user/bookings', {
+        const response = await fetch(`/api/user/bookings?locale=${locale}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
         if (!response.ok) {
-          const body = await response.json().catch(() => ({ error: `Server responded with status ${response.status}` }));
-          throw new Error(body.error || 'Failed to fetch your bookings.');
+          throw new Error(String(response.status));
         }
 
         const data = await response.json();
         
         if (data.success) {
+          // A booking outlives its tour; the bookings page still lists it, this
+          // summary shows only trips it can picture.
           setBookings(data.data || []);
           setError(null);
         } else {
-          throw new Error(data.error || 'Could not load bookings.');
+          throw new Error('0');
         }
       } catch (err) {
         console.error('Booking fetch error:', err);
-        setError((err as Error).message);
+        setError(t('loadBookingsFailed'));
         setBookings([]);
       } finally {
         setIsLoading(false);
@@ -195,14 +195,14 @@ const DashboardContent = () => {
     };
 
     fetchBookings();
-  }, [token]);
+  }, [token, t, locale]);
 
   const { upcomingBookings, pastBookings } = useMemo(() => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     return bookings.reduce(
       (acc, booking) => {
-        const bdate = new Date(booking.date || booking.bookingDate);
+        const bdate = parseLocalDate((booking as { dateString?: string }).dateString || booking.date || booking.bookingDate) || new Date(booking.bookingDate);
         if (bdate >= now) {
           acc.upcomingBookings.push(booking);
         } else {
@@ -229,33 +229,33 @@ const DashboardContent = () => {
               {user?.picture || user?.photoURL ? (
                 <Image
                   src={user.picture || user.photoURL || ''}
-                  alt={userName || 'User avatar'}
+                  alt={userName}
                   fill
                   className="object-cover"
                   sizes="80px"
                 />
               ) : (
                 <div className="flex items-center justify-center w-full h-full text-white text-lg sm:text-xl font-bold bg-rose-500">
-                  {userName?.[0]?.toUpperCase() ?? 'U'}
+                  {userName?.[0]?.toUpperCase() ?? ''}
                 </div>
               )}
             </div>
 
             <div className="min-w-0 flex-1">
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 leading-tight">
-                Welcome back, {userName.split(' ')[0] || 'Traveler'}!
+                {t('welcomeBack', { name: userName.split(' ')[0] || t('traveler') })}
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1 leading-relaxed">
-                Here&apos;s a summary of your adventures.
+                {t('summary')}
               </p>
             </div>
           </div>
 
           {/* Stats Cards - Grid on mobile, flex on larger screens */}
           <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4 lg:flex lg:flex-shrink-0">
-            <StatCard title="Total Trips" value={totalBookings} icon={Ticket} />
-            <StatCard title="Upcoming" value={upcomingCount} icon={Calendar} />
-            <StatCard title="Completed" value={pastCount} icon={Compass} />
+            <StatCard title={t('totalTrips')} value={totalBookings} icon={Ticket} />
+            <StatCard title={t('upcoming')} value={upcomingCount} icon={Calendar} />
+            <StatCard title={t('completed')} value={pastCount} icon={Compass} />
           </div>
         </div>
       </div>
@@ -270,25 +270,25 @@ const DashboardContent = () => {
             </div>
           ) : error ? (
             <div className="text-center py-12 bg-red-50 text-red-700 p-6 rounded-2xl">
-              <p className="font-medium">Error: {error}</p>
+              <p className="font-medium">{error}</p>
               <button 
                 onClick={() => window.location.reload()} 
                 className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
               >
-                Try Again
+                {t('tryAgain')}
               </button>
             </div>
           ) : (
             <div className="space-y-12">
               <section>
                 <h2 className="text-2xl font-bold text-slate-900 mb-6">
-                  Upcoming Bookings
+                  {t('upcomingBookings')}
                 </h2>
                 
                 {upcomingBookings.length > 0 ? (
                   <div className="space-y-6">
                     <AnimatePresence>
-                      {upcomingBookings.map((booking) => (
+                      {upcomingBookings.filter((booking) => booking.tour).map((booking) => (
                         <BookingCard key={booking._id} booking={booking} />
                       ))}
                     </AnimatePresence>
@@ -299,17 +299,17 @@ const DashboardContent = () => {
                       <Compass size={24} className="text-slate-400" />
                     </div>
                     <h3 className="text-lg font-semibold text-slate-800 mb-2">
-                      No upcoming trips
+                      {t('noUpcomingTitle')}
                     </h3>
                     <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto leading-relaxed">
-                      Ready for your next adventure? Discover amazing destinations and create new memories.
+                      {t('noUpcomingText')}
                     </p>
                     <Link 
                       href="/tours" 
                       className="inline-flex items-center gap-2 bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 active:bg-red-800 transition-colors font-medium touch-manipulation"
                     >
-                      Browse Tours 
-                      <ChevronRight size={16} />
+                      {t('browseTours')}
+                      <ChevronRight size={16} className="rtl:rotate-180" />
                     </Link>
                   </div>
                 )}

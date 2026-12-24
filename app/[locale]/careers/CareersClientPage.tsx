@@ -3,7 +3,7 @@
 import React from "react";
 import { MapPin, Briefcase } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from '@/i18n/routing';
 
 // Import reusable components
 import Header from "@/components/Header";

@@ -8,6 +8,8 @@ import { useSettings } from '@/hooks/useSettings';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { Star, Clock, Trash2, Heart } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslations } from 'next-intl';
+import { tourCardRating } from '@/lib/tours/ratingDisplay';
 import { tourContentPath } from '@/lib/content/contentUrl';
 import ListingPrice from '@/components/pricing/ListingPrice';
 import { listingFromPrice } from '@/lib/pricing/effectivePrice';
@@ -20,14 +22,17 @@ interface TourCardProps {
 // Generic TourCard for general listings (e.g., search results)
 const TourCard: React.FC<{ tour: Tour }> = ({ tour }) => {
   const { formatPrice } = useSettings();
-  const { addToWishlist, wishlist } = useWishlist();
+  const { addToWishlist, removeFromWishlist, wishlist } = useWishlist();
+  const t = useTranslations('tourCard');
+  const rating = tourCardRating(tour);
   const isInWishlist = wishlist.some(item => item._id === tour._id);
 
   const handleWishlistToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addToWishlist(tour);
-    toast.success(isInWishlist ? `${tour.title} removed from favorites.` : `${tour.title} added to favorites!`);
+    if (isInWishlist) removeFromWishlist(tour._id!);
+    else addToWishlist(tour);
+    toast.success(t(isInWishlist ? 'removed' : 'added', { title: tour.title }));
   };
 
   return (
@@ -43,8 +48,10 @@ const TourCard: React.FC<{ tour: Tour }> = ({ tour }) => {
           />
            <button 
             onClick={handleWishlistToggle}
-            className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-sm rounded-full text-slate-600 hover:text-red-600 hover:bg-white transition-all"
-            aria-label="Add to wishlist"
+            type="button"
+            className="absolute top-3 end-3 p-2 bg-white/80 backdrop-blur-sm rounded-full text-slate-600 hover:text-red-600 hover:bg-white transition-all"
+            aria-label={t(isInWishlist ? 'remove' : 'add', { title: tour.title })}
+            aria-pressed={isInWishlist}
             >
             <Heart size={20} className={isInWishlist ? "text-red-500 fill-current" : ""} />
           </button>
@@ -55,7 +62,7 @@ const TourCard: React.FC<{ tour: Tour }> = ({ tour }) => {
           </h3>
           <div className="flex items-center gap-4 text-sm text-slate-500 mb-4">
             <div className="flex items-center gap-1.5"><Clock size={14} /><span>{tour.duration}</span></div>
-            <div className="flex items-center gap-1.5"><Star size={14} className="text-yellow-400 fill-current" /><span>{tour.rating?.toFixed(1) || 'N/A'}</span></div>
+            {rating !== null && <div className="flex items-center gap-1.5"><Star size={14} className="text-yellow-400 fill-current" /><span>{rating.toFixed(1)}</span></div>}
           </div>
           {/* The same "from" price as the trip page heading (customerFromPrice). */}
           <div className="mt-auto flex items-baseline justify-end">
@@ -76,6 +83,8 @@ export default TourCard;
 export const UserTourCard: React.FC<TourCardProps> = ({ tour, onRemove }) => {
   const { formatPrice } = useSettings();
   const { removeFromWishlist } = useWishlist();
+  const t = useTranslations('tourCard');
+  const rating = tourCardRating(tour);
 
   const handleRemove = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -85,7 +94,7 @@ export const UserTourCard: React.FC<TourCardProps> = ({ tour, onRemove }) => {
     } else {
       removeFromWishlist(tour._id!);
     }
-    toast.success(`${tour.title} removed from favorites.`);
+    toast.success(t('removed', { title: tour.title }));
   };
 
   return (
@@ -110,19 +119,19 @@ export const UserTourCard: React.FC<TourCardProps> = ({ tour, onRemove }) => {
           </h3>
           <div className="flex items-center gap-4 text-sm text-slate-500 mb-4">
             <div className="flex items-center gap-1.5"><Clock size={14} /><span>{tour.duration}</span></div>
-            <div className="flex items-center gap-1.5"><Star size={14} className="text-yellow-500 fill-current" /><span>{tour.rating}</span></div>
+            {rating !== null && <div className="flex items-center gap-1.5"><Star size={14} className="text-yellow-500 fill-current" /><span>{rating.toFixed(1)}</span></div>}
           </div>
           <div className="mt-auto flex items-end justify-between">
-            <div className="text-right">
+            <div className="text-end">
                 <span className="text-xl font-bold text-red-600"><ListingPrice value={listingFromPrice(tour)} formatPrice={formatPrice} /></span>
             </div>
             <button
               onClick={handleRemove}
               className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-600 rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors text-sm font-medium"
-              aria-label="Remove from favorites"
+              aria-label={t('remove', { title: tour.title })}
             >
               <Trash2 size={14} />
-              <span>Remove</span>
+              <span>{t('removeShort')}</span>
             </button>
           </div>
         </div>

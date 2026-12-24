@@ -873,9 +873,9 @@ const MobileMenu: FC<{
                   <h3 className="font-bold text-lg text-slate-800 mb-4">{t('header.destinations')}</h3>
                   <div className="space-y-2">
                     {destinations.map((dest) => (
-                      <a key={dest._id} href={contentPath('destination', dest.slug, dest.urlType, null, dest.parentPage?.slug)} className="block py-2 text-slate-700 hover:text-red-500" onClick={onClose}>
+                      <Link key={dest._id} href={contentPath('destination', dest.slug, dest.urlType, null, dest.parentPage?.slug)} className="block py-2 text-slate-700 hover:text-red-500" onClick={onClose}>
                         {dest.name}
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -886,10 +886,10 @@ const MobileMenu: FC<{
                     {categories.map((activity) => {
                       const Icon = activityIcons[activity.slug] || Ticket;
                       return (
-                        <a key={activity._id} href={contentPath('category', activity.slug, activity.urlType, null, activity.parentPage?.slug)} className="flex items-center gap-3 py-2 text-slate-700 hover:text-red-500" onClick={onClose}>
+                        <Link key={activity._id} href={contentPath('category', activity.slug, activity.urlType, null, activity.parentPage?.slug)} className="flex items-center gap-3 py-2 text-slate-700 hover:text-red-500" onClick={onClose}>
                           <Icon size={16} />
                           <span>{activity.name}</span>
-                        </a>
+                        </Link>
                       );
                     })}
                   </div>
@@ -1015,7 +1015,7 @@ export default function Header({
         <button
           onClick={openWishlistSidebar}
           className="relative group p-2 md:p-2 active:scale-95 transition-transform"
-          aria-label="View your wishlist"
+          aria-label={t('header.openWishlist')}
         >
           <Heart size={24} className={`${headerText} ${linkHoverColor} transition-colors`} />
           {wishlist?.length > 0 && (
@@ -1028,7 +1028,7 @@ export default function Header({
         <button
           onClick={openCart}
           className="relative group p-2 md:p-2 active:scale-95 transition-transform"
-          aria-label="Open cart"
+          aria-label={t('header.openCart')}
         >
           <ShoppingCart size={24} className={`${headerText} ${linkHoverColor} transition-colors`} />
           {totalItems > 0 && (
@@ -1051,7 +1051,7 @@ export default function Header({
           </div>
         )}
 
-        <button onClick={handleMobileMenuOpen} className="md:hidden p-2" aria-label="Open menu">
+        <button onClick={handleMobileMenuOpen} className="md:hidden p-2" aria-label={t('header.openMenu')}>
           <Menu size={24} className={`${headerText} ${linkHoverColor}`} />
         </button>
       </div>

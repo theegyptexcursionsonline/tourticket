@@ -110,7 +110,9 @@ export async function GET(request: NextRequest) {
     // Add computed name field
     const userWithName = {
       ...userData,
-      name: `${userData.firstName} ${userData.lastName}`.trim()
+      name: `${userData.firstName} ${userData.lastName}`.trim(),
+      bio: authResult.user.bio ?? '',
+      location: authResult.user.location ?? '',
     };
 
     return NextResponse.json({

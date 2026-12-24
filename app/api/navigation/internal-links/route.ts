@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import InternalLinkBlock from '@/lib/models/InternalLinkBlock';
 import { localizeInternalLinkBlock, sanitizeInternalLinkBlock } from '@/lib/navigation/internalLinks';
+import { withStoredLinkNames } from '@/lib/navigation/storedLinkNames';
 import { buildDefaultInternalLinks } from '@/lib/navigation/defaultInternalLinks';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
     const value = document
       ? sanitizeInternalLinkBlock(document)
       : await buildDefaultInternalLinks(DEFAULT_TENANT_FILTER);
-    const data = localizeInternalLinkBlock(value, locale);
+    const data = localizeInternalLinkBlock(await withStoredLinkNames(value, locale), locale);
     return NextResponse.json({ success: true, data }, {
       headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' },
     });

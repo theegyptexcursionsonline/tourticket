@@ -3,8 +3,7 @@
 import PaymentReconciliationNotice from '@/components/PaymentReconciliationNotice';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useRouter } from '@/i18n/routing';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Lock,
@@ -533,12 +532,14 @@ const CheckoutFormStep = ({
               // Use the hotel name if available, otherwise fall back to address
               // This ensures the customer confirmation shows the hotel name properly
               const displayName = location?.name || location?.address || '';
-              setFormData({
-                ...formData,
+              setFormData((previous) => ({
+                ...previous,
                 hotelPickupLocation: location,
                 hotelPickupDetails: displayName
-              });
+              }));
             }}
+            onNameChange={(name) => setFormData((previous) => ({ ...previous, hotelPickupDetails: name }))}
+            initialName={formData.hotelPickupDetails || undefined}
             initialLocation={formData.hotelPickupLocation || undefined}
             tourLocation={cart && cart.length > 0 ? cart[0].title : 'Cairo, Egypt'}
           />

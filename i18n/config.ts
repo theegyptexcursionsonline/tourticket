@@ -6,3 +6,9 @@ export const rtlLocales: Locale[] = ['ar'];
 export function isRTL(locale: string): boolean {
   return rtlLocales.includes(locale as Locale);
 }
+
+/** "/ar" for a page under /ar, and nothing for the default language. */
+export function localePrefix(pathnameOrLocale: string | null | undefined): string {
+  const language = (pathnameOrLocale ?? '').split('/').find(Boolean) ?? '';
+  return language !== defaultLocale && (locales as readonly string[]).includes(language) ? `/${language}` : '';
+}

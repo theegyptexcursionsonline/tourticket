@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
+import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   ArrowLeft,
@@ -29,6 +31,8 @@ import { CANCELLATION_POLICY_SUMMARY } from '@/lib/bookings/cancellationPolicy';
 import { contentPath } from '@/lib/content/contentUrl';
 import { storedAddOnUnits } from '@/lib/checkout/addOnPricing';
 import { bookingBreakdown, breakdownRowLabel } from '@/lib/checkout/bookingBreakdown';
+import type { PriceBreakdownRow } from '@/lib/checkout/cartTotals';
+import { bookingDay, partyLine } from '@/lib/i18n/accountFormat';
 
 interface BookingUser {
   _id: string;
@@ -99,46 +103,10 @@ interface BookingDetails {
   updatedAt: string;
 }
 
-// Helper to parse dates as local dates to avoid timezone issues
 // Safe toFixed helper - handles undefined/null/NaN values
 const safeToFixed = (value: number | undefined | null, digits = 2): string => {
   if (value === undefined || value === null || isNaN(Number(value))) return (0).toFixed(digits);
   return Number(value).toFixed(digits);
-};
-
-// When MongoDB returns an ISO date string like "2025-11-26T00:00:00.000Z",
-// new Date() interprets it as UTC, which can show as previous day in some timezones
-const formatDisplayDate = (dateString: string | Date | undefined): string => {
-  if (!dateString) return '';
-
-  const dateStr = dateString instanceof Date
-    ? dateString.toISOString()
-    : String(dateString);
-
-  // Extract just the date part (YYYY-MM-DD) to avoid timezone issues
-  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) {
-    const [, year, month, day] = match;
-    // Create date using local timezone components
-    const localDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-    return localDate.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  }
-
-  // Fallback: try to parse and format
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return '';
-
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
 };
 
 const DetailItem = ({ icon: Icon, label, value, className = "" }: {
@@ -148,7 +116,7 @@ const DetailItem = ({ icon: Icon, label, value, className = "" }: {
   className?: string;
 }) => (
   <div className={`flex items-start text-slate-700 ${className}`}>
-    <Icon className="h-5 w-5 mr-3 text-slate-400 mt-0.5 flex-shrink-0" />
+    <Icon className="h-5 w-5 me-3 text-slate-400 mt-0.5 flex-shrink-0" />
     <div className="min-w-0 flex-1">
       <span className="font-semibold text-slate-600">{label}:</span>
       <div className="mt-1">{value}</div>
@@ -168,6 +136,8 @@ const UserBookingDetailPage = () => {
   const params = useParams();
   const router = useRouter();
   const { token } = useAuth();
+  const t = useTranslations('account');
+  const locale = useLocale();
   const id = params.id as string;
 
   // Generate QR Code
@@ -199,7 +169,7 @@ const UserBookingDetailPage = () => {
     setError(null);
     
     try {
-      const response = await fetch(`/api/bookings/${id}`, {
+      const response = await fetch(`/api/bookings/${id}?locale=${locale}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -207,25 +177,28 @@ const UserBookingDetailPage = () => {
 
       if (!response.ok) {
         if (response.status === 401) {
-          toast.error('Session expired. Please log in again.');
+          toast.error(t('sessionExpired'));
           router.push('/login?redirect=/user/bookings');
           return;
         }
         if (response.status === 404) {
-          throw new Error('Booking not found');
+          setBooking(null);
+          return;
         }
-        throw new Error('Failed to fetch booking details');
+        throw new Error(`Failed to fetch booking details (${response.status})`);
       }
 
       const data = await response.json();
-      setBooking(data.data || data);
+      const found = data.data || data;
+      // A booking outlives its tour: everything but the tour itself still shows.
+      setBooking({ ...found, tour: found.tour ?? { _id: '', title: t('tourGoneTitle') } });
     } catch (err) {
-      setError((err as Error).message);
+      setError(t('detail.errorText'));
       console.error('Error fetching booking:', err);
     } finally {
       setLoading(false);
     }
-  }, [id, router, token]);
+  }, [id, router, token, t, locale]);
 
   useEffect(() => {
     if (!id) return;
@@ -248,21 +221,23 @@ const UserBookingDetailPage = () => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to cancel booking');
+        // The English site keeps the server's own reason (closed window, already
+        // cancelled); it has no translation, so other languages get ours.
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error((locale === 'en' && errorData.error) || t('detail.cancelFailed'));
       }
 
       const result = await response.json();
       
       if (response.status === 202 || result.refundStatus === 'pending') {
-        toast('Your refund is processing. The booking remains active until Stripe confirms it.', { icon: '⏳' });
+        toast(t('detail.refundPending'), { icon: '⏳' });
       } else if (result.refundStatus === 'manual_required') {
-        toast.success('Booking cancelled. Any offline refund now requires operator review.');
+        toast.success(t('detail.refundManual'));
       } else {
         toast.success(
           result.refundAmount > 0
-            ? `Booking cancelled. Stripe confirmed a $${safeToFixed(result.refundAmount)} refund.`
-            : 'Booking cancelled successfully',
+            ? t('detail.refundConfirmed', { amount: `$${safeToFixed(result.refundAmount)}` })
+            : t('detail.cancelled'),
         );
       }
       
@@ -270,7 +245,7 @@ const UserBookingDetailPage = () => {
       fetchBooking();
     } catch (err) {
       console.error('Error cancelling booking:', err);
-      toast.error((err as Error).message);
+      toast.error(err instanceof TypeError ? t('detail.cancelFailed') : (err as Error).message);
     } finally {
       setCancelling(false);
     }
@@ -295,13 +270,14 @@ const UserBookingDetailPage = () => {
     }
   };
 
-  const formatGuestBreakdown = (booking: BookingDetails) => {
-    const parts = [];
-    if (booking.adultGuests) parts.push(`${booking.adultGuests} Adult${booking.adultGuests > 1 ? 's' : ''}`);
-    if (booking.childGuests) parts.push(`${booking.childGuests} Child${booking.childGuests > 1 ? 'ren' : ''}`);
-    if (booking.infantGuests) parts.push(`${booking.infantGuests} Infant${booking.infantGuests > 1 ? 's' : ''}`);
-    
-    return parts.length > 0 ? parts.join(', ') : `${booking.guests} Guest${booking.guests > 1 ? 's' : ''}`;
+  // The same lines as breakdownRowLabel, in the visitor's language.
+  const rowLabel = (row: PriceBreakdownRow) => {
+    if (locale === 'en') return breakdownRowLabel(row);
+    const price = `$${row.unitPrice.toFixed(2)}`;
+    const count = (kind: 'units' | 'adults' | 'children' | 'infants') => t(`guests.${kind}`, { count: row.count, n: row.count });
+    if (row.kind === 'units') return `${count('units')} × ${price}`;
+    if (row.kind === 'adults' || row.kind === 'children') return `${count(row.kind)} × ${price}`;
+    return row.kind === 'infants' ? count('infants') : t('detail.addOns');
   };
 
   const canCancelBooking = () => {
@@ -373,8 +349,8 @@ const UserBookingDetailPage = () => {
         <div className="max-w-6xl mx-auto">
           <div className="bg-red-50 border border-red-200 rounded-2xl p-6">
             <div className="flex items-center mb-4">
-              <AlertTriangle className="h-6 w-6 text-red-600 mr-3" />
-              <h3 className="text-red-800 font-semibold text-lg">Error loading booking</h3>
+              <AlertTriangle className="h-6 w-6 text-red-600 me-3" />
+              <h3 className="text-red-800 font-semibold text-lg">{t('detail.errorTitle')}</h3>
             </div>
             <p className="text-red-600 mb-4">{error}</p>
             <div className="flex gap-3">
@@ -383,13 +359,13 @@ const UserBookingDetailPage = () => {
                 className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
               >
                 <RefreshCw size={16} />
-                Try Again
+                {t('tryAgain')}
               </button>
               <button 
                 onClick={() => router.back()}
                 className="px-4 py-2 border border-red-300 text-red-700 rounded-full hover:bg-red-50 transition-colors"
               >
-                Go Back
+                {t('detail.back')}
               </button>
             </div>
           </div>
@@ -403,13 +379,13 @@ const UserBookingDetailPage = () => {
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 py-12 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="text-center py-12">
-            <h3 className="text-lg font-semibold text-slate-700 mb-2">Booking not found</h3>
-            <p className="text-slate-500 mb-4">This booking may have been deleted or you don&apos;t have access to it.</p>
+            <h3 className="text-lg font-semibold text-slate-700 mb-2">{t('detail.notFoundTitle')}</h3>
+            <p className="text-slate-500 mb-4">{t('detail.notFoundText')}</p>
             <button 
               onClick={() => router.back()}
               className="px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
             >
-              Go Back
+              {t('detail.back')}
             </button>
           </div>
         </div>
@@ -423,21 +399,22 @@ const UserBookingDetailPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 py-12 px-4">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex items-center">
             <button 
               onClick={() => router.back()} 
-              className="p-2 rounded-full hover:bg-white/50 mr-4 transition-colors"
+              className="p-2 rounded-full hover:bg-white/50 me-4 transition-colors"
+              aria-label={t('detail.back')}
             >
-              <ArrowLeft className="h-5 w-5 text-slate-600" />
+              <ArrowLeft className="h-5 w-5 text-slate-600 rtl:rotate-180" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">Booking Details</h1>
+              <h1 className="text-3xl font-bold text-slate-900">{t('detail.title')}</h1>
               <p className="text-slate-600 text-sm">
                 {booking.bookingReference ? (
-                  <>Booking Reference: <span className="font-mono font-semibold">{booking.bookingReference}</span></>
+                  <>{t('detail.reference')}: <span dir="ltr" className="font-mono font-semibold">{booking.bookingReference}</span></>
                 ) : (
-                  <>Booking ID: {booking._id}</>
+                  t('bookingId', { id: booking._id })
                 )}
               </p>
             </div>
@@ -449,7 +426,7 @@ const UserBookingDetailPage = () => {
               className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-full hover:bg-slate-50 transition-colors"
             >
               <RefreshCw size={16} />
-              Refresh
+              {t('detail.refresh')}
             </button>
           </div>
         </div>
@@ -473,18 +450,18 @@ const UserBookingDetailPage = () => {
                 <h2 className="text-lg font-bold text-slate-900 mb-2">{booking.tour.title}</h2>
                 {booking.tour.destination && (
                   <div className="flex items-center text-sm text-slate-600 mb-4">
-                    <MapPin size={14} className="mr-1" />
+                    <MapPin size={14} className="me-1" />
                     {booking.tour.destination.name}
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-slate-50 rounded-lg p-3">
                     <div className="text-xl font-bold text-slate-900">${safeToFixed(booking.totalPrice)}</div>
-                    <div className="text-xs text-slate-500">Total Paid</div>
+                    <div className="text-xs text-slate-500">{t('detail.totalPaid')}</div>
                   </div>
                   <div className="bg-slate-50 rounded-lg p-3">
                     <div className="text-xl font-bold text-slate-900">{booking.guests}</div>
-                    <div className="text-xs text-slate-500">Guests</div>
+                    <div className="text-xs text-slate-500">{t('detail.guestsLabel')}</div>
                   </div>
                 </div>
               </div>
@@ -495,19 +472,19 @@ const UserBookingDetailPage = () => {
               <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                 <div className="flex items-center gap-2 mb-4">
                   <QrCode className="w-5 h-5 text-blue-600" />
-                  <h3 className="font-bold text-slate-900">Your Ticket</h3>
+                  <h3 className="font-bold text-slate-900">{t('detail.ticket')}</h3>
                 </div>
                 <div className="bg-slate-50 rounded-xl p-4 mb-4">
                   <Image 
                     src={qrCodeUrl} 
-                    alt="Booking QR Code" 
+                    alt={t('detail.qrAlt')} 
                     width={300} 
                     height={300}
                     className="w-full h-auto"
                   />
                 </div>
                 <p className="text-xs text-slate-600 text-center">
-                  Show this QR code at the tour meeting point
+                  {t('detail.qrHint')}
                 </p>
               </div>
             )}
@@ -518,7 +495,7 @@ const UserBookingDetailPage = () => {
                 {booking.status === 'Confirmed' && <CheckCircle size={16} />}
                 {booking.status === 'Completed' && <CheckCircle size={16} />}
                 {booking.status === 'Cancelled' && <XCircle size={16} />}
-                {booking.status === 'Partial_Refund' ? 'Partial Refund' : booking.status}
+                {t(`status.${booking.status}`)}
               </span>
               
               {canCancelBooking() && (
@@ -527,7 +504,7 @@ const UserBookingDetailPage = () => {
                   className="w-full mt-3 flex items-center justify-center gap-2 px-4 py-2.5 text-sm border-2 border-red-300 text-red-600 rounded-full hover:bg-red-50 transition-colors font-semibold"
                 >
                   <XCircle size={16} />
-                  Cancel Booking
+                  {t('detail.cancel')}
                 </button>
               )}
             </div>
@@ -538,29 +515,29 @@ const UserBookingDetailPage = () => {
             {/* Booking Information */}
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
               <h3 className="text-lg font-bold text-slate-900 mb-4 pb-2 border-b border-slate-200 flex items-center">
-                <Ticket className="w-5 h-5 mr-2 text-blue-600" />
-                Booking Information
+                <Ticket className="w-5 h-5 me-2 text-blue-600" />
+                {t('detail.information')}
               </h3>
               <div className="space-y-4">
                 <DetailItem
                   icon={Calendar}
-                  label="Tour Date"
-                  value={formatDisplayDate(booking.dateString || booking.date)}
+                  label={t('detail.tourDate')}
+                  value={bookingDay(booking.dateString || booking.date, locale)}
                 />
                 <DetailItem 
                   icon={Clock} 
-                  label="Time" 
+                  label={t('detail.time')} 
                   value={booking.time}
                 />
                 <DetailItem
                   icon={Users}
-                  label="Participants"
-                  value={formatGuestBreakdown(booking)}
+                  label={t('detail.participants')}
+                  value={partyLine(t, booking, booking.guests, locale)}
                 />
                 {booking.selectedBookingOption && (
                   <DetailItem
                     icon={Package}
-                    label="Booking Option"
+                    label={t('detail.option')}
                     value={
                       <div>
                         <span className="text-blue-600 font-medium block">
@@ -568,7 +545,7 @@ const UserBookingDetailPage = () => {
                         </span>
                         {booking.selectedBookingOption.duration && (
                           <span className="text-sm text-slate-500">
-                            Duration: {booking.selectedBookingOption.duration}
+                            {t('detail.duration')}: {booking.selectedBookingOption.duration}
                           </span>
                         )}
                       </div>
@@ -578,21 +555,21 @@ const UserBookingDetailPage = () => {
                 {booking.tour.duration && !booking.selectedBookingOption?.duration && (
                   <DetailItem
                     icon={Clock}
-                    label="Duration"
+                    label={t('detail.duration')}
                     value={booking.tour.duration}
                   />
                 )}
                 {booking.tour.meetingPoint && (
                   <DetailItem
                     icon={MapPin}
-                    label="Meeting Point"
+                    label={t('detail.meetingPoint')}
                     value={booking.tour.meetingPoint}
                   />
                 )}
                 <DetailItem
                   icon={Calendar}
-                  label="Booked On"
-                  value={formatDisplayDate(booking.createdAt)}
+                  label={t('detail.bookedOn')}
+                  value={bookingDay(booking.createdAt, locale)}
                 />
               </div>
             </div>
@@ -601,15 +578,15 @@ const UserBookingDetailPage = () => {
             {pricing && (
               <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                 <h3 className="text-lg font-bold text-slate-900 mb-4 pb-2 border-b border-slate-200 flex items-center">
-                  <Receipt className="w-5 h-5 mr-2 text-green-600" />
-                  Pricing Breakdown
+                  <Receipt className="w-5 h-5 me-2 text-green-600" />
+                  {t('detail.pricing')}
                 </h3>
                 <div className="space-y-3">
                   {pricing.rows.filter((row) => row.kind !== 'addOns').map((row) => (
                     <div key={row.kind} className="flex justify-between text-slate-700">
-                      <span>{breakdownRowLabel(row)}</span>
+                      <span>{rowLabel(row)}</span>
                       {row.amount === 0 ? (
-                        <span className="font-semibold text-green-600">FREE</span>
+                        <span className="font-semibold text-green-600">{t('detail.free')}</span>
                       ) : (
                         <span className="font-semibold">${safeToFixed(row.amount)}</span>
                       )}
@@ -620,7 +597,7 @@ const UserBookingDetailPage = () => {
                     <>
                       <div className="border-t pt-3 mt-3"></div>
                       <div className="flex justify-between text-slate-700">
-                        <span>Add-ons</span>
+                        <span>{t('detail.addOns')}</span>
                         <span className="font-semibold">${safeToFixed(pricing.addOnsTotal)}</span>
                       </div>
                     </>
@@ -628,20 +605,20 @@ const UserBookingDetailPage = () => {
                   
                   <div className="border-t pt-3 mt-3"></div>
                   <div className="flex justify-between text-slate-700">
-                    <span>Subtotal</span>
+                    <span>{t('detail.subtotal')}</span>
                     <span className="font-semibold">${safeToFixed(pricing.subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-slate-600 text-sm">
-                    <span>Service Fee (3%)</span>
+                    <span>{t('detail.serviceFee')}</span>
                     <span>${safeToFixed(pricing.serviceFee)}</span>
                   </div>
                   <div className="flex justify-between text-slate-600 text-sm">
-                    <span>Tax (5%)</span>
+                    <span>{t('detail.tax')}</span>
                     <span>${safeToFixed(pricing.tax)}</span>
                   </div>
                   
                   <div className="border-t-2 border-slate-300 pt-3 mt-3 flex justify-between">
-                    <span className="text-lg font-bold text-slate-900">Total Paid</span>
+                    <span className="text-lg font-bold text-slate-900">{t('detail.totalPaid')}</span>
                     <span className="text-lg font-bold text-green-600">${safeToFixed(pricing.total)}</span>
                   </div>
                 </div>
@@ -651,14 +628,14 @@ const UserBookingDetailPage = () => {
             {/* Payment Information */}
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
               <h3 className="text-lg font-bold text-slate-900 mb-4 pb-2 border-b border-slate-200 flex items-center">
-                <CreditCard className="w-5 h-5 mr-2 text-green-600" />
-                Payment Information
+                <CreditCard className="w-5 h-5 me-2 text-green-600" />
+                {t('detail.payment')}
               </h3>
               <div className="space-y-4">
                 {booking.paymentMethod && (
                   <DetailItem 
                     icon={CreditCard} 
-                    label="Payment Method" 
+                    label={t('detail.paymentMethod')} 
                     value={
                       <span className="capitalize bg-slate-100 px-3 py-1 rounded-full text-sm font-medium">
                         {booking.paymentMethod}
@@ -669,7 +646,7 @@ const UserBookingDetailPage = () => {
                 {booking.paymentId && (
                   <DetailItem 
                     icon={Receipt} 
-                    label="Payment ID" 
+                    label={t('detail.paymentId')} 
                     value={
                       <code className="bg-slate-100 px-2 py-1 rounded text-sm font-mono">
                         {booking.paymentId}
@@ -684,8 +661,8 @@ const UserBookingDetailPage = () => {
             {booking.selectedAddOns && Object.keys(booking.selectedAddOns).length > 0 && (
               <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                 <h3 className="text-lg font-bold text-slate-900 mb-4 pb-2 border-b border-slate-200 flex items-center">
-                  <Package className="w-5 h-5 mr-2 text-blue-600" />
-                  Selected Add-ons
+                  <Package className="w-5 h-5 me-2 text-blue-600" />
+                  {t('detail.selectedAddOns')}
                 </h3>
                 <div className="space-y-3">
                   {Object.entries(booking.selectedAddOns).map(([addOnId, quantity]) => {
@@ -701,22 +678,22 @@ const UserBookingDetailPage = () => {
                         className="flex items-center justify-between bg-slate-50 rounded-lg p-4 border border-slate-200"
                       >
                         <div className="flex items-center">
-                          <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
+                          <div className="w-2 h-2 bg-blue-500 rounded-full me-3"></div>
                           <div>
                             <div className="font-medium text-slate-800">
                               {addOnDetail.title}
                             </div>
                             <div className="text-sm text-slate-500">
-                              {addOnDetail.perGuest ? `Per person (${addOnQuantity} ${addOnQuantity === 1 ? 'unit' : 'units'})` : 'Per booking'}
+                              {addOnDetail.perGuest ? t('detail.perPersonUnits', { units: t('guests.units', { count: addOnQuantity, n: addOnQuantity }) }) : t('detail.perBooking')}
                             </div>
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <div className="font-semibold text-slate-700">
                             ${safeToFixed(addOnTotal)}
                           </div>
                           <div className="text-xs text-slate-500">
-                            ${safeToFixed(addOnDetail.price)} {addOnDetail.perGuest ? 'per person' : 'total'}
+                            ${safeToFixed(addOnDetail.price)} {addOnDetail.perGuest ? t('detail.perPerson') : t('detail.inTotal')}
                           </div>
                         </div>
                       </div>
@@ -730,8 +707,8 @@ const UserBookingDetailPage = () => {
             {booking.specialRequests && (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6">
                 <h3 className="font-bold text-amber-900 mb-3 flex items-center">
-                  <MessageSquare className="w-5 h-5 mr-2" />
-                  Special Requests
+                  <MessageSquare className="w-5 h-5 me-2" />
+                  {t('detail.specialRequests')}
                 </h3>
                 <p className="text-amber-800">{booking.specialRequests}</p>
               </div>
@@ -741,8 +718,8 @@ const UserBookingDetailPage = () => {
             {booking.emergencyContact && (
               <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6">
                 <h3 className="font-bold text-rose-900 mb-3 flex items-center">
-                  <Phone className="w-5 h-5 mr-2" />
-                  Emergency Contact
+                  <Phone className="w-5 h-5 me-2" />
+                  {t('detail.emergencyContact')}
                 </h3>
                 <p className="text-rose-800">{booking.emergencyContact}</p>
               </div>
@@ -751,24 +728,24 @@ const UserBookingDetailPage = () => {
             {/* Important Information */}
             <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6">
               <h3 className="font-bold text-blue-900 mb-3 flex items-center">
-                <Info className="w-5 h-5 mr-2" />
-                Important Information
+                <Info className="w-5 h-5 me-2" />
+                {t('detail.important')}
               </h3>
               <ul className="space-y-2 text-sm text-blue-800">
                 <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Please arrive at the meeting point 15 minutes before departure</span>
+                  <span className="me-2">•</span>
+                  <span>{t('detail.arriveEarly')}</span>
                 </li>
                 <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Bring a printed or digital copy of this booking confirmation</span>
+                  <span className="me-2">•</span>
+                  <span>{t('detail.bringCopy')}</span>
                 </li>
                 <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Contact us at +20 11 42255624 if you have any questions</span>
+                  <span className="me-2">•</span>
+                  <span>{t('detail.questions', { phone: '\u2066+20 11 42255624\u2069' })}</span>
                 </li>
                 <li className="flex items-start">
-                  <span className="mr-2">•</span>
+                  <span className="me-2">•</span>
                   <span>{CANCELLATION_POLICY_SUMMARY}</span>
                 </li>
               </ul>
@@ -783,7 +760,7 @@ const UserBookingDetailPage = () => {
               onClick={() => booking.tour.slug && router.push(contentPath('tour', booking.tour.slug, (booking.tour as { urlType?: string }).urlType))}
               className="w-full px-6 py-4 bg-blue-600 text-white rounded-2xl hover:bg-blue-700 transition-colors font-semibold text-lg shadow-sm"
             >
-              View Tour Details
+              {t('detail.viewTour')}
             </button>
           </div>
         )}
@@ -793,19 +770,19 @@ const UserBookingDetailPage = () => {
       {showCancelModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl max-w-md w-full p-6">
-            <h3 className="text-xl font-bold text-slate-900 mb-4">Cancel Booking</h3>
+            <h3 className="text-xl font-bold text-slate-900 mb-4">{t('detail.cancel')}</h3>
             <p className="text-slate-600 mb-4">
-              Are you sure you want to cancel this booking? This action cannot be undone.
+              {t('detail.cancelQuestion')}
             </p>
             
             <div className="mb-4">
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Reason for cancellation (optional)
+                {t('detail.reason')}
               </label>
               <textarea
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                placeholder="Let us know why you're cancelling..."
+                placeholder={t('detail.reasonPlaceholder')}
                 className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent resize-none"
                 rows={3}
                 maxLength={500}
@@ -818,7 +795,7 @@ const UserBookingDetailPage = () => {
                 disabled={cancelling}
                 className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-full hover:bg-slate-50 transition-colors disabled:opacity-50"
               >
-                Keep Booking
+                {t('detail.keep')}
               </button>
               <button
                 onClick={handleCancelBooking}
@@ -828,10 +805,10 @@ const UserBookingDetailPage = () => {
                 {cancelling ? (
                   <>
                     <RefreshCw size={16} className="animate-spin" />
-                    Cancelling...
+                    {t('detail.cancelling')}
                   </>
                 ) : (
-                  'Cancel Booking'
+                  t('detail.cancel')
                 )}
               </button>
             </div>

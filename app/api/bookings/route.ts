@@ -4,13 +4,12 @@ import { NextResponse } from 'next/server';
 import { NextRequest } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Booking from '@/lib/models/Booking';
-import Tour from '@/lib/models/Tour';
 import User from '@/lib/models/user';
-import Destination from '@/lib/models/Destination';
 import { requireAdminAuth } from '@/lib/auth/adminAuth';
+import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
-import type { PopulatedBookingTour, PopulatedBookingUser } from '@/lib/types/populatedBooking';
+import type { PopulatedBookingUser } from '@/lib/types/populatedBooking';
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,20 +44,12 @@ export async function GET(request: NextRequest) {
 
     await dbConnect();
 
+    const locale = bookingLocale(request);
     const skip = (page - 1) * limit;
 
     const [bookings, totalCount] = await Promise.all([
       Booking.find(query)
-      .populate({
-        path: 'tour',
-        model: Tour,
-        select: 'title slug image images duration rating discountPrice destination',
-        populate: {
-          path: 'destination',
-          model: Destination,
-          select: 'name slug',
-        },
-      })
+      .populate(customerTourPopulate(locale))
       .populate({
         path: 'user',
         model: User,
@@ -71,13 +62,9 @@ export async function GET(request: NextRequest) {
       Booking.countDocuments(query),
     ]);
 
-    // Filter out bookings where tour is null (deleted tours)
-    const validBookings = bookings.filter(booking => booking.tour !== null);
-
     const totalPages = Math.ceil(totalCount / limit);
 
-    const transformedBookings = validBookings.map((booking) => {
-      const tour = booking.tour as unknown as PopulatedBookingTour | null;
+    const transformedBookings = bookings.map((booking) => {
       const user = booking.user as unknown as PopulatedBookingUser | null;
       return {
         ...booking,
@@ -85,7 +72,8 @@ export async function GET(request: NextRequest) {
         bookingDate: booking.date,
         bookingTime: booking.time,
         participants: booking.guests,
-        tour: tour ? { ...tour, id: tour._id } : null,
+        // A booking outlives its tour: the customer still sees what they paid for.
+        tour: customerTour(booking.tour, locale),
         user: user ? {
           ...user,
           id: user._id,

@@ -34,6 +34,7 @@ import { buildContentBreadcrumbs } from '@/lib/content/breadcrumbs';
 import ContentBreadcrumbs from '@/components/navigation/ContentBreadcrumbs';
 import HostedAISearchEntry from '@/components/HostedAISearchEntry';
 import { contentPath, tourContentPath } from '@/lib/content/contentUrl';
+import { CANCELLATION_POLICY_SUMMARY } from '@/lib/bookings/cancellationPolicy';
 import ContextualDiscoveryLinks from '@/components/seo/ContextualDiscoveryLinks';
 import type { ContextualDiscoveryLink } from '@/lib/seo/contextualDiscovery';
 import { listingFromPrice, listingCompareAtPrice } from '@/lib/pricing/effectivePrice';
@@ -248,7 +249,7 @@ type DestinationPageCopy = {
   practicalWeatherNotes: string;
 };
 
-const destinationPageCopy: Record<'en' | 'ar', DestinationPageCopy> = {
+const destinationPageCopy: Record<'en' | 'ar' | 'de' | 'fr' | 'es', DestinationPageCopy> = {
   en: {
     featured: 'Featured',
     tours: 'Tours',
@@ -331,8 +332,7 @@ const destinationPageCopy: Record<'en' | 'ar', DestinationPageCopy> = {
     faqLastMinuteA:
       `While we recommend booking in advance for popular tours, many experiences can be booked last minute subject to availability. However, skip-the-line tours and special experiences often sell out, so early booking is advisable.`,
     faqCancelQ: 'What is your cancellation policy?',
-    faqCancelA:
-      `Self-service cancellation closes 24 hours before departure. Refunds are 100% at 7+ days, 50% at 3–7 days, and 0% under 3 days.`,
+    faqCancelA: CANCELLATION_POLICY_SUMMARY,
     faqMealsQ: 'Are meals included in the tours?',
     faqMealsA:
       `It varies by tour. Some tours include meals or snacks, while others don't. Each tour description clearly states what's included. Food tours naturally include multiple tastings as part of the experience.`,
@@ -346,7 +346,7 @@ const destinationPageCopy: Record<'en' | 'ar', DestinationPageCopy> = {
     readAllReviews: 'Read All Reviews',
     relatedDestinationsTitle: 'Explore More Destinations',
     relatedDestinationsSubtitle: 'Discover other amazing places you might love',
-    toursAvailable: (count: number) => `${count} tours available`,
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'tour' : 'tours'} available`,
     newsletterTitle: (destination: string) => `Get Exclusive ${destination} Travel Deals`,
     newsletterSubtitle: 'Subscribe to our newsletter and receive special offers, travel tips, and insider guides',
     newsletterEmailPlaceholder: 'Enter your email',
@@ -357,8 +357,8 @@ const destinationPageCopy: Record<'en' | 'ar', DestinationPageCopy> = {
     infoTimeZone: 'Time Zone',
     infoAvailableTours: 'Available Tours',
     infoYearRound: 'Year-round',
-    infoTimezoneFallback: 'Central European Time',
-    infoAvailableExperiences: (count: number) => `${count} experiences`,
+    infoTimezoneFallback: 'Eastern European Time',
+    infoAvailableExperiences: (count: number) => `${count} ${count === 1 ? 'experience' : 'experiences'}`,
     featuredSectionTitle: (destination: string) => `Best Deals in ${destination}`,
     featuredSectionSubtitle: 'Handpicked experiences at unbeatable prices',
     topToursTitle: (destination: string) => `TOP 10 TOURS IN ${destination.toUpperCase()}`,
@@ -467,8 +467,7 @@ const destinationPageCopy: Record<'en' | 'ar', DestinationPageCopy> = {
     faqLastMinuteA:
       `يمكن حجز كثير من الجولات في آخر لحظة حسب التوفر، لكن الجولات الأكثر طلبًا قد تنفد بسرعة لذلك يُفضّل الحجز المبكر.`,
     faqCancelQ: 'ما سياسة الإلغاء لديكم؟',
-    faqCancelA:
-      `معظم الجولات تتيح إلغاءً مجانيًا حتى 24 ساعة قبل وقت البدء لاسترداد كامل المبلغ. راجع تفاصيل كل جولة للسياسة الدقيقة.`,
+    faqCancelA: 'يغلق الإلغاء الذاتي قبل 24 ساعة من المغادرة. الاسترداد 100٪ قبل 7 أيام أو أكثر، و50٪ بين 3 و7 أيام، و0٪ قبل أقل من 3 أيام.',
     faqMealsQ: 'هل الوجبات مشمولة في الجولات؟',
     faqMealsA:
       `يعتمد ذلك على نوع الجولة. بعض الجولات تشمل وجبات أو وجبات خفيفة، بينما أخرى لا تشمل. التفاصيل موضحة في كل جولة.`,
@@ -493,7 +492,7 @@ const destinationPageCopy: Record<'en' | 'ar', DestinationPageCopy> = {
     infoTimeZone: 'المنطقة الزمنية',
     infoAvailableTours: 'الجولات المتاحة',
     infoYearRound: 'طوال العام',
-    infoTimezoneFallback: 'توقيت وسط أوروبا',
+    infoTimezoneFallback: 'توقيت شرق أوروبا',
     infoAvailableExperiences: (count: number) => `${count} تجربة`,
     featuredSectionTitle: (destination: string) => `أفضل العروض في ${destination}`,
     featuredSectionSubtitle: 'تجارب مختارة بعناية بأسعار لا تُضاهى',
@@ -521,18 +520,108 @@ const destinationPageCopy: Record<'en' | 'ar', DestinationPageCopy> = {
     practicalLocalCustoms: 'العادات المحلية',
     practicalWeatherNotes: 'ملاحظات عن الطقس',
   },
-};
-
-// German, French and Spanish pages keep the English page copy for now, but the
-// gallery and practical-information sections speak the language of the page.
-type DestinationSectionLabels = Pick<DestinationPageCopy,
-  'galleryEyebrow' | 'galleryTitle' | 'practicalEyebrow' | 'practicalTitle' | 'practicalRegion' | 'practicalClimate' |
-  'practicalAverageTemperature' | 'practicalSummer' | 'practicalWinter' | 'practicalLanguages' | 'practicalGettingThere' |
-  'practicalGettingAround' | 'practicalVisa' | 'practicalEmergency' | 'practicalLocation' | 'practicalThingsToDo' |
-  'practicalLocalCustoms' | 'practicalWeatherNotes'>;
-
-export const DESTINATION_SECTION_LABELS: Record<'de' | 'fr' | 'es', DestinationSectionLabels> = {
   de: {
+    featured: 'Empfohlen',
+    tours: 'Touren',
+    destinations: 'Reiseziele',
+    categories: 'Kategorien',
+    untitledTour: 'Tour ohne Titel',
+    untitledDestination: 'Reiseziel ohne Titel',
+    untitledCategory: 'Kategorie ohne Titel',
+    hereAreTours: 'Diese Touren habe ich für Sie gefunden:',
+    hereAreDestinations: 'Diese Reiseziele habe ich für Sie gefunden:',
+    askAiAnything: 'Fragen Sie die KI nach diesem Reiseziel...',
+    clearSearch: 'Suche löschen',
+    stop: 'Stopp',
+    send: 'Senden',
+    openAiAssistant: 'KI-Assistenten öffnen',
+    aiDestinationAssistant: 'KI-Assistent für Reiseziele',
+    searchResults: 'Suchergebnisse',
+    popularSearches: 'Beliebte Suchanfragen',
+    newChat: 'Neuer Chat',
+    askDestinationPrompt: 'Fragen Sie mich alles über dieses Reiseziel!',
+    trendingTours: 'Angesagte Touren',
+    discover: 'ENTDECKEN',
+    exploreDestination: (destination: string) => `${destination} entdecken`,
+    thingsToDoIn: (destination: string) => `Aktivitäten in ${destination}`,
+    bestToursIn: (destination: string) => `Die besten Touren in ${destination}`,
+    toursCount: (count: number) => `${count} ${count === 1 ? 'Tour' : 'Touren'}`,
+    scrollLeft: 'Nach links',
+    scrollRight: 'Nach rechts',
+    bookNow: 'Jetzt buchen',
+    bookings: 'Buchungen',
+    statsToursAvailable: 'Verfügbare Touren',
+    travelTipsTitle: 'Reisetipps und wichtige Informationen',
+    travelTipsSubtitle: 'Alles, was Sie vor der Reise wissen sollten',
+    travelTipBestTime: 'Beste Reisezeit',
+    travelTipCurrency: 'Währung',
+    travelTipLanguages: 'Sprachen',
+    travelTipEmergency: 'Notfall',
+    travelTipDefaultBestTime: 'Ganzjähriges Reiseziel mit angenehmem Wetter',
+    travelTipDefaultCurrency: 'Landeswährung wird akzeptiert',
+    travelTipDefaultLanguages: 'Englisch weit verbreitet',
+    travelTipDefaultEmergency: 'Örtliche Rettungsdienste',
+    aboutTitle: (destination: string) => `Ihr lokaler Guide in ${destination}`,
+    aboutFallback: (destination: string) => `Entdecken Sie das Beste von ${destination} mit unseren erfahrenen lokalen Guides. Wir zeigen Ihnen verborgene Schätze, erzählen spannende Geschichten und schaffen unvergessliche Erinnerungen.`,
+    learnMoreAboutUs: 'Mehr über uns',
+    aboutExpertGuidesTitle: 'Erfahrene lokale Guides',
+    aboutExpertGuidesBody: (destination: string) => `Unsere erfahrenen Guides kennen alle Geheimtipps und Geschichten von ${destination}.`,
+    aboutQualityTitle: 'Hochwertige Erlebnisse',
+    aboutQualityBody: (destination: string) => `Wir bieten Ihnen die besten Erlebnisse in ${destination}, ausgewählt von unseren Experten.`,
+    aboutSafeTitle: 'Sicher und zuverlässig',
+    aboutSafeBody: 'Ihre Sicherheit hat Vorrang. Alle Touren sind sorgfältig geprüft und versichert.',
+    aboutPriceTitle: 'Bestpreisgarantie',
+    aboutPriceBody: (destination: string) => `Günstiger gesehen? Wir passen den Preis an. Genießen Sie die besten Angebote für ${destination}.`,
+    faqTitle: 'HÄUFIG GESTELLTE FRAGEN',
+    faqSubtitle: (destination: string) => `Alles Wichtige für Ihren Besuch in ${destination}`,
+    faqViewAll: 'ALLE FRAGEN ANSEHEN',
+    faqViewAllAria: 'Alle häufigen Fragen ansehen',
+    faqBestTimeQ: (destination: string) => `Wann ist die beste Reisezeit für ${destination}?`,
+    faqBestTimeA: (destination: string) => `Am angenehmsten ist ${destination} in den kühleren Monaten von Oktober bis April. Dann sind die Temperaturen ideal für Besichtigungen und Aktivitäten im Freien.`,
+    faqDaysQ: (destination: string) => `Wie viele Tage sollte ich für ${destination} einplanen?`,
+    faqDaysA: (_destination: string) => `Wir empfehlen mindestens 3 bis 5 Tage für die wichtigsten Sehenswürdigkeiten. Mit einer Woche oder mehr reisen Sie entspannter und haben Zeit für Geheimtipps und Tagesausflüge.`,
+    faqSafeQ: (destination: string) => `Ist ${destination} für Touristen sicher?`,
+    faqSafeA: (destination: string) => `Ja, ${destination} ist für Reisende im Allgemeinen sicher. Beachten Sie wie überall die üblichen Vorsichtsmaßnahmen, achten Sie auf Wertsachen und folgen Sie den örtlichen Hinweisen. Unsere Guides legen großen Wert auf Ihre Sicherheit.`,
+    faqPackQ: (destination: string) => `Was sollte ich für ${destination} einpacken?`,
+    faqPackA: 'Bequeme Schuhe, leichte Kleidung für den Tag, eine leichte Jacke für den Abend oder klimatisierte Räume, Sonnenschutz, Sonnenbrille, Hut und benötigte Medikamente. Und vergessen Sie die Kamera nicht!',
+    faqGuideQ: (destination: string) => `Brauche ich für Touren in ${destination} einen Guide?`,
+    faqGuideA: 'Ein Guide ist nicht vorgeschrieben, macht den Besuch aber deutlich reicher: mit Hintergrundwissen, historischem Kontext und kurzen Wegen vorbei an den Menschenmengen.',
+    faqDressQ: 'Gibt es Kleidervorschriften?',
+    faqDressA: 'Für religiöse Stätten und manche Sehenswürdigkeiten ist dezente Kleidung erforderlich, die Schultern und Knie bedeckt. Ein leichter Schal ist praktisch. Restaurants und Hotels haben meist keine besondere Kleiderordnung.',
+    faqLastMinuteQ: 'Kann ich Touren kurzfristig buchen?',
+    faqLastMinuteA: 'Beliebte Touren buchen Sie besser im Voraus. Viele Erlebnisse sind je nach Verfügbarkeit auch kurzfristig buchbar, besondere Touren sind jedoch oft früh ausverkauft.',
+    faqCancelQ: 'Wie sind die Stornierungsbedingungen?',
+    faqCancelA: 'Die Selbstbedienungsstornierung endet 24 Stunden vor Abfahrt. Erstattung: 100 % ab 7 Tagen, 50 % bei 3-7 Tagen und 0 % unter 3 Tagen.',
+    faqMealsQ: 'Sind Mahlzeiten in den Touren enthalten?',
+    faqMealsA: 'Das hängt von der Tour ab. Manche enthalten Mahlzeiten oder Snacks, andere nicht. Die Tourbeschreibung nennt genau, was enthalten ist.',
+    faqMeetingQ: 'Wie komme ich zum Treffpunkt?',
+    faqMeetingA: 'Ihre Buchungsbestätigung enthält alle Angaben zum Treffpunkt mit Karte und Wegbeschreibung. Die meisten Treffpunkte liegen zentral und sind gut erreichbar.',
+    reviewsTitle: (destination: string) => `Das sagen Reisende über ${destination}`,
+    reviewsSummary: (average: number, count: number) => `${average.toFixed(1)}/5 aus ${count} ${count === 1 ? 'Bewertung' : 'Bewertungen'}`,
+    verifiedTraveler: 'Verifizierter Reisender',
+    readAllReviews: 'Alle Bewertungen lesen',
+    relatedDestinationsTitle: 'Weitere Reiseziele entdecken',
+    relatedDestinationsSubtitle: 'Entdecken Sie weitere Orte, die Ihnen gefallen könnten',
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'Tour' : 'Touren'} verfügbar`,
+    newsletterTitle: (destination: string) => `Exklusive Reiseangebote für ${destination}`,
+    newsletterSubtitle: 'Abonnieren Sie unseren Newsletter mit Angeboten, Reisetipps und Insiderwissen',
+    newsletterEmailPlaceholder: 'E-Mail-Adresse eingeben',
+    newsletterSubscribe: 'Jetzt abonnieren',
+    newsletterFootnote: 'Angebote per E-Mail. Jederzeit abbestellbar.',
+    infoBestTime: 'Beste Reisezeit',
+    infoCurrency: 'Währung',
+    infoTimeZone: 'Zeitzone',
+    infoAvailableTours: 'Verfügbare Touren',
+    infoYearRound: 'Ganzjährig',
+    infoTimezoneFallback: 'Osteuropäische Zeit',
+    infoAvailableExperiences: (count: number) => `${count} ${count === 1 ? 'Erlebnis' : 'Erlebnisse'}`,
+    featuredSectionTitle: (destination: string) => `Die besten Angebote in ${destination}`,
+    featuredSectionSubtitle: 'Ausgewählte Erlebnisse zu unschlagbaren Preisen',
+    topToursTitle: (destination: string) => `TOP 10 TOUREN IN ${destination.toUpperCase()}`,
+    topToursSubtitle: 'Unsere beliebtesten Touren, ausgewählt von lokalen Experten',
+    interestsTitle: (destination: string) => `${destination} nach Interessen entdecken`,
+    interestsSubtitle: 'Finden Sie das passende Erlebnis, ob Kultur, Abenteuer oder Kulinarik.',
+    whyVisitTitle: (destination: string) => `Warum ${destination} besuchen?`,
     galleryEyebrow: 'Bildergalerie',
     galleryTitle: (destination: string) => `${destination} in Bildern`,
     practicalEyebrow: 'Gut vorbereitet reisen',
@@ -553,6 +642,107 @@ export const DESTINATION_SECTION_LABELS: Record<'de' | 'fr' | 'es', DestinationS
     practicalWeatherNotes: 'Hinweise zum Wetter',
   },
   fr: {
+    featured: 'À la une',
+    tours: 'Excursions',
+    destinations: 'Destinations',
+    categories: 'Catégories',
+    untitledTour: 'Excursion sans titre',
+    untitledDestination: 'Destination sans titre',
+    untitledCategory: 'Catégorie sans titre',
+    hereAreTours: 'Voici des excursions pour vous :',
+    hereAreDestinations: 'Voici des destinations pour vous :',
+    askAiAnything: 'Interrogez l’IA sur cette destination...',
+    clearSearch: 'Effacer la recherche',
+    stop: 'Arrêter',
+    send: 'Envoyer',
+    openAiAssistant: 'Ouvrir l’assistant IA',
+    aiDestinationAssistant: 'Assistant IA de destination',
+    searchResults: 'Résultats de recherche',
+    popularSearches: 'Recherches populaires',
+    newChat: 'Nouvelle conversation',
+    askDestinationPrompt: 'Posez-moi vos questions sur cette destination !',
+    trendingTours: 'Excursions tendance',
+    discover: 'DÉCOUVRIR',
+    exploreDestination: (destination: string) => `Explorer ${destination}`,
+    thingsToDoIn: (destination: string) => `Que faire à ${destination}`,
+    bestToursIn: (destination: string) => `Les meilleures excursions à ${destination}`,
+    toursCount: (count: number) => `${count} ${count === 1 ? 'excursion' : 'excursions'}`,
+    scrollLeft: 'Faire défiler à gauche',
+    scrollRight: 'Faire défiler à droite',
+    bookNow: 'Réserver',
+    bookings: 'réservations',
+    statsToursAvailable: 'Excursions disponibles',
+    travelTipsTitle: 'Conseils et informations essentielles',
+    travelTipsSubtitle: 'Tout ce qu’il faut savoir avant de partir',
+    travelTipBestTime: 'Meilleure période',
+    travelTipCurrency: 'Monnaie',
+    travelTipLanguages: 'Langues',
+    travelTipEmergency: 'Urgences',
+    travelTipDefaultBestTime: 'Destination agréable toute l’année',
+    travelTipDefaultCurrency: 'Monnaie locale acceptée',
+    travelTipDefaultLanguages: 'Anglais largement parlé',
+    travelTipDefaultEmergency: 'Services d’urgence locaux',
+    aboutTitle: (destination: string) => `Votre guide local à ${destination}`,
+    aboutFallback: (destination: string) => `Découvrez le meilleur de ${destination} avec nos guides locaux. Lieux secrets, récits passionnants et souvenirs inoubliables vous attendent.`,
+    learnMoreAboutUs: 'En savoir plus sur nous',
+    aboutExpertGuidesTitle: 'Guides locaux experts',
+    aboutExpertGuidesBody: (destination: string) => `Nos guides connaissent tous les secrets et les histoires de ${destination}.`,
+    aboutQualityTitle: 'Expériences de qualité',
+    aboutQualityBody: (destination: string) => `Les meilleures expériences à ${destination}, choisies par nos experts.`,
+    aboutSafeTitle: 'Sûr et fiable',
+    aboutSafeBody: 'Votre sécurité est notre priorité. Toutes nos excursions sont vérifiées et assurées.',
+    aboutPriceTitle: 'Meilleur prix garanti',
+    aboutPriceBody: (destination: string) => `Vous trouvez moins cher ? Nous nous alignons. Profitez des meilleures offres pour ${destination}.`,
+    faqTitle: 'QUESTIONS FRÉQUENTES',
+    faqSubtitle: (destination: string) => `Tout savoir avant de visiter ${destination}`,
+    faqViewAll: 'VOIR TOUTES LES QUESTIONS',
+    faqViewAllAria: 'Voir toutes les questions fréquentes',
+    faqBestTimeQ: (destination: string) => `Quelle est la meilleure période pour visiter ${destination} ?`,
+    faqBestTimeA: (destination: string) => `Les mois plus frais, d’octobre à avril, sont les plus agréables pour visiter ${destination}, avec des températures idéales pour les visites et les activités en plein air.`,
+    faqDaysQ: (destination: string) => `Combien de jours prévoir à ${destination} ?`,
+    faqDaysA: (_destination: string) => `Nous conseillons au moins 3 à 5 jours pour voir l’essentiel. Une semaine ou plus permet un rythme plus tranquille, avec des lieux moins connus et des excursions à la journée.`,
+    faqSafeQ: (destination: string) => `${destination} est-elle une destination sûre ?`,
+    faqSafeA: (destination: string) => `Oui, ${destination} est généralement sûre pour les touristes. Comme partout, prenez les précautions habituelles, surveillez vos objets de valeur et suivez les conseils locaux. Nos guides veillent à votre sécurité.`,
+    faqPackQ: (destination: string) => `Que mettre dans sa valise pour ${destination} ?`,
+    faqPackA: 'Des chaussures confortables, des vêtements légers, une petite veste pour le soir ou les lieux climatisés, de la crème solaire, des lunettes de soleil, un chapeau et vos médicaments. Sans oublier l’appareil photo !',
+    faqGuideQ: (destination: string) => `Ai-je besoin d’un guide à ${destination} ?`,
+    faqGuideA: 'Ce n’est pas obligatoire, mais un guide local enrichit vraiment la visite : connaissances du terrain, contexte historique et astuces pour éviter la foule.',
+    faqDressQ: 'Y a-t-il des règles vestimentaires ?',
+    faqDressA: 'Une tenue couvrant les épaules et les genoux est demandée dans les lieux religieux et certains sites. Un foulard léger est utile. La plupart des restaurants et hôtels n’imposent pas de tenue particulière.',
+    faqLastMinuteQ: 'Puis-je réserver à la dernière minute ?',
+    faqLastMinuteA: 'Mieux vaut réserver à l’avance les excursions populaires. Beaucoup restent possibles à la dernière minute selon les disponibilités, mais les plus demandées affichent vite complet.',
+    faqCancelQ: 'Quelles sont vos conditions d’annulation ?',
+    faqCancelA: 'L’annulation en libre-service ferme 24 heures avant le départ. Remboursement : 100 % à 7 jours ou plus, 50 % entre 3 et 7 jours, 0 % à moins de 3 jours.',
+    faqMealsQ: 'Les repas sont-ils inclus ?',
+    faqMealsA: 'Cela dépend de l’excursion. Certaines comprennent un repas ou une collation, d’autres non. Chaque description précise ce qui est inclus.',
+    faqMeetingQ: 'Comment rejoindre le point de rendez-vous ?',
+    faqMeetingA: 'Votre confirmation contient toutes les informations sur le point de rendez-vous, avec carte et itinéraire. La plupart sont centraux et faciles d’accès.',
+    reviewsTitle: (destination: string) => `Ce que les voyageurs disent de ${destination}`,
+    reviewsSummary: (average: number, count: number) => `${average.toFixed(1)}/5 sur ${count} avis`,
+    verifiedTraveler: 'Voyageur vérifié',
+    readAllReviews: 'Lire tous les avis',
+    relatedDestinationsTitle: 'Découvrir d’autres destinations',
+    relatedDestinationsSubtitle: 'D’autres lieux qui pourraient vous plaire',
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'excursion disponible' : 'excursions disponibles'}`,
+    newsletterTitle: (destination: string) => `Offres exclusives pour ${destination}`,
+    newsletterSubtitle: 'Recevez par e-mail nos offres spéciales, conseils de voyage et bonnes adresses',
+    newsletterEmailPlaceholder: 'Votre adresse e-mail',
+    newsletterSubscribe: 'S’abonner',
+    newsletterFootnote: 'Offres envoyées par e-mail. Désinscription à tout moment.',
+    infoBestTime: 'Meilleure période',
+    infoCurrency: 'Monnaie',
+    infoTimeZone: 'Fuseau horaire',
+    infoAvailableTours: 'Excursions disponibles',
+    infoYearRound: 'Toute l’année',
+    infoTimezoneFallback: 'Heure d’Europe de l’Est',
+    infoAvailableExperiences: (count: number) => `${count} ${count === 1 ? 'expérience' : 'expériences'}`,
+    featuredSectionTitle: (destination: string) => `Les meilleures offres à ${destination}`,
+    featuredSectionSubtitle: 'Des expériences choisies à des prix imbattables',
+    topToursTitle: (destination: string) => `TOP 10 DES EXCURSIONS À ${destination.toUpperCase()}`,
+    topToursSubtitle: 'Nos excursions les plus vendues, choisies par des experts locaux',
+    interestsTitle: (destination: string) => `${destination} selon vos envies`,
+    interestsSubtitle: 'Culture, aventure ou gastronomie : trouvez l’expérience qui vous ressemble.',
+    whyVisitTitle: (destination: string) => `Pourquoi visiter ${destination} ?`,
     galleryEyebrow: 'Galerie photos',
     galleryTitle: (destination: string) => `${destination} en images`,
     practicalEyebrow: 'Préparez votre voyage',
@@ -573,6 +763,107 @@ export const DESTINATION_SECTION_LABELS: Record<'de' | 'fr' | 'es', DestinationS
     practicalWeatherNotes: 'Météo : à savoir',
   },
   es: {
+    featured: 'Destacado',
+    tours: 'Tours',
+    destinations: 'Destinos',
+    categories: 'Categorías',
+    untitledTour: 'Tour sin título',
+    untitledDestination: 'Destino sin título',
+    untitledCategory: 'Categoría sin título',
+    hereAreTours: 'Estos son los tours que he encontrado:',
+    hereAreDestinations: 'Estos son los destinos que he encontrado:',
+    askAiAnything: 'Pregunta a la IA sobre este destino...',
+    clearSearch: 'Borrar búsqueda',
+    stop: 'Detener',
+    send: 'Enviar',
+    openAiAssistant: 'Abrir el asistente de IA',
+    aiDestinationAssistant: 'Asistente de destinos con IA',
+    searchResults: 'Resultados de búsqueda',
+    popularSearches: 'Búsquedas populares',
+    newChat: 'Nuevo chat',
+    askDestinationPrompt: '¡Pregúntame lo que quieras sobre este destino!',
+    trendingTours: 'Tours en tendencia',
+    discover: 'DESCUBRE',
+    exploreDestination: (destination: string) => `Explora ${destination}`,
+    thingsToDoIn: (destination: string) => `Qué hacer en ${destination}`,
+    bestToursIn: (destination: string) => `Los mejores tours en ${destination}`,
+    toursCount: (count: number) => `${count} ${count === 1 ? 'tour' : 'tours'}`,
+    scrollLeft: 'Desplazar a la izquierda',
+    scrollRight: 'Desplazar a la derecha',
+    bookNow: 'Reservar',
+    bookings: 'reservas',
+    statsToursAvailable: 'Tours disponibles',
+    travelTipsTitle: 'Consejos e información esencial',
+    travelTipsSubtitle: 'Todo lo que debes saber antes de viajar',
+    travelTipBestTime: 'Mejor época para visitar',
+    travelTipCurrency: 'Moneda',
+    travelTipLanguages: 'Idiomas',
+    travelTipEmergency: 'Emergencias',
+    travelTipDefaultBestTime: 'Destino agradable todo el año',
+    travelTipDefaultCurrency: 'Se acepta la moneda local',
+    travelTipDefaultLanguages: 'El inglés está muy extendido',
+    travelTipDefaultEmergency: 'Servicios de emergencia locales',
+    aboutTitle: (destination: string) => `Tu guía local en ${destination}`,
+    aboutFallback: (destination: string) => `Descubre lo mejor de ${destination} con nuestros guías locales. Te mostraremos rincones secretos, historias fascinantes y recuerdos inolvidables.`,
+    learnMoreAboutUs: 'Más sobre nosotros',
+    aboutExpertGuidesTitle: 'Guías locales expertos',
+    aboutExpertGuidesBody: (destination: string) => `Nuestros guías conocen todos los secretos y las historias de ${destination}.`,
+    aboutQualityTitle: 'Experiencias de calidad',
+    aboutQualityBody: (destination: string) => `Te ofrecemos las mejores experiencias en ${destination}, elegidas por nuestros expertos.`,
+    aboutSafeTitle: 'Seguro y fiable',
+    aboutSafeBody: 'Tu seguridad es nuestra prioridad. Todos los tours están revisados y asegurados.',
+    aboutPriceTitle: 'Mejor precio garantizado',
+    aboutPriceBody: (destination: string) => `¿Lo has visto más barato? Igualamos el precio. Disfruta de las mejores ofertas en ${destination}.`,
+    faqTitle: 'PREGUNTAS FRECUENTES',
+    faqSubtitle: (destination: string) => `Todo lo que necesitas saber para visitar ${destination}`,
+    faqViewAll: 'VER TODAS LAS PREGUNTAS',
+    faqViewAllAria: 'Ver todas las preguntas frecuentes',
+    faqBestTimeQ: (destination: string) => `¿Cuál es la mejor época para visitar ${destination}?`,
+    faqBestTimeA: (destination: string) => `La mejor época para visitar ${destination} son los meses más frescos, de octubre a abril, con temperaturas ideales para las visitas y las actividades al aire libre.`,
+    faqDaysQ: (destination: string) => `¿Cuántos días debo pasar en ${destination}?`,
+    faqDaysA: (_destination: string) => `Recomendamos al menos 3 a 5 días para ver lo principal con calma. Con una semana o más podrás descubrir rincones menos conocidos y hacer excursiones de un día.`,
+    faqSafeQ: (destination: string) => `¿Es ${destination} un destino seguro?`,
+    faqSafeA: (destination: string) => `Sí, ${destination} es en general un destino seguro para los turistas. Como en cualquier lugar, toma las precauciones habituales, cuida tus objetos de valor y sigue las indicaciones locales. Nuestros guías velan por tu seguridad.`,
+    faqPackQ: (destination: string) => `¿Qué debo llevar a ${destination}?`,
+    faqPackA: 'Calzado cómodo, ropa ligera, una chaqueta fina para la noche o los lugares con aire acondicionado, protector solar, gafas de sol, sombrero y tus medicamentos. ¡Y no olvides la cámara!',
+    faqGuideQ: (destination: string) => `¿Necesito un guía para los tours en ${destination}?`,
+    faqGuideA: 'No es obligatorio, pero un guía local enriquece mucho la visita: conoce la historia, los detalles importantes y cómo evitar las aglomeraciones.',
+    faqDressQ: '¿Hay normas de vestimenta?',
+    faqDressA: 'En los lugares religiosos y algunos monumentos hay que cubrir hombros y rodillas. Conviene llevar un pañuelo ligero. La mayoría de restaurantes y hoteles no exigen una vestimenta concreta.',
+    faqLastMinuteQ: '¿Puedo reservar a última hora?',
+    faqLastMinuteA: 'Recomendamos reservar con antelación los tours más populares. Muchos se pueden reservar a última hora según disponibilidad, pero las experiencias especiales suelen agotarse.',
+    faqCancelQ: '¿Cuál es la política de cancelación?',
+    faqCancelA: 'La cancelación en línea cierra 24 horas antes de la salida. Reembolso: 100 % con 7 días o más, 50 % entre 3 y 7 días y 0 % con menos de 3 días.',
+    faqMealsQ: '¿Las comidas están incluidas?',
+    faqMealsA: 'Depende del tour. Algunos incluyen comidas o refrigerios y otros no. Cada descripción indica claramente lo que está incluido.',
+    faqMeetingQ: '¿Cómo llego al punto de encuentro?',
+    faqMeetingA: 'La confirmación incluye todos los datos del punto de encuentro, con mapa e indicaciones. La mayoría están en lugares céntricos y de fácil acceso.',
+    reviewsTitle: (destination: string) => `Lo que dicen los viajeros sobre ${destination}`,
+    reviewsSummary: (average: number, count: number) => `${average.toFixed(1)}/5 de ${count} ${count === 1 ? 'opinión' : 'opiniones'}`,
+    verifiedTraveler: 'Viajero verificado',
+    readAllReviews: 'Leer todas las opiniones',
+    relatedDestinationsTitle: 'Explora más destinos',
+    relatedDestinationsSubtitle: 'Descubre otros lugares que te pueden gustar',
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'tour disponible' : 'tours disponibles'}`,
+    newsletterTitle: (destination: string) => `Ofertas exclusivas para ${destination}`,
+    newsletterSubtitle: 'Suscríbete y recibe ofertas especiales, consejos de viaje y guías locales',
+    newsletterEmailPlaceholder: 'Introduce tu correo',
+    newsletterSubscribe: 'Suscribirme',
+    newsletterFootnote: 'Recibe ofertas por correo. Puedes darte de baja cuando quieras.',
+    infoBestTime: 'Mejor época',
+    infoCurrency: 'Moneda',
+    infoTimeZone: 'Zona horaria',
+    infoAvailableTours: 'Tours disponibles',
+    infoYearRound: 'Todo el año',
+    infoTimezoneFallback: 'Hora de Europa Oriental',
+    infoAvailableExperiences: (count: number) => `${count} ${count === 1 ? 'experiencia' : 'experiencias'}`,
+    featuredSectionTitle: (destination: string) => `Las mejores ofertas en ${destination}`,
+    featuredSectionSubtitle: 'Experiencias seleccionadas a precios inmejorables',
+    topToursTitle: (destination: string) => `LOS 10 MEJORES TOURS EN ${destination.toUpperCase()}`,
+    topToursSubtitle: 'Nuestros tours más vendidos, elegidos por expertos locales',
+    interestsTitle: (destination: string) => `Descubre ${destination} según tus intereses`,
+    interestsSubtitle: 'Encuentra tu experiencia ideal: cultura, aventura o gastronomía.',
+    whyVisitTitle: (destination: string) => `¿Por qué visitar ${destination}?`,
     galleryEyebrow: 'Galería de fotos',
     galleryTitle: (destination: string) => `${destination} en imágenes`,
     practicalEyebrow: 'Prepara tu viaje',
@@ -596,10 +887,7 @@ export const DESTINATION_SECTION_LABELS: Record<'de' | 'fr' | 'es', DestinationS
 
 function useDestinationPageCopy(): DestinationPageCopy {
   const locale = useLocale();
-  if (locale.startsWith('ar')) return destinationPageCopy.ar;
-  const language = locale.slice(0, 2) as keyof typeof DESTINATION_SECTION_LABELS;
-  const sectionLabels = DESTINATION_SECTION_LABELS[language];
-  return sectionLabels ? { ...destinationPageCopy.en, ...sectionLabels } : destinationPageCopy.en;
+  return destinationPageCopy[locale.slice(0, 2) as keyof typeof destinationPageCopy] ?? destinationPageCopy.en;
 }
 
 // Algolia Configuration
@@ -769,7 +1057,7 @@ const DestinationSlider = ({ destinations }: { destinations: SearchDestination[]
         className="flex gap-2.5 overflow-x-auto scrollbar-hide scroll-smooth py-1 px-1"
       >
         {destinations.map((destination, idx) => (
-          <a
+          <Link
             key={idx}
             href={contentPath('destination', destination.slug, destination.urlType, null, destination.parentPage?.slug)}
             target="_blank"
@@ -811,7 +1099,7 @@ const DestinationSlider = ({ destinations }: { destinations: SearchDestination[]
               </div>
               )}
             </div>
-          </a>
+          </Link>
         ))}
       </div>
     </div>
@@ -888,7 +1176,7 @@ function DestinationHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; l
         </div>
       </div>
       {(limitedHits as unknown as SearchHit[]).map((hit) => (
-        <a
+        <Link
           key={hit.objectID}
           href={contentPath('destination', hit.slug || hit.objectID, hit.urlType, null, hit.parentPage?.slug)}
                 onClick={onHitClick}
@@ -917,7 +1205,7 @@ function DestinationHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; l
                   </div>
                     </div>
                         </div>
-        </a>
+        </Link>
       ))}
                     </div>
   );
@@ -946,7 +1234,7 @@ function CategoryHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; limi
                   </div>
                 </div>
       {(limitedHits as unknown as SearchHit[]).map((hit) => (
-        <a
+        <Link
           key={hit.objectID}
           href={contentPath('category', hit.slug || hit.objectID, hit.urlType, null, hit.parentPage?.slug)}
           onClick={onHitClick}
@@ -970,7 +1258,7 @@ function CategoryHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; limi
       </div>
             </div>
           </div>
-        </a>
+        </Link>
       ))}
     </div>
   );
@@ -2438,7 +2726,7 @@ const RelatedDestinationsSection = ({ destinations }: { destinations: Destinatio
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {destinations.slice(0, 4).map((dest) => (
-            <a 
+            <Link
               key={dest._id} 
               href={contentPath('destination', dest.slug, dest.urlType, null, dest.parentPage?.slug)}
               className="group block bg-white rounded-xl shadow-md overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-2"
@@ -2461,7 +2749,7 @@ const RelatedDestinationsSection = ({ destinations }: { destinations: Destinatio
                   )}
                 </div>
               </div>
-            </a>
+            </Link>
           ))}
         </div>
       </div>

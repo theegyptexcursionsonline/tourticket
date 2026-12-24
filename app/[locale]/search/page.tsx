@@ -13,6 +13,7 @@ import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import { selectLocalizedTaxonomyEntries } from '@/lib/i18n/localizedCollections';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
+import { tourCardRating } from '@/lib/tours/ratingDisplay';
 import { PRIVATE_ROUTE_METADATA } from '@/lib/seo/privateRouteMetadata';
 
 // Enable ISR with 60 second revalidation for instant page loads
@@ -41,17 +42,22 @@ export async function generateMetadata({ params }: SearchPageProps): Promise<Met
   };
 }
 
+// The filter boxes print a name; the bodies and translations of every category
+// and destination travelled with it and made the page 0.9 MB.
+const filterChoices = (items: Array<Record<string, unknown>>) =>
+    items.map(({ _id, name, slug }) => ({ _id, name, slug })) as never[];
+
 async function getFilters(locale: string) {
     // Skip database fetch during build if MONGODB_URI is not set
     if (!process.env.MONGODB_URI) {
         console.warn('⚠️ Skipping search filters fetch - MONGODB_URI not set');
-        return { categories: [], destinations: [] };
+        return { categories: [], destinations: [], hasRatings: false };
     }
 
     try {
         await dbConnect();
         const tours = await Tour.find({ ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
-            .select('category destination')
+            .select('category destination rating reviewCount')
             .lean();
 
         const categoryIds = Array.from(
@@ -92,7 +98,8 @@ async function getFilters(locale: string) {
         ]);
 
         return {
-            categories: JSON.parse(JSON.stringify(filterVisibleTaxonomyEntries(
+            hasRatings: tours.some((tour) => tourCardRating(tour) !== null),
+            categories: filterChoices(JSON.parse(JSON.stringify(filterVisibleTaxonomyEntries(
               selectLocalizedTaxonomyEntries(
                 categories as Record<string, unknown>[],
                 locale,
@@ -108,8 +115,8 @@ async function getFilters(locale: string) {
                   'metaDescription',
                 ])
               )
-            ))),
-            destinations: JSON.parse(JSON.stringify(filterVisibleTaxonomyEntries(
+            )))),
+            destinations: filterChoices(JSON.parse(JSON.stringify(filterVisibleTaxonomyEntries(
               selectLocalizedTaxonomyEntries(
                 destinations as Record<string, unknown>[],
                 locale,
@@ -126,11 +133,11 @@ async function getFilters(locale: string) {
                   'metaDescription',
                 ])
               )
-            ))),
+            )))),
         };
     } catch (error) {
         console.error("Failed to fetch filters:", error);
-        return { categories: [], destinations: [] };
+        return { categories: [], destinations: [], hasRatings: false };
     }
 }
 
@@ -147,7 +154,7 @@ function Loading({ label }: { label: string }) {
 export default async function SearchPage({ params }: SearchPageProps) {
     const { locale } = await params;
     const t = await getTranslations({ locale, namespace: 'searchPage' });
-    const { categories, destinations } = await getFilters(locale);
+    const { categories, destinations, hasRatings } = await getFilters(locale);
 
     return (
         <Suspense fallback={<Loading label={t('loadingTours')} />}>
@@ -155,6 +162,7 @@ export default async function SearchPage({ params }: SearchPageProps) {
                 initialTours={[]}
                 categories={categories}
                 destinations={destinations}
+                hasRatings={hasRatings}
             />
         </Suspense>
     );

@@ -21,7 +21,7 @@ export default function UserLayout({
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="flex flex-col lg:flex-row lg:gap-8">
               <UserSidebar />
-              <div className="flex-1 mt-8 lg:mt-0">
+              <div className="min-w-0 flex-1 mt-8 lg:mt-0">
                 {children}
               </div>
             </div>

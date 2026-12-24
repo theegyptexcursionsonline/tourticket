@@ -50,7 +50,7 @@ import {
 import { meetingPointEmbedUrl, meetingPointMapUrl } from '@/lib/tours/meetingPointMap';
 import { bookableTripPrice, effectiveTourPrice, isRealPrice, listingFromPrice } from '@/lib/pricing/effectivePrice';
 import ListingPrice from '@/components/pricing/ListingPrice';
-import { provableRating, ratingLabel, reviewCountLabel } from '@/lib/tours/ratingDisplay';
+import { provableRating, ratingLabel, reviewCountLabel, tourCardRating } from '@/lib/tours/ratingDisplay';
 import { askHostedAISearch } from '@/lib/hostedAISearch';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatDuration } from '@/lib/i18n/displayValues';
@@ -459,6 +459,7 @@ const ItineraryIcon = ({ iconType, className = "w-5 h-5" }: { iconType?: string,
 
 const ItinerarySection = ({ itinerary, tourLocation, tourTitle, sectionRef }: { itinerary: ItineraryItem[], tourLocation?: string, tourTitle?: string, sectionRef: React.RefObject<HTMLDivElement | null> }) => {
   const t = useTranslations();
+  const locale = useLocale();
   // Authored coordinates remain exact. Tours without pins receive a reviewed,
   // destination-scoped approximate route without a per-view geocoder call.
   // Recomputed only when the itinerary changes, not on every scroll tick.
@@ -566,7 +567,7 @@ const ItinerarySection = ({ itinerary, tourLocation, tourTitle, sectionRef }: { 
                       </span>
                       {item.duration && (
                         <span className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
-                          {item.duration}
+                          {formatDuration(item.duration, locale)}
                         </span>
                       )}
                     </div>
@@ -1582,7 +1583,7 @@ export default function TourPageClient({ tour, relatedTours, initialReviews = []
                               className="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                             {getDisplayTags(relatedTour.tags).length > 0 && (
-                              <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                              <div className="absolute top-2 start-2 flex flex-wrap gap-1">
                                 {getDisplayTags(relatedTour.tags).map((tag, index) => (
                                   <span
                                     key={`${String(relatedTour._id)}-${index}-${tag}`}
@@ -1600,13 +1601,16 @@ export default function TourPageClient({ tour, relatedTours, initialReviews = []
                             <h3 className="font-bold text-sm text-slate-800 mb-1 line-clamp-2">{relatedTour.title}</h3>
                             <div className="flex items-center gap-1 mb-1 text-xs text-slate-500">
                               <Clock size={12} />
-                              <span>{relatedTour.duration}</span>
+                              <span>{formatDuration(relatedTour.duration, locale)}</span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-1">
-                                <Star size={12} className="text-yellow-500 fill-current" />
-                                <span className="text-xs font-bold">{relatedTour.rating}</span>
-                              </div>
+                              {/* A score only when real reviews back it, as on every other card. */}
+                              {tourCardRating(relatedTour) !== null ? (
+                                <div className="flex items-center gap-1">
+                                  <Star size={12} className="text-yellow-500 fill-current" />
+                                  <span className="text-xs font-bold">{tourCardRating(relatedTour)}</span>
+                                </div>
+                              ) : <span />}
                               <span className="font-bold text-red-600"><ListingPrice value={listingFromPrice(relatedTour as Parameters<typeof listingFromPrice>[0])} formatPrice={formatPrice} /></span>
                             </div>
                           </div>

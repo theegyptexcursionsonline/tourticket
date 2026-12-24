@@ -71,10 +71,10 @@ async function openOptions(options: unknown[], tourPrice = 60) {
   // The drawer resets its state on a zero-delay timer after opening.
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
   fireEvent.click(screen.getByRole('button', { name: 'booking.chooseDate' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Next month' })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'booking.nextMonth' })).toBeInTheDocument());
   // A date two days out, so no departure has elapsed.
   const day = new Date(Date.now() + 2 * 86400000);
-  if (day.getMonth() !== new Date().getMonth()) fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+  if (day.getMonth() !== new Date().getMonth()) fireEvent.click(screen.getByRole('button', { name: 'booking.nextMonth' }));
   const target = await waitFor(() => {
     const found = screen.queryAllByRole('button', { name: String(day.getDate()) })
       .find((node) => !(node as HTMLButtonElement).disabled);

@@ -1,27 +1,16 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
-import AttractionPage from '@/lib/models/AttractionPage';
-import Category from '@/lib/models/Category';
+import { listPublicAttractionPages } from '@/lib/attractionPages/publicList';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     await dbConnect();
-    
-    const categoryPages = await AttractionPage.find({ 
-      isPublished: true,
-      pageType: 'category'
-    })
-      .populate({
-        path: 'categoryId',
-        model: Category,
-        select: 'name slug'
-      })
-      .sort({ featured: -1, createdAt: -1 })
-      .lean();
-
-    return NextResponse.json({ 
-      success: true, 
-      data: categoryPages 
+    const { data, pagination } = await listPublicAttractionPages(request.nextUrl.searchParams, { pageType: 'category' });
+    // Cards never had a use for the bodies and translations that made this 1.3 MB.
+    return NextResponse.json({
+      success: true,
+      data: data.map((page) => ({ ...page, isPublished: true })),
+      pagination,
     });
   } catch (error) {
     console.error('Error fetching category pages:', error);

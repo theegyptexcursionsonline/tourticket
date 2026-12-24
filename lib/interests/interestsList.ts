@@ -4,7 +4,6 @@ import dbConnect from '@/lib/dbConnect';
 import Category from '@/lib/models/Category';
 import Tour from '@/lib/models/Tour';
 import AttractionPage from '@/lib/models/AttractionPage';
-import { escapeRegex } from '@/lib/utils/escapeRegex';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { DEFAULT_TENANT_ID } from '@/lib/tenant/tenantScope';
 import { unstable_cache } from 'next/cache';
@@ -12,9 +11,7 @@ import { CATEGORY_PAGES_TAG } from '@/lib/storefront/revalidateTourStorefront';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import { defaultLocale, locales } from '@/i18n/config';
 
-// The list counts tours per category and per attraction page (one regex count
-// per page), which took ~11 s on every call; attraction pages call it twice
-// and showed loading bars that whole time. The result only feeds discovery
+// The list counts tours per category and per attraction page. The result only feeds discovery
 // cards (names, pictures, counts; no prices or availability), so it is kept
 // for five minutes like the category pages, and a tour save clears it through
 // the same tag. Names come in the visitor's language (Arabic pages showed
@@ -23,8 +20,11 @@ import { defaultLocale, locales } from '@/i18n/config';
 export const INTERESTS_REVALIDATE_SECONDS = 300;
 export const INTERESTS_CACHE_KEY = ['interests-api', DEFAULT_TENANT_ID];
 
-const CATEGORY_FIELDS = 'name slug heroImage featured urlType parentPage translations';
-const ATTRACTION_FIELDS = 'title slug keywords heroImage featured urlType parentPage translations';
+// Of the translations, only the name on the card: every language of 300 pages is megabytes.
+const CATEGORY_FIELDS = 'name slug heroImage featured urlType parentPage';
+const ATTRACTION_FIELDS = 'title slug keywords heroImage featured urlType parentPage';
+const nameWording = (locale: string, field: 'name' | 'title') =>
+  [...new Set([locale, defaultLocale])].map((language) => ` translations.${language}.${field}`).join('');
 
 /** A supported site language, or the default for anything else. */
 export function interestsLocale(value: string | null | undefined): string {
@@ -38,7 +38,7 @@ export async function loadInterests(locale: string = defaultLocale) {
     await dbConnect();
 
     const categories = await Category.find({ isPublished: true, archivedAt: null, ...DEFAULT_TENANT_FILTER })
-      .select(CATEGORY_FIELDS)
+      .select(CATEGORY_FIELDS + nameWording(locale, 'name'))
       .lean();
 
     const attractionPages = await AttractionPage.find({
@@ -47,7 +47,7 @@ export async function loadInterests(locale: string = defaultLocale) {
       archivedAt: null,
       ...DEFAULT_TENANT_FILTER,
     })
-      .select(ATTRACTION_FIELDS)
+      .select(ATTRACTION_FIELDS + nameWording(locale, 'title'))
       .lean();
 
     const categoryCounts = await Tour.aggregate<{ _id: unknown; tourCount: number }>([
@@ -68,78 +68,39 @@ export async function loadInterests(locale: string = defaultLocale) {
       parentPage: category.parentPage,
     }));
 
-    // For each attraction page, count matching tours with simplified logic
-    const attractionsWithCounts = await Promise.all(
-      attractionPages.map(async (page) => {
-        try {
-          let tourCount = 0;
+    // One read of this site's titles and tags, then the matching here. The count
+    // that ran for each of some 300 pages took 11-13 s whenever the kept list had
+    // expired, and its own `$or` replaced the site filter's, so it counted every
+    // other site's tours too.
+    const tours = await Tour.find({ isPublished: true, archivedAt: null, ...DEFAULT_TENANT_FILTER })
+      .select('title tags')
+      .lean();
+    const searchable = tours.map((tour) => ({
+      title: String(tour.title ?? '').toLowerCase(),
+      tags: (Array.isArray(tour.tags) ? tour.tags : []).map((tag) => String(tag).toLowerCase()),
+    }));
 
-          // Build a simpler search query
-          const searchQueries = [];
-
-          // Search by title (most important)
-          if (page.title) {
-            searchQueries.push({
-              title: { $regex: escapeRegex(page.title), $options: 'i' }
-            });
-          }
-
-          // Search by keywords if they exist. Keywords are editor content, so
-          // they must be escaped before becoming patterns — an unescaped one
-          // emptied the homepage on 2026-08-07.
-          if (page.keywords && Array.isArray(page.keywords) && page.keywords.length > 0) {
-            const validKeywords = page.keywords.filter(k => k && k.trim().length > 0);
-
-            if (validKeywords.length > 0) {
-              searchQueries.push({
-                tags: {
-                  $in: validKeywords.map(k => new RegExp(escapeRegex(k), 'i'))
-                }
-              });
-
-              validKeywords.forEach(keyword => {
-                searchQueries.push({
-                  title: { $regex: escapeRegex(keyword), $options: 'i' }
-                });
-              });
-            }
-          }
-
-          // Only search if we have valid queries
-          if (searchQueries.length > 0) {
-            tourCount = await Tour.countDocuments({
-              isPublished: true,
-              archivedAt: null,
-              ...DEFAULT_TENANT_FILTER,
-              $or: searchQueries
-            });
-          }
-
-          return {
-            type: 'attraction' as const,
-            name: localizedName(page, 'title', locale),
-            slug: page.slug,
-            products: tourCount,
-            _id: page._id,
-            featured: page.featured,
-            image: page.heroImage,
-            urlType: page.urlType,
-            parentPage: page.parentPage,
-          };
-        } catch (error) {
-          console.error(`Error counting tours for attraction ${page.title}:`, error);
-          return {
-            type: 'attraction' as const,
-            name: localizedName(page, 'title', locale),
-            slug: page.slug,
-            products: 0,
-            _id: page._id,
-            featured: page.featured,
-            image: page.heroImage
-          };
-        }
-      })
-    );
+    // A page counts the tours whose title holds its own title or one of its
+    // keywords, or that carry a tag holding a keyword.
+    const attractionsWithCounts = attractionPages.map((page) => {
+      const title = String(page.title ?? '').toLowerCase();
+      const keywords = (Array.isArray(page.keywords) ? page.keywords : [])
+        .filter((keyword) => typeof keyword === 'string' && keyword.trim().length > 0)
+        .map((keyword) => keyword.toLowerCase());
+      const products = searchable.filter((tour) => (title !== '' && tour.title.includes(title))
+        || keywords.some((keyword) => tour.title.includes(keyword) || tour.tags.some((tag) => tag.includes(keyword)))).length;
+      return {
+        type: 'attraction' as const,
+        name: localizedName(page, 'title', locale),
+        slug: page.slug,
+        products,
+        _id: page._id,
+        featured: page.featured,
+        image: page.heroImage,
+        urlType: page.urlType,
+        parentPage: page.parentPage,
+      };
+    });
 
     // Combine categories and attractions
     const allInterests = [...categoriesWithCounts, ...attractionsWithCounts]

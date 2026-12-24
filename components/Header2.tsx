@@ -21,6 +21,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
+import { localePrefix } from '@/i18n/config';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/contexts/AuthContext';
 import CurrencyLanguageSwitcher from '@/components/shared/CurrencyLanguageSwitcher';
@@ -499,7 +500,7 @@ export const SearchModalLegacy: FC<{ onClose: () => void; onSearch: (term: strin
     (e?: React.FormEvent) => {
       e?.preventDefault();
       if (searchTerm.trim()) {
-        window.location.href = `/search?q=${encodeURIComponent(searchTerm)}`;
+        window.location.href = `${localePrefix(document.documentElement.lang)}/search?q=${encodeURIComponent(searchTerm)}`;
         onSearch(searchTerm);
         setSearchTerm('');
         onClose();
@@ -510,7 +511,7 @@ export const SearchModalLegacy: FC<{ onClose: () => void; onSearch: (term: strin
 
   const handlePopularSearch = useCallback(
     (term: string) => {
-      window.location.href = `/search?q=${encodeURIComponent(term)}`;
+      window.location.href = `${localePrefix(document.documentElement.lang)}/search?q=${encodeURIComponent(term)}`;
       onSearch(term);
       onClose();
     },
@@ -519,7 +520,7 @@ export const SearchModalLegacy: FC<{ onClose: () => void; onSearch: (term: strin
 
   const handleRecentSearch = useCallback(
     (term: string) => {
-      window.location.href = `/search?q=${encodeURIComponent(term)}`;
+      window.location.href = `${localePrefix(document.documentElement.lang)}/search?q=${encodeURIComponent(term)}`;
       onSearch(term);
       onClose();
     },

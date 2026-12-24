@@ -6,15 +6,17 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/routing";
 import toast from 'react-hot-toast';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { localePrefix } from '@/i18n/config';
 import { safeRelativeRedirect } from '@/lib/security/safeRedirect';
 
 export default function LoginClient() {
   const t = useTranslations('loginPage');
+  const locale = useLocale();
   const { user, login, isLoading: authLoading, isAuthenticated, sessionError } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = safeRelativeRedirect(searchParams.get('redirect'));
+  const redirectTarget = safeRelativeRedirect(searchParams.get('redirect'), `${localePrefix(locale)}/user/dashboard`);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

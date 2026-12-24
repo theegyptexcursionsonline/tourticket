@@ -14,6 +14,9 @@ interface HotelPickupLocation {
 
 interface HotelPickupMapProps {
   onLocationSelect: (location: HotelPickupLocation | null) => void;
+  /** The hotel as typed, when no suggestion was chosen (or the map service is down). */
+  onNameChange?: (name: string) => void;
+  initialName?: string;
   initialLocation?: HotelPickupLocation;
   tourLocation?: string;
   defaultPickupOption?: 'now' | 'later';
@@ -91,6 +94,9 @@ declare global {
     google: GoogleMaps;
     googleMapsScriptLoaded?: boolean;
     googleMapsCallback?: () => void;
+    /** Google calls this when it refuses the site's key. */
+    gm_authFailure?: () => void;
+    googleMapsRefused?: boolean;
   }
 }
 
@@ -108,7 +114,9 @@ const POPULAR_AREAS = [
 
 export default function HotelPickupMap({
   onLocationSelect,
+  onNameChange,
   initialLocation,
+  initialName,
   defaultPickupOption,
 }: HotelPickupMapProps) {
   const t = useTranslations('checkoutPickup');
@@ -118,8 +126,8 @@ export default function HotelPickupMap({
     const area = POPULAR_AREAS.find((candidate) => candidate.name === location.name);
     return area ? t(`areas.${area.key}`) : location.name || location.address;
   };
-  const [pickupOption, setPickupOption] = useState<'now' | 'later' | null>(defaultPickupOption ?? null);
-  const [searchQuery, setSearchQuery] = useState(initialLocation?.address || '');
+  const [pickupOption, setPickupOption] = useState<'now' | 'later' | null>(defaultPickupOption ?? (initialLocation || initialName ? 'now' : null));
+  const [searchQuery, setSearchQuery] = useState(initialLocation?.address || initialName || '');
   const [selectedLocation, setSelectedLocation] = useState<HotelPickupLocation | null>(initialLocation || null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [scriptLoaded, setScriptLoaded] = useState(false);
@@ -144,6 +152,20 @@ export default function HotelPickupMap({
     if (pickupOption !== 'now') return;
     if (!GOOGLE_MAPS_API_KEY) {
       queueMicrotask(() => setMapError(true));
+      return;
+    }
+
+    // A refused key still loads the script and then draws Google's own grey
+    // "Oops" box with a dead search. Show our notice instead; typing still works.
+    const refused = () => {
+      window.googleMapsRefused = true;
+      setMapError(true);
+      setPredictions([]);
+      setShowPredictions(false);
+    };
+    window.gm_authFailure = refused;
+    if (window.googleMapsRefused) {
+      queueMicrotask(refused);
       return;
     }
 
@@ -287,12 +309,21 @@ export default function HotelPickupMap({
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
+    // The text no longer names the place chosen before: keep what the visitor
+    // typed, not an address (or a pin) that belongs to something else.
+    if (selectedLocation) {
+      setSelectedLocation(null);
+      markerRef.current?.setMap(null);
+      markerRef.current = null;
+      onLocationSelect(null);
+    }
+    onNameChange?.(value.trim());
 
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
     }
 
-    if (!value.trim() || !autocompleteServiceRef.current) {
+    if (!value.trim() || !autocompleteServiceRef.current || mapError) {
       setPredictions([]);
       setShowPredictions(false);
       return;
@@ -366,6 +397,7 @@ export default function HotelPickupMap({
     setSelectedLocation(null);
     setSearchQuery('');
     onLocationSelect(null);
+    onNameChange?.('');
     setPredictions([]);
     setShowPredictions(false);
     if (markerRef.current) {
@@ -376,7 +408,10 @@ export default function HotelPickupMap({
 
   const handleLaterOption = () => {
     setPickupOption('later');
+    setSelectedLocation(null);
+    setSearchQuery('');
     onLocationSelect(null);
+    onNameChange?.('');
   };
 
   return (
@@ -456,6 +491,7 @@ export default function HotelPickupMap({
               <input
                 ref={searchInputRef}
                 type="text"
+                maxLength={300}
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 onFocus={() => predictions.length > 0 && setShowPredictions(true)}
@@ -501,6 +537,14 @@ export default function HotelPickupMap({
               </div>
             )}
           </div>
+
+          {/* Typed, but not picked from the list: it is saved as written */}
+          {onNameChange && !selectedLocation && searchQuery.trim().length > 1 && (
+            <p role="status" className="flex items-start gap-2 text-sm text-green-800">
+              <Check className="mt-0.5 flex-shrink-0 text-green-600" size={16} aria-hidden="true" />
+              {t('nameOnlyHint')}
+            </p>
+          )}
 
           {/* Selected Location Display */}
           {selectedLocation && (

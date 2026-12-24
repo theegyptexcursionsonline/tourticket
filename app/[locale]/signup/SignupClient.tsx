@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { Mail, Lock, User } from "lucide-react";
 import { useAuth } from '@/contexts/AuthContext';
-import { useRouter } from 'next/navigation';
-import { Link } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 

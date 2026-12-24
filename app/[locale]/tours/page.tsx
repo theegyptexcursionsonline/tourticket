@@ -8,7 +8,7 @@ import Footer from '@/components/Footer';
 import ToursClientPage from './ToursClientPage';
 import ToursListSchema from '@/components/schema/ToursListSchema';
 import { ITour } from '@/lib/models/Tour';
-import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
+import { localizeEntityFields, localizeReferences } from '@/lib/i18n/contentLocalization';
 import { selectLocalizedTours } from '@/lib/i18n/localizedCollections';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { metadataAlternates } from '@/lib/i18n/seoAlternates';
@@ -33,6 +33,16 @@ const toursPageMeta = {
     description:
       'Entdecken Sie unsere komplette Auswahl an Touren und Erlebnissen in Ägypten und finden Sie die passende Aktivität für Ihre Reise.',
   },
+  fr: {
+    title: 'Toutes les excursions et activités | Egypt Excursions Online',
+    description:
+      'Parcourez toutes nos excursions et expériences en Égypte et trouvez l’aventure idéale pour votre voyage.',
+  },
+  es: {
+    title: 'Todos los tours y actividades | Egypt Excursions Online',
+    description:
+      'Consulta todos nuestros tours y experiencias en Egipto y encuentra la aventura perfecta para tu viaje.',
+  },
   ar: {
     title: 'جميع الجولات والأنشطة | Egypt Excursions Online',
     description:
@@ -41,11 +51,7 @@ const toursPageMeta = {
 } as const;
 
 const getPageMeta = (locale: string) =>
-  locale.startsWith('ar')
-    ? toursPageMeta.ar
-    : locale.startsWith('de')
-      ? toursPageMeta.de
-      : toursPageMeta.en;
+  toursPageMeta[locale.slice(0, 2) as keyof typeof toursPageMeta] ?? toursPageMeta.en;
 
 // Generate metadata for SEO
 export async function generateMetadata({
@@ -152,28 +158,10 @@ async function loadAllTours(locale: string): Promise<ITour[]> {
         );
       }
 
-      if (localizedTour.category && typeof localizedTour.category === 'object') {
-        localizedTour.category = localizeEntityFields(
-          localizedTour.category as Record<string, unknown>,
-          locale,
-          ['name', 'description', 'longDescription', 'metaTitle', 'metaDescription']
-        );
-        // The Tour schema has one canonical category. The client card/filter
-        // contract accepts an array, so derive it without populating a
-        // non-existent `categories` path.
-        localizedTour.categories = [localizedTour.category];
-      }
-
-      if (Array.isArray(localizedTour.categories)) {
-        localizedTour.categories = localizedTour.categories.map((category: unknown) => {
-          if (!category || typeof category !== 'object') return category;
-          return localizeEntityFields(
-            category as Record<string, unknown>,
-            locale,
-            ['name', 'description', 'longDescription', 'metaTitle', 'metaDescription']
-          );
-        });
-      }
+      // The card and the category filter read a list, whether the tour holds
+      // one category or several.
+      const categories = localizeReferences(localizedTour.category, locale, ['name']);
+      localizedTour.categories = Array.isArray(categories) ? categories : categories ? [categories] : [];
 
       return toToursIndexPayload(localizedTour) as unknown as ITour;
     }).sort((left, right) => {

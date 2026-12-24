@@ -35,7 +35,7 @@ async function seed(kind: typeof kinds[number], tenant: string | null | undefine
 }
 const translated = () => ({ choices: [{ message: { content: JSON.stringify({ name: 'Translated category', title: 'Translated page', description: 'Translated content' }) } }] });
 beforeAll(async () => { server = await MongoMemoryServer.create(); await mongoose.connect(server.getUri('editorial_tenancy')); }, 60_000);
-afterAll(async () => { await mongoose.disconnect(); await server.stop(); });
+afterAll(async () => { await mongoose.disconnect(); await server.stop(); }, 60_000);
 beforeEach(async () => {
   await Category.deleteMany({}); await AttractionPage.deleteMany({}); jest.clearAllMocks();
   jest.mocked(verifyAdmin).mockResolvedValue({ id: 'local-editor', email: '', name: 'Editor', role: 'admin' });

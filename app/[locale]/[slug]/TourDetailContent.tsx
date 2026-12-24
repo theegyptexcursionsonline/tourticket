@@ -10,7 +10,7 @@ import Header2 from '@/components/Header2';
 import Footer from '@/components/Footer';
 import TourDetailClientPage from './TourDetailClientPage';
 import { ITour } from '@/lib/models/Tour';
-import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
+import { localizeEntityFields, localizeReferences } from '@/lib/i18n/contentLocalization';
 import { localizeTour } from '@/lib/i18n/localizeTour';
 import {
   selectLocalizedTourCandidate,
@@ -129,9 +129,10 @@ async function getRelatedTours(
     ...PUBLIC_CONTENT_FILTER,
     ...DEFAULT_TENANT_FILTER,
   })
-    .populate('destination', 'name')
-    .populate('category', 'name')
-    .select('title slug image discountPrice originalPrice discountPercent pricingSummary bookingOptions.price bookingOptions.type bookingOptions.applyTourDiscount bookingOptions.timeSlots.price duration destination category rating reviewCount tags')
+    .populate('destination', 'name slug translations')
+    .populate('category', 'name translations')
+    // Of the translations, only this page's language: whole records are large.
+    .select('title slug urlType parentPage image discountPrice originalPrice discountPercent pricingSummary bookingOptions.price bookingOptions.type bookingOptions.applyTourDiscount bookingOptions.timeSlots.price duration destination category rating reviewCount tags translations.' + locale)
     .limit(3)
     .lean();
 
@@ -219,13 +220,9 @@ export async function renderTourDetail(slug: string, locale: string): Promise<Re
     ) as unknown as ITour['destination'];
   }
 
-  if (localizedTour.category && !Array.isArray(localizedTour.category) && typeof localizedTour.category === 'object') {
-    localizedTour.category = localizeTaxonomyFields(
-      localizedTour.category as unknown,
-      locale,
-      ['name', 'description', 'longDescription', 'metaTitle', 'metaDescription']
-    ) as unknown as ITour['category'];
-  }
+  localizedTour.category = localizeReferences(
+    localizedTour.category, locale, ['name', 'description', 'longDescription', 'metaTitle', 'metaDescription'],
+  ) as ITour['category'];
 
   if (typeof localizedTour.longDescription === 'string') {
     localizedTour.longDescription = localizeHtmlLinks(localizedTour.longDescription, locale);
@@ -287,15 +284,10 @@ export async function renderTourDetail(slug: string, locale: string): Promise<Re
       ) as unknown as ITour['destination'];
     }
 
-    if (localizedRelated.category && !Array.isArray(localizedRelated.category) && typeof localizedRelated.category === 'object') {
-      localizedRelated.category = localizeTaxonomyFields(
-        localizedRelated.category as unknown,
-        locale,
-        ['name', 'description', 'longDescription', 'metaTitle', 'metaDescription']
-      ) as unknown as ITour['category'];
-    }
+    localizedRelated.category = localizeReferences(localizedRelated.category, locale, ['name']) as ITour['category'];
 
-    return localizedRelated;
+    // The card is written; the translations it came from stay on the server.
+    return { ...localizedRelated, translations: undefined } as unknown as ITour;
   });
 
   return (

@@ -113,3 +113,14 @@ export const localizeStructuredEntries = <T extends UnknownRecord>(
 
   return localized as T;
 };
+
+/**
+ * A populated reference, or a list of them: a tour holds a list of categories.
+ * Handing that list to localizeEntityFields turns it into an object keyed
+ * "0", "1", which left the category names in English, or missing altogether.
+ */
+export const localizeReferences = (value: unknown, locale: string, fields: string[]): unknown => {
+  if (Array.isArray(value)) return value.map((item) => localizeReferences(item, locale, fields));
+  const record = asRecord(value);
+  return record ? localizeEntityFields(record, locale, fields) : value;
+};

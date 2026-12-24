@@ -66,7 +66,7 @@ describe('Footer', () => {
     window.addEventListener('foxes:search:open', aiOpened, { once: true })
     render(<Footer />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open support chat' }))
+    fireEvent.click(screen.getByRole('button', { name: 'footer.openChat' }))
 
     expect(open).toHaveBeenCalledTimes(1)
     expect(aiOpened).not.toHaveBeenCalled()

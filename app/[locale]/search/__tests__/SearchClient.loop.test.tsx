@@ -48,6 +48,7 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 jest.mock('@/components/Header', () => ({ __esModule: true, default: () => <header /> }));

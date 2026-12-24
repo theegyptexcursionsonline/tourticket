@@ -59,7 +59,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { safeMarkdownRehypePlugins, safeMarkdownUrlTransform } from '@/lib/markdown/safeMarkdown';
 import { useLocale, useTranslations } from 'next-intl';
-import { isRTL } from '@/i18n/config';
+import { isRTL, localePrefix } from '@/i18n/config';
 import { contentPath, localizedTourContentPath } from '@/lib/content/contentUrl';
 import { filterVisibleTaxonomyEntries } from '@/lib/utils/taxonomy';
 import { filterSearchHitsByTenant } from '@/lib/tenantSearchHitFilter';
@@ -144,7 +144,7 @@ const InterestCard = ({ interest }: { interest: Interest }) => {
   const rtl = isRTL(locale);
   const ArrowIcon = rtl ? ArrowLeft : ArrowRight;
   const { Icon, gradient } = getIconForInterest(interest.name);
-  const linkUrl = contentPath('category', interest.slug, interest.urlType, null, interest.parentPage?.slug);
+  const linkUrl = `${localePrefix(locale)}${contentPath('category', interest.slug, interest.urlType, null, interest.parentPage?.slug)}`;
 
   return (
     <Link
@@ -370,6 +370,7 @@ function TourHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limit?: 
 
 function DestinationHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; limit?: number }) {
   const t = useTranslations('interestGrid');
+  const locale = useLocale();
   const { hits: rawHits } = useHits();
   const hits = rawHits as unknown as SearchHit[];
   const limitedHits = hits.slice(0, limit);
@@ -394,7 +395,7 @@ function DestinationHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; l
       {limitedHits.map((hit) => (
         <a
           key={hit.objectID}
-          href={contentPath('destination', hit.slug || hit.objectID || '', hit.urlType, null, hit.parentPage?.slug)}
+          href={`${localePrefix(locale)}${contentPath('destination', hit.slug || hit.objectID || '', hit.urlType, null, hit.parentPage?.slug)}`}
           onClick={onHitClick}
           className="block px-3 md:px-6 py-3 md:py-4 hover:bg-gradient-to-r hover:from-emerald-500/5 hover:via-teal-500/5 hover:to-transparent transition-all duration-300 border-b border-white/5 last:border-0 group relative overflow-hidden"
         >
@@ -427,6 +428,7 @@ function DestinationHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; l
 
 function CategoryHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; limit?: number }) {
   const t = useTranslations('interestGrid');
+  const locale = useLocale();
   const { hits: rawHits } = useHits();
   const hits = filterVisibleTaxonomyEntries(
     filterSearchHitsByTenant(rawHits as unknown as SearchHit[], 'default'),
@@ -454,7 +456,7 @@ function CategoryHits({ onHitClick, limit = 3 }: { onHitClick?: () => void; limi
       {limitedHits.map((hit) => (
         <a
           key={hit.objectID}
-          href={contentPath('category', hit.slug || hit.objectID || '', hit.urlType, null, hit.parentPage?.slug)}
+          href={`${localePrefix(locale)}${contentPath('category', hit.slug || hit.objectID || '', hit.urlType, null, hit.parentPage?.slug)}`}
           onClick={onHitClick}
           className="block px-3 md:px-6 py-3 md:py-4 hover:bg-gradient-to-r hover:from-purple-500/5 hover:via-fuchsia-500/5 hover:to-transparent transition-all duration-300 border-b border-white/5 last:border-0 group relative overflow-hidden"
         >

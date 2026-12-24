@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
+import { localePrefix } from '@/i18n/config';
 import { customerAuthMessage } from '@/lib/auth/providerStatus';
 import {
   platformLogin,
@@ -41,6 +42,8 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
+  /** False until the platform has answered whether there is a session; "signed out" is not known before that. */
+  sessionChecked: boolean;
   sessionError: string | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -70,6 +73,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const router = useRouter();
   const pathname = usePathname();
@@ -91,6 +95,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       permissions: platformUser.permissions || [],
       authProvider: 'jwt',
       emailVerified: Boolean(platformUser.emailVerified),
+      createdAt: platformUser.createdAt,
     };
     setUser(normalizedUser);
     // The session itself lives in an httpOnly cookie. This value only drives
@@ -140,7 +145,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setSessionError('We could not check your session. Please try again in a few minutes.');
         }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+          setSessionChecked(true);
+        }
       }
     })();
 
@@ -219,7 +227,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setUser(null);
     setToken(null);
     setSessionError(null);
-    router.push('/login');
+    // The provider also wraps pages without a language, so the address decides.
+    router.push(`${localePrefix(window.location.pathname)}/login`);
   };
 
   // --- Context Value ---
@@ -227,6 +236,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     user,
     token,
     isLoading,
+    sessionChecked,
     sessionError,
     isAuthenticated: !!token && !!user,
     login,

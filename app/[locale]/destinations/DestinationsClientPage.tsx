@@ -32,7 +32,7 @@ type DestinationsCopy = {
   toursAvailable: (count: number) => string;
 };
 
-const DESTINATIONS_COPY: Record<'en' | 'ar', DestinationsCopy> = {
+const DESTINATIONS_COPY: Record<'en' | 'ar' | 'de' | 'fr' | 'es', DestinationsCopy> = {
   en: {
     title: 'Explore Our Destinations',
     subtitle:
@@ -46,7 +46,43 @@ const DESTINATIONS_COPY: Record<'en' | 'ar', DestinationsCopy> = {
       `No destinations found matching "${query}"`,
     clearSearch: 'Clear Search',
     noDestinationsAvailable: 'No destinations are currently available. Please check back later.',
-    toursAvailable: (count: number) => `${count} tours available`,
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'tour' : 'tours'} available`,
+  },
+  de: {
+    title: 'Entdecken Sie unsere Reiseziele',
+    subtitle: 'Von antiken Wundern bis zu modernen Sehenswürdigkeiten: Finden Sie Ihr nächstes Abenteuer an einem unserer ausgewählten Orte.',
+    searchPlaceholder: 'Reiseziele suchen...',
+    clearSearchAria: 'Suche löschen',
+    openAiAssistantAria: 'KI-Assistenten öffnen',
+    foundResults: (count: number) => `${count} ${count === 1 ? 'Reiseziel' : 'Reiseziele'} gefunden`,
+    noDestinationsForQuery: (query: string) => `Keine Reiseziele zu „${query}“ gefunden`,
+    clearSearch: 'Suche löschen',
+    noDestinationsAvailable: 'Derzeit sind keine Reiseziele verfügbar. Bitte schauen Sie später wieder vorbei.',
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'Tour' : 'Touren'} verfügbar`,
+  },
+  fr: {
+    title: 'Découvrez nos destinations',
+    subtitle: 'Des merveilles antiques aux sites modernes, trouvez votre prochaine aventure parmi nos lieux choisis avec soin.',
+    searchPlaceholder: 'Rechercher une destination...',
+    clearSearchAria: 'Effacer la recherche',
+    openAiAssistantAria: 'Ouvrir l’assistant IA',
+    foundResults: (count: number) => `${count} ${count === 1 ? 'destination trouvée' : 'destinations trouvées'}`,
+    noDestinationsForQuery: (query: string) => `Aucune destination ne correspond à « ${query} »`,
+    clearSearch: 'Effacer la recherche',
+    noDestinationsAvailable: 'Aucune destination n’est disponible pour le moment. Revenez plus tard.',
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'excursion disponible' : 'excursions disponibles'}`,
+  },
+  es: {
+    title: 'Explora nuestros destinos',
+    subtitle: 'De las maravillas antiguas a los lugares modernos, encuentra tu próxima aventura en uno de nuestros destinos seleccionados.',
+    searchPlaceholder: 'Buscar destinos...',
+    clearSearchAria: 'Borrar búsqueda',
+    openAiAssistantAria: 'Abrir el asistente de IA',
+    foundResults: (count: number) => `${count} ${count === 1 ? 'destino encontrado' : 'destinos encontrados'}`,
+    noDestinationsForQuery: (query: string) => `Ningún destino coincide con «${query}»`,
+    clearSearch: 'Borrar búsqueda',
+    noDestinationsAvailable: 'No hay destinos disponibles ahora. Vuelve más tarde.',
+    toursAvailable: (count: number) => `${count} ${count === 1 ? 'tour disponible' : 'tours disponibles'}`,
   },
   ar: {
     title: 'استكشف وجهاتنا',
@@ -95,7 +131,7 @@ const DestinationCard = ({
 
 export default function DestinationsClientPage({ destinations }: DestinationsClientPageProps) {
   const locale = useLocale();
-  const copy = locale.startsWith('ar') ? DESTINATIONS_COPY.ar : DESTINATIONS_COPY.en;
+  const copy = DESTINATIONS_COPY[locale.slice(0, 2) as keyof typeof DESTINATIONS_COPY] ?? DESTINATIONS_COPY.en;
   const [query, setQuery] = useState('');
   const router = useRouter();
 

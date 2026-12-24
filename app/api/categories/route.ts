@@ -20,6 +20,10 @@ import {
 } from '@/lib/attractionPages/validatePageLinks';
 import { auditStamp } from '@/lib/admin/auditStamp';
 
+// What a menu, a card or an admin picker shows. Page bodies and every language's
+// translations (0.4 MB for the list) belong to /api/categories/[id].
+const LIST_FIELDS = 'name slug description heroImage icon color order featured isPublished urlType parentPage cityDestination translations';
+
 export async function GET(request: NextRequest) {
   try {
     await dbConnect();
@@ -44,6 +48,7 @@ export async function GET(request: NextRequest) {
         },
       ],
     })
+      .select(LIST_FIELDS)
       .sort({ order: 1, name: 1 })
       .lean();
 
@@ -71,20 +76,8 @@ export async function GET(request: NextRequest) {
     const localizedCategories = selectLocalizedTaxonomyEntries(
       JSON.parse(JSON.stringify(categoriesWithCounts)),
       locale,
-      ['name', 'description', 'longDescription', 'highlights', 'features', 'linkedPagesTitle', 'linkedPagesSubtitle', 'metaTitle', 'metaDescription']
-    ).map((category: Record<string, unknown>) =>
-      localizeEntityFields(category, locale, [
-        'name',
-        'description',
-        'longDescription',
-        'highlights',
-        'features',
-        'linkedPagesTitle',
-        'linkedPagesSubtitle',
-        'metaTitle',
-        'metaDescription',
-      ])
-    );
+      ['name', 'description']
+    ).map((category: Record<string, unknown>) => localizeEntityFields(category, locale, ['name', 'description']));
 
     const visibleCategories = filterVisibleTaxonomyEntries(localizedCategories, {
       requireTours: !includeEmpty,
@@ -94,7 +87,7 @@ export async function GET(request: NextRequest) {
 
       if (orderA !== orderB) return orderA - orderB;
       return String(a.name || '').localeCompare(String(b.name || ''));
-    });
+    }).map(({ translations: _wording, ...card }) => card);
 
     return NextResponse.json({ 
       success: true, 

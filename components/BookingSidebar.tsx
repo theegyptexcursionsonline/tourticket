@@ -525,7 +525,7 @@ export const CalendarWidget: React.FC<{
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            aria-label="Previous month"
+            aria-label={t('booking.previousMonth')}
             onClick={() => navigateMonth('prev')}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors"
           >
@@ -534,7 +534,7 @@ export const CalendarWidget: React.FC<{
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            aria-label="Next month"
+            aria-label={t('booking.nextMonth')}
             onClick={() => navigateMonth('next')}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors"
           >
@@ -600,7 +600,7 @@ export const CalendarWidget: React.FC<{
         // deliberately hide the legend (meaningless without data) and render
         // one pulsing circle per day cell so the whole calendar reads as
         // "loading" rather than showing partial, potentially wrong state.
-        <div aria-busy="true" aria-label="Loading availability">
+        <div aria-busy="true" aria-label={t('booking.loadingAvailability')}>
           <div className="flex items-center justify-center gap-2 sm:gap-4 mb-4">
             <div className="h-3 w-56 bg-gray-100 rounded-full animate-pulse" />
           </div>
@@ -3348,7 +3348,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
               </div>
               <motion.button
                 onClick={onClose}
-                aria-label="Close booking drawer"
+                aria-label={t('booking.closeDrawer')}
                 className="flex-shrink-0 p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}

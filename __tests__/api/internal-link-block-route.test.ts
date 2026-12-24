@@ -33,6 +33,8 @@ jest.mock('@/lib/models/InternalLinkBlock', () => ({
   __esModule: true,
   default: { findOne: mockFindOne, findOneAndUpdate: mockFindOneAndUpdate },
 }));
+// Names from the linked records are proven on a real database (public-lists-and-ids).
+jest.mock('@/lib/navigation/storedLinkNames', () => ({ withStoredLinkNames: async (value: unknown) => value }));
 jest.mock('@/lib/navigation/defaultInternalLinks', () => ({ buildDefaultInternalLinks: mockBuildDefault }));
 jest.mock('@/lib/storefront/revalidateTourStorefront', () => ({ revalidateStorefrontContent: mockRevalidate }));
 

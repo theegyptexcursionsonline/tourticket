@@ -60,6 +60,9 @@ export interface IUser extends Document {
   email: string;
   phone?: string | null;
   country?: string | null;
+  /** Written by the customer on the profile page. */
+  bio?: string;
+  location?: string;
   password?: string; // Password is required for creation, but shouldn't be sent to client
   firebaseUid?: string; // Legacy provider identifier; retained only for non-destructive record compatibility.
   authProvider?: 'firebase' | 'jwt' | 'google'; // Historical marker. New and recovered accounts use the platform JWT store.
@@ -137,6 +140,8 @@ const UserSchema: Schema<IUser> = new Schema({
     trim: true,
     maxlength: 100,
   },
+  bio: { type: String, trim: true, maxlength: 500 },
+  location: { type: String, trim: true, maxlength: 100 },
   password: {
     type: String,
     required: false, // Legacy and checkout-created guest records may be passwordless until recovery.

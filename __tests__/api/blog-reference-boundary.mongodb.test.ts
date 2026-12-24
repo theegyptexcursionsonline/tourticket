@@ -30,7 +30,7 @@ async function seedRefs(tenant: string | null | undefined, extra: Record<string,
   return { relatedDestinations: [String(d)], relatedTours: [String(t)] };
 }
 beforeAll(async () => { server = await MongoMemoryServer.create(); await mongoose.connect(server.getUri('blog_reference_boundary')); }, 60000);
-afterAll(async () => { await mongoose.disconnect(); await server.stop(); });
+afterAll(async () => { await mongoose.disconnect(); await server.stop(); }, 60_000);
 beforeEach(async () => { await Promise.all([Blog.deleteMany({}), Destination.deleteMany({}), Tour.deleteMany({})]); jest.clearAllMocks(); jest.mocked(verifyAdmin).mockResolvedValue({ id: 'local-editor', name: 'Editor', email: '', role: 'content' }); });
 
 it.each(['default', undefined, null, ''])('preserves default/legacy references for %s', async tenant => {

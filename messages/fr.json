@@ -4,28 +4,29 @@
     "login": "Se Connecter",
     "signup": "S'inscrire",
     "destinations": "Principales Destinations",
-    "activities": "Types d'Activites",
-    "specialOffers": "Offres Speciales",
+    "activities": "Types d'Activités",
+    "specialOffers": "Offres Spéciales",
     "deals": "Voir les Offres",
     "myProfile": "Mon Profil",
-    "myBookings": "Mes Reservations",
+    "myBookings": "Mes Réservations",
     "favorites": "Favoris",
-    "signOut": "Se Deconnecter",
+    "signOut": "Se Déconnecter",
     "searchToursTickets": "Rechercher excursions et billets",
     "appearance": "Apparence",
     "wishlist": "Voir vos favoris",
     "openCart": "Ouvrir le panier",
     "openSearch": "Ouvrir la recherche",
     "openMenu": "Ouvrir le menu",
-    "closeSearch": "Fermer la recherche"
+    "closeSearch": "Fermer la recherche",
+    "openWishlist": "Voir vos favoris"
   },
   "search": {
-    "placeholder": "Ou allez-vous?",
-    "noResults": "Aucun tour trouve pour \"{query}\". Essayez une recherche differente.",
+    "placeholder": "Où allez-vous ?",
+    "noResults": "Aucun tour trouvé pour \"{query}\". Essayez une recherche différente.",
     "searching": "Recherche...",
-    "tours": "Tours",
+    "tours": "Excursions",
     "mostPopular": "Les plus populaires",
-    "recentSearches": "Vos recherches recentes",
+    "recentSearches": "Vos recherches récentes",
     "searchToursInEgypt": "Rechercher une excursion en Égypte…",
     "noMatchingTours": "Aucune excursion ne correspond",
     "tryDestination": "Essayez une destination comme Le Caire, Louxor ou Charm el-Cheikh.",
@@ -36,10 +37,10 @@
     "searchResults": "Résultats de recherche"
   },
   "currency": {
-    "title": "Selectionner une Devise"
+    "title": "Sélectionner une Devise"
   },
   "language": {
-    "title": "Selectionner une Langue"
+    "title": "Sélectionner une Langue"
   },
   "cart": {
     "title": "Votre panier",
@@ -55,9 +56,9 @@
     "dateNotSet": "Date non choisie"
   },
   "tour": {
-    "duration": "Duree",
+    "duration": "Durée",
     "rating": "Note",
-    "bookings": "reservations",
+    "bookings": "réservations",
     "addToCart": "Ajouter au Panier",
     "fullyBooked": "Complètement Réservé",
     "groupSize": "Taille du Groupe",
@@ -73,7 +74,7 @@
   "common": {
     "loading": "Chargement...",
     "error": "Erreur",
-    "success": "Succes",
+    "success": "Succès",
     "next": "Suivant",
     "readMore": "Lire la Suite",
     "showLess": "Afficher Moins",
@@ -81,7 +82,7 @@
     "tryAgain": "Réessayer"
   },
   "price": {
-    "from": "a partir de",
+    "from": "à partir de",
     "perPerson": "par personne",
     "free": "Gratuit",
     "off": "de rabais",
@@ -92,17 +93,17 @@
   "booking": {
     "adults": "Adultes",
     "children": "Enfants",
-    "infants": "Bebes",
-    "selectDate": "Selectionner la Date",
-    "selectTime": "Selectionner l'Heure",
+    "infants": "Bébés",
+    "selectDate": "Sélectionner la Date",
+    "selectTime": "Sélectionner l'Heure",
     "participants": "participants",
     "participant": "participant",
     "total": "Total",
-    "save": "Economiser",
+    "save": "Économiser",
     "discount": "Remise",
     "addOns": "Extras",
-    "enhance": "Ameliorez Votre Tour",
-    "review": "Reviser et Reserver",
+    "enhance": "Améliorez Votre Tour",
+    "review": "Vérifier et Réserver",
     "addingToCart": "Ajout au panier...",
     "adult": "Adulte",
     "almostFull": "Presque Complet!",
@@ -218,10 +219,14 @@
     "noDeparturesToday": "Aucun départ n’est disponible aujourd’hui. Veuillez choisir une autre date disponible.",
     "unavailableDatesNote": "Les dates indisponibles ne peuvent pas être choisies. Choisissez une date avec un départ disponible.",
     "noDeparturesThisMonth": "Aucun départ n’est disponible ce mois-ci. Veuillez essayer un autre mois.",
-    "noDeparturesThisDate": "Aucun départ n’est disponible à cette date. Veuillez choisir une autre date."
+    "noDeparturesThisDate": "Aucun départ n’est disponible à cette date. Veuillez choisir une autre date.",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "loadingAvailability": "Chargement des disponibilités",
+    "closeDrawer": "Fermer la réservation"
   },
   "offers": {
-    "save": "Economisez jusqu'a 20% sur les offres combinees et les pass ville!"
+    "save": "Économisez jusqu'à 20 % sur les offres combinées et les pass ville !"
   },
   "tourCard": {
     "featured": "En vedette",
@@ -234,43 +239,48 @@
     "removedFromWishlist": "Retire des favoris",
     "failedToAdd": "Echec de l'ajout au panier",
     "viewDetails": "Voir les details",
-    "startingFrom": "A partir de",
-    "perPerson": "par personne"
+    "startingFrom": "À partir de",
+    "perPerson": "par personne",
+    "add": "Ajouter {title} aux favoris",
+    "remove": "Retirer {title} des favoris",
+    "added": "{title} a été ajouté à vos favoris.",
+    "removed": "{title} a été retiré de vos favoris.",
+    "removeShort": "Retirer"
   },
   "footer": {
-    "tagline": "Reservez votre aventure, evitez les files d'attente",
-    "trustedBy": "Approuve par nos clients",
+    "tagline": "Réservez votre aventure, évitez les files d'attente",
+    "trustedBy": "Approuvé par nos clients",
     "averageRating": "Note moyenne de Tripadvisor",
     "waysToPlay": "Moyens de paiement",
-    "thingsToDo": "Choses a faire",
+    "thingsToDo": "Choses à faire",
     "destinations": "Destinations",
     "contact": "Contact",
-    "aboutUs": "A propos de nous",
+    "aboutUs": "À propos de nous",
     "blog": "Blog",
     "faq": "FAQ",
-    "careers": "Carrieres",
+    "careers": "Carrières",
     "technology": "Technologie",
     "contactInfo": "Informations de contact",
     "support247": "(Assistance 24/7)",
     "chatWithUs": "Discutez avec nous",
-    "newsletter": "Ne manquez pas nos actualites voyage",
+    "newsletter": "Ne manquez pas nos actualités voyage",
     "newsletterDesc": "Recevez des conseils, des offres exclusives et de l'inspiration voyage",
     "emailPlaceholder": "Votre adresse e-mail",
     "subscribe": "S'ABONNER",
-    "followUs": "Suivez-nous sur les reseaux sociaux",
-    "privacyPolicy": "Politique de confidentialite",
-    "termsConditions": "Conditions generales",
-    "copyright": "Tous droits reserves",
-    "thingsToDoIn": "Things to do in {destination}",
-    "toursTickets": "Tours & Tickets",
-    "repliesWithinHour": "Replies within 1 hour",
-    "newsletterThanksTitle": "Thank you!",
-    "newsletterThanksDesc": "You've successfully subscribed to our newsletter.",
+    "followUs": "Suivez-nous sur les réseaux sociaux",
+    "privacyPolicy": "Politique de confidentialité",
+    "termsConditions": "Conditions générales",
+    "copyright": "Tous droits réservés",
+    "thingsToDoIn": "Que faire à {destination}",
+    "toursTickets": "Excursions et billets",
+    "repliesWithinHour": "Réponse sous 1 heure",
+    "newsletterThanksTitle": "Merci !",
+    "newsletterThanksDesc": "Vous êtes inscrit à notre newsletter.",
     "newsletterPendingTitle": "Confirmez votre adresse e-mail",
-    "newsletterPendingDesc": "Consultez votre boite de reception et confirmez votre adresse pour terminer l'inscription.",
-    "newsletterConsentLabel": "J'accepte de recevoir des e-mails marketing et peux me desabonner a tout moment.",
+    "newsletterPendingDesc": "Consultez votre boîte de réception et confirmez votre adresse pour terminer l'inscription.",
+    "newsletterConsentLabel": "J'accepte de recevoir des e-mails marketing et peux me désabonner à tout moment.",
     "newsletterConsentRequired": "Veuillez accepter de recevoir la newsletter avant de continuer.",
-    "socialDesc": "Join our community for live updates, reels, and travel inspiration.",
+    "socialDesc": "Rejoignez notre communauté : actualités, reels et idées de voyage.",
     "followSocialAria": "Suivez-nous sur les réseaux sociaux",
     "getTheApp": "Votre prochaine aventure, à portée de main",
     "getTheAppDesc": "Réservez des excursions, gérez vos réservations et recevez des mises à jour en temps réel — tout depuis votre poche. Téléchargez notre appli et explorez l'Égypte comme jamais.",
@@ -282,9 +292,11 @@
     "gotIt": "Compris",
     "scanToDownload": "Scannez pour télécharger",
     "invalidEmail": "Veuillez entrer une adresse e-mail valide.",
-    "subscribeSuccess": "Thank you for subscribing!",
-    "subscribeFailed": "Subscription failed. Please try again.",
-    "subscribeError": "An error occurred. Please try again later."
+    "subscribeSuccess": "Merci pour votre inscription !",
+    "subscribeFailed": "L’inscription a échoué. Veuillez réessayer.",
+    "subscribeError": "Une erreur est survenue. Réessayez plus tard.",
+    "openChat": "Ouvrir le chat d’assistance",
+    "closeAria": "Fermer"
   },
   "mobileAppPage": {
     "metaTitle": "Application mobile disponible très prochainement | Egypt Excursions Online",
@@ -296,226 +308,203 @@
     "storeAvailability": "Disponible très prochainement",
     "primaryCta": "Explorer les excursions en attendant",
     "secondaryCta": "Contacter le support",
-    "qrTitle": "Page de telechargement prete",
+    "qrTitle": "Page de téléchargement prête",
     "qrDescription": "Cette page est la destination directe du QR code de notre application. Dès son lancement, ce sera le moyen le plus rapide de la télécharger et de consulter les dernières informations.",
-    "featureOneTitle": "Gerer vos reservations plus vite",
-    "featureOneDesc": "Retrouvez vos reservations, dates et details de visites au meme endroit sur votre telephone.",
-    "featureTwoTitle": "Recevoir des mises a jour en temps reel",
-    "featureTwoDesc": "Recevez rappels, modifications de reservation et mises a jour sans verifier vos e-mails.",
+    "featureOneTitle": "Gérer vos réservations plus vite",
+    "featureOneDesc": "Retrouvez vos réservations, dates et détails de visites au même endroit sur votre téléphone.",
+    "featureTwoTitle": "Recevoir des mises à jour en temps réel",
+    "featureTwoDesc": "Recevez rappels, modifications de réservation et mises à jour sans vérifier vos e-mails.",
     "featureThreeTitle": "Garder vos billets prets",
-    "featureThreeDesc": "Ouvrez vos reservations et billets mobiles a tout moment."
+    "featureThreeDesc": "Ouvrez vos réservations et billets mobiles à tout moment."
   },
   "auth": {
     "email": "E-mail",
     "password": "Mot de passe",
-    "forgotPassword": "Mot de passe oublie?",
+    "forgotPassword": "Mot de passe oublié ?",
     "rememberMe": "Se souvenir de moi",
-    "noAccount": "Vous n'avez pas de compte?",
-    "haveAccount": "Vous avez deja un compte?",
-    "createAccount": "Creer un compte",
-    "resetPassword": "Reinitialiser le mot de passe"
+    "noAccount": "Vous n'avez pas de compte ?",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "createAccount": "Créer un compte",
+    "resetPassword": "Réinitialiser le mot de passe"
   },
   "wishlist": {
     "title": "Votre Liste de Souhaits",
     "empty": "Votre liste de souhaits est vide"
   },
   "hero": {
-    "defaultTitle": "Explorez l'Egypte",
+    "defaultTitle": "Explorez l'Égypte",
     "defaultHighlight": "Pyramides et Nil",
     "travelers": "2M+ voyageurs",
     "ratingScore": "4.9/5 note",
     "ratingStars": "★★★★★",
-    "subtitle": "Excursions inoubliables — du lever du soleil aux pyramides a la navigation sur le Nil.",
-    "searchPlaceholder": "Ou allez-vous?",
-    "aiPlaceholder": "Demandez a l'IA sur les tours en Egypte..."
+    "subtitle": "Excursions inoubliables — du lever du soleil aux pyramides à la navigation sur le Nil.",
+    "searchPlaceholder": "Où allez-vous ?",
+    "aiPlaceholder": "Interrogez l’IA sur les tours en Égypte..."
   },
   "about": {
-    "title": "Pourquoi reserver avec Egypt Excursions Online?",
-    "subtitle": "Avec 15 ans d'experience, nous sommes les experts du voyage.",
-    "partner": "Partenaire officiel des meilleurs musees et attractions",
-    "bestPrice": "Meilleur prix garanti et processus de reservation simple",
+    "title": "Pourquoi réserver avec Egypt Excursions Online ?",
+    "subtitle": "Avec 15 ans d'expérience, nous sommes les experts du voyage.",
+    "partner": "Partenaire officiel des meilleurs musées et attractions",
+    "bestPrice": "Meilleur prix garanti et processus de réservation simple",
     "mobileTicket": "Pas besoin d'imprimer! Montrez vos billets sur votre smartphone",
-    "freeCancellation": "100 % a 7+ jours ; 50 % entre 3 et 7 jours",
+    "freeCancellation": "100 % à 7+ jours ; 50 % entre 3 et 7 jours",
     "cta": "En savoir plus"
   },
   "destinations": {
-    "title": "Ou allez-vous?",
-    "tours": "tours",
-    "tour": "tour",
+    "title": "Où allez-vous ?",
+    "tours": "excursions",
+    "tour": "excursion",
     "viewAll": "Voir toutes les destinations"
   },
   "featured": {
-    "title": "Croisieres Parfaites Pour Vous",
-    "subtitle": "Decouvrez les meilleures experiences en Egypte — selectionnees par des experts locaux pour des souvenirs inoubliables.",
+    "title": "Croisières Parfaites Pour Vous",
+    "subtitle": "Découvrez les meilleures expériences en Égypte — sélectionnées par des experts locaux pour des souvenirs inoubliables.",
     "seeAll": "Voir tous les tours",
-    "startingFrom": "A partir de",
+    "startingFrom": "À partir de",
     "view": "Voir",
-    "noImageAvailable": "No image available",
-    "imageUnavailable": "Image unavailable",
-    "openTour": "Open tour {title}",
-    "addToCartAria": "Add {title} to cart",
-    "addToCartTitle": "Add to cart",
-    "untitledTour": "Untitled Tour",
-    "defaultDescription": "A beautifully curated experience — enjoy local highlights, guided commentary, and flexible booking.",
-    "durationNotSpecified": "Duration not specified",
-    "booked": "booked",
-    "seeAllAria": "See all tours"
+    "noImageAvailable": "Aucune image disponible",
+    "imageUnavailable": "Image indisponible",
+    "openTour": "Ouvrir l’excursion {title}",
+    "addToCartAria": "Ajouter {title} au panier",
+    "addToCartTitle": "Ajouter au panier",
+    "untitledTour": "Excursion sans titre",
+    "defaultDescription": "Une expérience soigneusement préparée : lieux incontournables, commentaires d’un guide et réservation flexible.",
+    "durationNotSpecified": "Durée non précisée",
+    "booked": "réservations",
+    "seeAllAria": "Voir toutes les excursions"
   },
   "dayTrips": {
-    "title": "Meilleures Offres sur les Tours depuis l'Egypte",
-    "subtitle": "Explorez au-dela de la ville avec ces excursions d'une journee les mieux notees, avec des remises exclusives en ligne.",
+    "title": "Meilleures Offres sur les Tours depuis l'Égypte",
+    "subtitle": "Explorez au-delà de la ville avec ces excursions d'une journée les mieux notées, avec des remises exclusives en ligne.",
     "errorTitle": "Impossible de charger les excursions",
-    "errorMessage": "Nous avons eu un probleme pour charger les tours. Veuillez reessayer plus tard.",
-    "retry": "Reessayer",
+    "errorMessage": "Nous avons eu un problème pour charger les tours. Veuillez réessayer plus tard.",
+    "retry": "Réessayer",
     "retrying": "Nouvelle tentative...",
-    "noImage": "No Image",
-    "removedFromWishlist": "Removed from wishlist",
-    "addedToWishlist": "Added to wishlist!",
-    "removeFromWishlistAria": "Remove from wishlist",
-    "addToWishlistAria": "Add to wishlist",
-    "addToCartAria": "Add to cart",
-    "untitledTour": "Untitled Tour",
-    "durationNotSpecified": "Duration not specified",
-    "noToursFound": "No tours found.",
-    "noToursReturned": "No tours returned from API.",
-    "unknownFetchError": "Unknown error while fetching tours.",
-    "unknownRetryError": "Unknown error while retrying.",
-    "showErrorDetails": "Show error details",
-    "scrollLeft": "Scroll left",
-    "scrollRight": "Scroll right",
-    "seeAllCta": "SEE ALL DAY TRIPS FROM EGYPT"
+    "noImage": "Pas d’image",
+    "removedFromWishlist": "Retiré des favoris",
+    "addedToWishlist": "Ajouté aux favoris !",
+    "removeFromWishlistAria": "Retirer des favoris",
+    "addToWishlistAria": "Ajouter aux favoris",
+    "addToCartAria": "Ajouter au panier",
+    "untitledTour": "Excursion sans titre",
+    "durationNotSpecified": "Durée non précisée",
+    "noToursFound": "Aucune excursion trouvée.",
+    "noToursReturned": "Aucune excursion n’a été reçue.",
+    "unknownFetchError": "Une erreur est survenue lors du chargement des excursions.",
+    "unknownRetryError": "Une erreur est survenue lors du nouvel essai.",
+    "showErrorDetails": "Afficher les détails de l’erreur",
+    "scrollLeft": "Faire défiler à gauche",
+    "scrollRight": "Faire défiler à droite",
+    "seeAllCta": "VOIR TOUTES LES EXCURSIONS D’UNE JOURNÉE"
   },
   "promo": {
-    "heading": "Decouvrez l'Egypte",
-    "subheading": "Merveilles eternelles, couchers de soleil sur le Nil et histoires anciennes",
-    "description": "Devoilez les merveilles des pharaons — naviguez sur le Nil, explorez les pyramides et ressentez l'histoire prendre vie avec des experiences de luxe selectionnees.",
-    "cta": "Explorer l'Egypte"
+    "heading": "Découvrez l'Égypte",
+    "subheading": "Merveilles éternelles, couchers de soleil sur le Nil et histoires anciennes",
+    "description": "Dévoilez les merveilles des pharaons — naviguez sur le Nil, explorez les pyramides et ressentez l'histoire prendre vie avec des expériences de luxe sélectionnées.",
+    "cta": "Explorer l'Égypte"
   },
   "faq": {
-    "title": "QUESTIONS FREQUEMMENT POSEES",
+    "title": "QUESTIONS FRÉQUEMMENT POSÉES",
     "viewAll": "VOIR TOUT",
-    "viewAllAria": "View all FAQs",
+    "viewAllAria": "Voir toutes les questions fréquentes",
     "items": [
       {
-        "question": "Can I reschedule or cancel my tickets?",
-        "answer": "L'annulation en libre-service ferme 24 heures avant le depart. Remboursement : 100 % a 7+ jours, 50 % entre 3 et 7 jours, 0 % a moins de 3 jours."
+        "question": "Puis-je modifier ou annuler mes billets ?",
+        "answer": "L’annulation en libre-service ferme 24 heures avant le départ. Remboursement : 100 % à 7 jours ou plus, 50 % entre 3 et 7 jours, 0 % à moins de 3 jours."
       },
       {
-        "question": "How long are open tickets valid?",
-        "answer": "Open tickets, which do not require a specific date and time slot, are typically valid for one year from the date of purchase. We always recommend checking the Details section on the ticket page for the exact validity period."
+        "question": "Quelle est la durée de validité des billets ouverts ?",
+        "answer": "Les billets ouverts, sans date ni horaire précis, sont généralement valables un an à compter de l’achat. Vérifiez la durée exacte dans la section Détails de la page du billet."
       },
       {
-        "question": "What languages do the tour guides speak?",
-        "answer": "Our live guided tours are most commonly offered in English and the local language. Many tours also offer audio guides in multiple languages, including Spanish, French, German, Italian, and more. The available languages are always listed on the product page."
+        "question": "Quelles langues parlent les guides ?",
+        "answer": "Nos visites guidées sont le plus souvent proposées en anglais et dans la langue locale. Beaucoup offrent aussi des audioguides en plusieurs langues. Les langues disponibles sont toujours indiquées sur la page de l’excursion."
       },
       {
-        "question": "Is my booking confirmed instantly?",
-        "answer": "Yes, most of our bookings are confirmed instantly after a successful payment. You will receive a booking confirmation email with your tickets and all necessary information right away."
+        "question": "Ma réservation est-elle confirmée immédiatement ?",
+        "answer": "Oui, la plupart des réservations sont confirmées dès le paiement. Vous recevez aussitôt un e-mail de confirmation avec vos billets et toutes les informations utiles."
       },
       {
-        "question": "Do I need to print my ticket?",
-        "answer": "No. All our tickets are mobile-friendly. You can simply show the e-ticket on your smartphone or tablet to the tour guide or at the entrance."
+        "question": "Dois-je imprimer mon billet ?",
+        "answer": "Non. Tous nos billets sont utilisables sur mobile. Montrez simplement votre billet électronique sur votre téléphone ou votre tablette."
       },
       {
-        "question": "What happens if my tour is canceled by the operator?",
-        "answer": "In the rare event that a tour is canceled by the operator due to unforeseen circumstances, we will notify you immediately and provide a full refund or help you find a suitable alternative."
+        "question": "Que se passe-t-il si l’opérateur annule mon excursion ?",
+        "answer": "Si une excursion est annulée par l’opérateur en raison de circonstances imprévues, nous vous prévenons immédiatement et vous proposons un remboursement intégral ou une autre solution."
       },
       {
-        "question": "Are there any hidden fees?",
-        "answer": "The price you see on the product page is the final price. It includes all taxes and fees unless otherwise stated."
+        "question": "Y a-t-il des frais cachés ?",
+        "answer": "Le prix affiché sur la page de l’excursion est le prix final. Il comprend toutes les taxes et tous les frais, sauf indication contraire."
       },
       {
-        "question": "Can I pay with a different currency?",
-        "answer": "Yes, our website supports multiple currencies. You can change your preferred currency at the top of the page."
+        "question": "Puis-je payer dans une autre devise ?",
+        "answer": "Oui, notre site prend en charge plusieurs devises. Vous pouvez choisir la vôtre en haut de la page."
       },
       {
-        "question": "Are the tours accessible for people with disabilities?",
-        "answer": "Accessibility varies by tour. We provide detailed information on each product page. If you have specific needs, contact support before booking."
+        "question": "Les excursions sont-elles accessibles aux personnes handicapées ?",
+        "answer": "L’accessibilité varie selon l’excursion et est précisée sur chaque page. Si vous avez des besoins particuliers, contactez-nous avant de réserver."
       },
       {
-        "question": "What should I bring on my tour?",
-        "answer": "We generally recommend comfortable shoes, a water bottle, and weather-appropriate clothing. See the product page for specific recommendations."
+        "question": "Que dois-je apporter ?",
+        "answer": "Nous conseillons des chaussures confortables, une bouteille d’eau et des vêtements adaptés à la météo. Consultez la page de l’excursion pour plus de détails."
       }
     ]
   },
   "popularInterests": {
-    "featuredBadge": "Featured",
-    "trendingBadge": "Trending",
-    "experience": "experience",
-    "experiences": "experiences",
-    "emptyTitle": "No Featured Experiences Yet",
-    "emptySubtitle": "Check back soon for curated experiences!",
-    "browseAllTours": "Browse All Tours",
-    "sectionBadge": "Featured Experiences",
-    "sectionTitle": "Top Experience Categories.",
-    "sectionSubtitle": "Discover our most loved experiences curated for unforgettable adventures",
-    "exploreAll": "Explore All"
+    "featuredBadge": "À la une",
+    "trendingBadge": "Tendance",
+    "experience": "expérience",
+    "experiences": "expériences",
+    "emptyTitle": "Pas encore d’expérience à la une",
+    "emptySubtitle": "Revenez bientôt pour découvrir notre sélection !",
+    "browseAllTours": "Parcourir toutes les excursions",
+    "sectionBadge": "Expériences à la une",
+    "sectionTitle": "Nos meilleures catégories d’expériences.",
+    "sectionSubtitle": "Découvrez nos expériences préférées pour des aventures inoubliables",
+    "exploreAll": "Tout explorer"
   },
   "interestGrid": {
-    "featuredBadge": "Featured",
-    "available": "Available",
-    "tourSingular": "tour",
-    "tourPlural": "tours",
-    "toursLabel": "Tours",
+    "featuredBadge": "À la une",
+    "available": "disponibles",
+    "tourSingular": "excursion",
+    "tourPlural": "excursions",
+    "toursLabel": "Excursions",
     "destinationsLabel": "Destinations",
-    "categoriesLabel": "Categories",
-    "untitledDestination": "Untitled Destination",
-    "untitledCategory": "Untitled Category",
-    "untitledTour": "Untitled Tour",
-    "recommendedTours": "Recommended Tours",
-    "noResultsTitle": "No Results Found",
-    "noResultsSubtitle": "Try adjusting your search terms",
-    "badge": "Discover Egypt",
-    "titlePrefix": "Browse All",
-    "titleHighlight": "Experiences",
-    "subtitle": "Explore our complete collection of unforgettable tours and experiences across the wonders of Egypt",
-    "aiPlaceholder": "Ask AI anything about Egypt tours...",
-    "searchPlaceholder": "Search experiences by name...",
-    "clearSearchAria": "Clear search",
-    "openAiAria": "Open AI Assistant",
-    "aiAssistantLabel": "AI Travel Assistant",
-    "searchResultsLabel": "Search Results",
-    "popularSearchesLabel": "Popular Searches",
-    "aiGreetingTitle": "Hi! I'm your AI Egypt Travel Assistant",
-    "aiGreetingDescription": "Ask me anything about tours, destinations, or experiences in Egypt. I can help you find the perfect adventure!",
-    "aiThinking": "AI is thinking...",
-    "aiInputPlaceholder": "Ask about tours, destinations...",
-    "previousSlideAria": "Previous slide",
-    "nextSlideAria": "Next slide",
+    "categoriesLabel": "Catégories",
+    "untitledDestination": "Destination sans titre",
+    "untitledCategory": "Catégorie sans titre",
+    "untitledTour": "Excursion sans titre",
+    "recommendedTours": "Excursions recommandées",
+    "noResultsTitle": "Aucun résultat",
+    "noResultsSubtitle": "Essayez d’autres mots de recherche",
+    "badge": "Découvrez l’Égypte",
+    "titlePrefix": "Toutes les",
+    "titleHighlight": "expériences",
+    "subtitle": "Explorez notre collection complète d’excursions et d’expériences à travers les merveilles de l’Égypte",
+    "aiPlaceholder": "Posez vos questions à l’IA sur les excursions en Égypte...",
+    "searchPlaceholder": "Rechercher une expérience par nom...",
+    "clearSearchAria": "Effacer la recherche",
+    "openAiAria": "Ouvrir l’assistant IA",
+    "aiAssistantLabel": "Assistant de voyage IA",
+    "searchResultsLabel": "Résultats de recherche",
+    "popularSearchesLabel": "Recherches populaires",
+    "aiGreetingTitle": "Bonjour ! Je suis votre assistant de voyage IA pour l’Égypte",
+    "aiGreetingDescription": "Posez-moi vos questions sur les excursions, les destinations ou les expériences en Égypte. Je vous aide à trouver l’aventure idéale !",
+    "aiThinking": "L’IA réfléchit...",
+    "aiInputPlaceholder": "Excursions, destinations : posez votre question...",
+    "previousSlideAria": "Diapositive précédente",
+    "nextSlideAria": "Diapositive suivante",
     "popularSearches": [
-      "Pyramids of Giza",
-      "Nile Cruise",
-      "Luxor Temple",
-      "Desert Safari",
-      "Red Sea Diving"
+      "Pyramides de Gizeh",
+      "Croisière sur le Nil",
+      "Temple de Louxor",
+      "Safari dans le désert",
+      "Plongée en mer Rouge"
     ]
   },
   "reviews": {
-    "title": "What Our Guests Say",
-    "subtitle": "Real stories from our valued customers.",
-    "items": [
-      {
-        "name": "Aisha",
-        "country": "Egypt",
-        "review": "Amazing Nile sunset cruise—the guide was exceptional and the dinner unforgettable.",
-        "rating": 5,
-        "datePublished": "2024-11-12"
-      },
-      {
-        "name": "Luca",
-        "country": "Italy",
-        "review": "Private pyramid tour at sunrise was once-in-a-lifetime. Highly recommended.",
-        "rating": 5,
-        "datePublished": "2024-10-02"
-      },
-      {
-        "name": "Maya",
-        "country": "UK",
-        "review": "Seamless booking and the felucca ride on the Nile was so peaceful and beautiful.",
-        "rating": 5,
-        "datePublished": "2024-09-15"
-      }
-    ]
+    "title": "Ce que disent nos clients",
+    "subtitle": "Les récits authentiques de nos clients."
   },
   "loginPage": {
     "title": "Bon retour",
@@ -526,7 +515,7 @@
     "passwordLabel": "Mot de passe",
     "passwordPlaceholder": "Entrez votre mot de passe",
     "rememberMe": "Se souvenir de moi",
-    "forgotPassword": "Mot de passe oublie ?",
+    "forgotPassword": "Mot de passe oublié ?",
     "signingIn": "Connexion en cours...",
     "signIn": "Se connecter",
     "orContinueWith": "Ou continuer avec",
@@ -535,79 +524,79 @@
     "legalPrefix": "En continuant, vous acceptez nos",
     "terms": "Conditions d'utilisation",
     "and": "et notre",
-    "privacy": "Politique de confidentialite",
+    "privacy": "Politique de confidentialité",
     "errors": {
       "missingCredentials": "Veuillez saisir l'e-mail et le mot de passe."
     },
     "toasts": {
-      "loginSuccess": "Connexion reussie.",
-      "loginFailed": "Impossible de se connecter. Veuillez reessayer.",
-      "googleFailed": "Echec de connexion Google."
+      "loginSuccess": "Connexion réussie.",
+      "loginFailed": "Impossible de se connecter. Veuillez réessayer.",
+      "googleFailed": "Échec de connexion Google."
     },
     "meta": {
       "title": "Connexion | Egypt Excursions Online",
-      "description": "Connectez-vous pour acceder a vos reservations, favoris et offres exclusives."
+      "description": "Connectez-vous pour accéder à vos réservations, favoris et offres exclusives."
     }
   },
   "signupPage": {
-    "title": "Creez votre compte",
-    "alreadyHaveAccount": "Vous avez deja un compte ?",
+    "title": "Créez votre compte",
+    "alreadyHaveAccount": "Vous avez déjà un compte ?",
     "logIn": "Se connecter",
-    "firstNameLabel": "Prenom",
-    "firstNamePlaceholder": "Entrez le prenom",
+    "firstNameLabel": "Prénom",
+    "firstNamePlaceholder": "Entrez le prénom",
     "lastNameLabel": "Nom",
     "lastNamePlaceholder": "Entrez le nom",
     "emailLabel": "E-mail",
     "emailPlaceholder": "vous@example.com",
     "passwordLabel": "Mot de passe",
-    "passwordPlaceholder": "Creez un mot de passe",
-    "passwordHint": "Utilisez au moins 8 caracteres",
-    "creatingAccount": "Creation du compte...",
+    "passwordPlaceholder": "Créez un mot de passe",
+    "passwordHint": "Utilisez au moins 8 caractères",
+    "creatingAccount": "Création du compte...",
     "signUp": "S'inscrire",
     "orContinueWith": "Ou continuer avec",
-    "googleSigningIn": "Connexion a Google...",
+    "googleSigningIn": "Connexion à Google...",
     "googleSignUp": "Continuer avec Google",
     "legalPrefix": "En vous inscrivant, vous acceptez nos",
     "terms": "Conditions d'utilisation",
     "and": "et notre",
-    "privacy": "Politique de confidentialite",
+    "privacy": "Politique de confidentialité",
     "errors": {
-      "passwordMin": "Le mot de passe doit contenir au moins 8 caracteres."
+      "passwordMin": "Le mot de passe doit contenir au moins 8 caractères."
     },
     "toasts": {
-      "signupSuccess": "Compte cree avec succes.",
-      "signupFailed": "Impossible de creer le compte. Veuillez reessayer.",
-      "googleSuccess": "Connexion Google reussie.",
-      "googleFailed": "Echec de l'inscription Google."
+      "signupSuccess": "Compte créé avec succès.",
+      "signupFailed": "Impossible de créer le compte. Veuillez réessayer.",
+      "googleSuccess": "Connexion Google réussie.",
+      "googleFailed": "Échec de l'inscription Google."
     },
     "meta": {
       "title": "Inscription | Egypt Excursions Online",
-      "description": "Creez votre compte pour reserver des tours et experiences incroyables en Egypte."
+      "description": "Créez votre compte pour réserver des tours et expériences incroyables en Égypte."
     }
   },
   "forgotPage": {
-    "title": "Mot de passe oublie ?",
-    "subtitle": "Entrez votre e-mail et nous vous enverrons un lien de reinitialisation.",
-    "backToLogin": "Retour a la connexion",
+    "title": "Mot de passe oublié ?",
+    "subtitle": "Entrez votre e-mail et nous vous enverrons un lien de réinitialisation.",
+    "backToLogin": "Retour à la connexion",
     "emailLabel": "Adresse e-mail",
     "emailPlaceholder": "vous@example.com",
     "sending": "Envoi en cours...",
-    "sendReset": "Envoyer le lien de reinitialisation",
+    "sendReset": "Envoyer le lien de réinitialisation",
     "success": {
-      "title": "Verifiez votre boite mail",
-      "emailSent": "Si un compte existe pour cet e-mail, nous venons d'envoyer un lien de reinitialisation.",
+      "title": "Vérifiez votre boîte mail",
+      "emailSent": "Si un compte existe pour cet e-mail, nous venons d'envoyer un lien de réinitialisation.",
       "sendAnother": "Envoyer un autre e-mail"
     },
     "errors": {
       "invalidEmail": "Veuillez saisir une adresse e-mail valide",
-      "unexpected": "Une erreur est survenue. Veuillez reessayer.",
+      "unexpected": "Une erreur est survenue. Veuillez réessayer.",
       "invalidEmailWithPeriod": "Veuillez saisir une adresse e-mail valide.",
-      "tooManyRequests": "Trop de tentatives. Veuillez reessayer plus tard.",
-      "userDisabled": "Ce compte est desactive. Contactez le support."
+      "tooManyRequests": "Trop de tentatives. Veuillez réessayer plus tard.",
+      "userDisabled": "Ce compte est désactivé. Contactez le support."
     },
     "meta": {
-      "title": "Mot de passe oublie | Egypt Excursions Online",
-      "description": "Reinitialisez votre mot de passe pour retrouver l acces a votre compte."
+      "title": "Mot de passe oublié | Egypt Excursions Online",
+      "description": "Réinitialisez votre mot de passe pour retrouver l’accès à votre compte."
     }
   },
   "resetPasswordPage": {
@@ -647,8 +636,8 @@
     "title": "Page introuvable",
     "descriptionPrefix": "La page que vous recherchez sur",
     "brand": "Egypt Excursions Online",
-    "descriptionSuffix": "a peut-etre ete deplacee ou n'existe plus.",
-    "backHome": "Retour a l'accueil",
+    "descriptionSuffix": "a peut-être été déplacée ou n'existe plus.",
+    "backHome": "Retour à l'accueil",
     "exploreTours": "Explorer les tours"
   },
   "redirectingPage": {
@@ -666,107 +655,109 @@
     "hideFilters": "Masquer les filtres",
     "showFilters": "Afficher les filtres",
     "searching": "Recherche...",
-    "showingResults": "{count, plural, one {# resultat affiche} other {# resultats affiches}}",
+    "showingResults": "{count, plural, one {# résultat affiché} other {# résultats affichés}}",
     "sortBy": "Trier par :",
     "sortOptions": {
       "relevance": "Pertinence",
       "rating": "Note",
-      "priceLowToHigh": "Prix : du plus bas au plus eleve",
-      "priceHighToLow": "Prix : du plus eleve au plus bas"
+      "priceLowToHigh": "Prix : du plus bas au plus élevé",
+      "priceHighToLow": "Prix : du plus élevé au plus bas"
     },
     "filters": "Filtres",
     "clearAll": "Tout effacer",
-    "categories": "Categories",
+    "categories": "Catégories",
     "destinations": "Destinations",
     "priceRange": "Fourchette de prix",
     "duration": {
-      "title": "Duree",
-      "upTo2Hours": "Jusqu'a 2 heures",
-      "from2To4Hours": "2 a 4 heures",
-      "from4To6Hours": "4 a 6 heures",
+      "title": "Durée",
+      "upTo2Hours": "Jusqu'à 2 heures",
+      "from2To4Hours": "2 à 4 heures",
+      "from4To6Hours": "4 à 6 heures",
       "moreThan6Hours": "6+ heures"
     },
     "rating": "Note",
     "ratings": {
-      "fiveStars": "5 etoiles",
-      "fourStarsAndUp": "4 etoiles et plus",
-      "threeStarsAndUp": "3 etoiles et plus"
+      "fiveStars": "5 étoiles",
+      "fourStarsAndUp": "4 étoiles et plus",
+      "threeStarsAndUp": "3 étoiles et plus"
     },
-    "noToursFoundTitle": "Aucun tour trouve",
+    "noToursFoundTitle": "Aucun tour trouvé",
     "searchFailedTitle": "Impossible de charger les excursions",
     "searchFailedDescription": "Une erreur est survenue lors du chargement des résultats. Veuillez réessayer.",
     "searchRetry": "Réessayer",
-    "noToursFoundDescription": "Aucun tour ne correspond a vos criteres. Essayez de modifier ou reinitialiser vos filtres.",
+    "noToursFoundDescription": "Aucun tour ne correspond à vos critères. Essayez de modifier ou réinitialiser vos filtres.",
     "clearFilters": "Effacer les filtres",
     "loadingTours": "Chargement des tours...",
     "meta": {
-      "title": "Rechercher des tours et activites | Egypt Excursions Online",
-      "description": "Recherchez et filtrez notre collection de tours et experiences en Egypte.",
-      "openGraphTitle": "Rechercher des tours et activites | Egypt Excursions Online",
-      "openGraphDescription": "Recherchez et filtrez notre collection de tours et experiences en Egypte."
-    }
+      "title": "Rechercher des tours et activités | Egypt Excursions Online",
+      "description": "Recherchez et filtrez notre collection de tours et expériences en Égypte.",
+      "openGraphTitle": "Rechercher des tours et activités | Egypt Excursions Online",
+      "openGraphDescription": "Recherchez et filtrez notre collection de tours et expériences en Égypte."
+    },
+    "showingSome": "{shown} excursions affichées sur {total}",
+    "showMore": "Afficher plus d’excursions"
   },
   "reviewsForm": {
     "errors": {
-      "selectRating": "Veuillez selectionner une note.",
-      "commentMinLength": "Le commentaire doit contenir au moins 10 caracteres si renseigne.",
-      "auth": "Erreur dauthentification. Veuillez vous reconnecter.",
-      "emptyResponse": "Reponse vide du serveur",
-      "invalidServerResponse": "Le serveur a retourne une reponse invalide. Veuillez reessayer.",
-      "alreadyReviewed": "Vous avez deja commente ce tour. Veuillez modifier votre avis existant.",
+      "selectRating": "Veuillez sélectionner une note.",
+      "commentMinLength": "Le commentaire doit contenir au moins 10 caractères si renseigné.",
+      "auth": "Erreur d’authentification. Veuillez vous reconnecter.",
+      "emptyResponse": "Réponse vide du serveur",
+      "invalidServerResponse": "Le serveur a renvoyé une réponse invalide. Veuillez réessayer.",
+      "alreadyReviewed": "Vous avez déjà commenté ce tour. Veuillez modifier votre avis existant.",
       "loginRequired": "Veuillez vous connecter pour laisser un avis.",
       "tourNotFound": "Tour introuvable.",
       "serverWithStatus": "Erreur serveur ({status})",
-      "submitFailed": "Echec de l'envoi de l'avis",
-      "unexpected": "Une erreur inattendue est survenue. Veuillez reessayer."
+      "submitFailed": "Échec de l'envoi de l'avis",
+      "unexpected": "Une erreur inattendue est survenue. Veuillez réessayer."
     },
     "defaults": {
-      "title": "Excellente experience !"
+      "title": "Excellente expérience !"
     },
     "success": {
       "submitted": "Merci pour votre avis !",
       "canNowReview": "Vous pouvez maintenant laisser un avis !",
-      "accountCreatedCanReview": "Compte cree ! Vous pouvez maintenant laisser un avis !"
+      "accountCreatedCanReview": "Compte créé ! Vous pouvez maintenant laisser un avis !"
     },
     "existing": {
-      "title": "Vous avez deja commente ce tour",
-      "subtitle": "Vous avez publie un avis le {date}.",
+      "title": "Vous avez déjà commenté ce tour",
+      "subtitle": "Vous avez publié un avis le {date}.",
       "ratingOutOfFive": "{rating}/5",
-      "editHint": "Pour modifier ou supprimer votre avis, utilisez le bouton edition a cote de votre avis."
+      "editHint": "Pour modifier ou supprimer votre avis, utilisez le bouton d’édition à côté de votre avis."
     },
     "guest": {
-      "title": "Partagez votre experience",
+      "title": "Partagez votre expérience",
       "subtitle": "Connectez-vous pour laisser un avis et aider les autres voyageurs.",
       "login": "Se connecter",
       "signup": "S'inscrire",
-      "bookNow": "Reserver ce tour",
-      "bookNowHint": "Reservez maintenant et nous vous inviterons a laisser un avis apres votre sortie.",
-      "completeTourHint": "Terminez d'abord ce tour et nous vous enverrons automatiquement votre lien d'avis verifie par e-mail.",
+      "bookNow": "Réserver ce tour",
+      "bookNowHint": "Réservez maintenant et nous vous inviterons à laisser un avis après votre sortie.",
+      "completeTourHint": "Terminez d'abord ce tour et nous vous enverrons automatiquement votre lien d'avis vérifié par e-mail.",
       "eligibilityNote": "Seuls les clients ayant effectué cette excursion peuvent laisser un avis. Les voyageurs concernés reçoivent automatiquement un e-mail après leur sortie."
     },
     "userFallback": "Utilisateur",
     "form": {
-      "title": "Partagez votre experience",
-      "writingAs": "Vous ecrivez en tant que {name}",
+      "title": "Partagez votre expérience",
+      "writingAs": "Vous écrivez en tant que {name}",
       "ratingLabel": "Votre note *",
       "reviewTitleLabel": "Titre de l'avis (optionnel)",
-      "reviewTitlePlaceholder": "Resumez votre experience...",
-      "characters": "{count}/{max} caracteres",
+      "reviewTitlePlaceholder": "Résumez votre expérience...",
+      "characters": "{count}/{max} caractères",
       "reviewCommentLabel": "Votre avis (optionnel)",
-      "reviewCommentPlaceholder": "Parlez-nous de votre experience avec ce tour. Qu avez-vous le plus aime ? Des conseils pour les futurs voyageurs ? (Optionnel)",
-      "commentHint": "Optionnel - minimum 10 caracteres si renseigne",
+      "reviewCommentPlaceholder": "Parlez-nous de votre expérience avec ce tour. Qu’avez-vous le plus aimé ? Des conseils pour les futurs voyageurs ? (Optionnel)",
+      "commentHint": "Optionnel - minimum 10 caractères si renseigné",
       "submitting": "Envoi de l'avis...",
       "submit": "Envoyer l'avis",
       "legalPrefix": "En envoyant un avis, vous acceptez nos",
       "terms": "Conditions d'utilisation",
       "and": "et notre",
-      "privacy": "Politique de confidentialite"
+      "privacy": "Politique de confidentialité"
     },
     "ratingLabels": {
       "poor": "Mauvais",
       "fair": "Moyen",
       "good": "Bien",
-      "veryGood": "Tres bien",
+      "veryGood": "Très bien",
       "excellent": "Excellent"
     }
   },
@@ -809,10 +800,10 @@
     "searchError": "Erreur de recherche",
     "askAbout": "Demander à l'IA à propos de \"{query}\"",
     "chatPlaceholder": "Posez n'importe quelle question sur l'Égypte, les tours, les prix…",
-    "tours": "Tours",
+    "tours": "Excursions",
     "destinations": "Destinations",
     "categories": "Catégories",
-    "toursCount": "{count} tours",
+    "toursCount": "{count} excursions",
     "untitledTour": "Tour sans titre",
     "untitledDestination": "Destination sans titre",
     "untitledCategory": "Catégorie sans titre",
@@ -823,35 +814,35 @@
   "reviewsList": {
     "toasts": {
       "provideRatingAndComment": "Veuillez fournir une note et un commentaire.",
-      "updatedSuccess": "Avis mis a jour avec succes !",
-      "deletedSuccess": "Avis supprime avec succes !"
+      "updatedSuccess": "Avis mis à jour avec succès !",
+      "deletedSuccess": "Avis supprimé avec succès !"
     },
     "errors": {
-      "updateFailed": "Echec de la mise a jour de l'avis.",
-      "deleteFailed": "Echec de la suppression de l'avis."
+      "updateFailed": "Échec de la mise à jour de l'avis.",
+      "deleteFailed": "Échec de la suppression de l'avis."
     },
-    "confirmDelete": "Voulez-vous vraiment supprimer cet avis ? Cette action est irreversible.",
-    "empty": "Aucun avis pour ce tour. Soyez le premier a en laisser un !",
+    "confirmDelete": "Voulez-vous vraiment supprimer cet avis ? Cette action est irréversible.",
+    "empty": "Aucun avis pour ce tour. Soyez le premier à en laisser un !",
     "title": "Ce que disent nos voyageurs",
     "anonymous": "Anonyme",
-    "setRating": "Definir la note {star}",
+    "setRating": "Définir la note {star}",
     "actions": {
       "saveChanges": "Enregistrer les modifications",
       "saveReview": "Enregistrer l'avis",
-      "cancelEditing": "Annuler l'edition",
+      "cancelEditing": "Annuler l'édition",
       "cancelEdit": "Annuler",
       "editReview": "Modifier l'avis",
       "deleteReview": "Supprimer l'avis"
     },
-    "editPlaceholder": "Partagez votre experience...",
+    "editPlaceholder": "Partagez votre expérience...",
     "editAria": "Modifier le commentaire de l'avis",
-    "characters": "{count}/{max} caracteres",
+    "characters": "{count}/{max} caractères",
     "buttons": {
       "cancel": "Annuler",
       "saving": "Enregistrement...",
       "save": "Enregistrer"
     },
-    "ratedOnly": "⭐ Experience notee",
+    "ratedOnly": "⭐ Expérience notée",
     "reviewerAvatar": "Avatar du contributeur"
   },
   "appDownload": {
@@ -1197,7 +1188,8 @@
       "nasrCity": "Nasr City",
       "maadi": "Maadi",
       "heliopolis": "Héliopolis"
-    }
+    },
+    "nameOnlyHint": "Ce nom est enregistré pour votre guide. Choisissez une suggestion si votre hôtel figure dans la liste."
   },
   "checkoutPayment": {
     "nextStepTitle": "Payez en toute sécurité à l’étape suivante",
@@ -1345,5 +1337,230 @@
     "accountCreated": "Compte créé avec succès !",
     "signInFailed": "La connexion a échoué. Vérifiez vos informations et réessayez.",
     "signUpFailed": "Le compte n’a pas pu être créé. Si vous avez déjà un compte avec cet e-mail, connectez-vous."
+  },
+  "favorites": {
+    "title": "Mes favoris",
+    "subtitle": "Retrouvez ici les excursions enregistrées et réservez facilement votre prochaine aventure.",
+    "emptyTitle": "Vous n’avez pas encore de favoris",
+    "emptyText": "Enregistrez les excursions qui vous plaisent avec le cœur : vous les retrouverez ici.",
+    "discover": "Découvrir les excursions",
+    "close": "Fermer les favoris",
+    "viewAll": "Voir tous les favoris"
+  },
+  "account": {
+    "nav": {
+      "dashboard": "Tableau de bord",
+      "bookings": "Mes réservations",
+      "profile": "Mon profil",
+      "favorites": "Mes favoris",
+      "signOut": "Se déconnecter",
+      "label": "Pages du compte"
+    },
+    "loading": "Chargement…",
+    "sessionErrorTitle": "Impossible de vérifier votre session",
+    "sessionErrorText": "Les données de votre compte n’ont pas été modifiées. Réessayez dans quelques minutes.",
+    "tryAgain": "Réessayer",
+    "traveler": "Voyageur",
+    "welcomeBack": "Bon retour, {name} !",
+    "summary": "Voici un résumé de vos aventures.",
+    "totalTrips": "Voyages au total",
+    "upcoming": "À venir",
+    "completed": "Terminés",
+    "upcomingBookings": "Réservations à venir",
+    "noUpcomingTitle": "Aucun voyage à venir",
+    "noUpcomingText": "Prêt pour votre prochaine aventure ? Découvrez des destinations magnifiques et créez de nouveaux souvenirs.",
+    "browseTours": "Parcourir les excursions",
+    "viewDetails": "Voir les détails",
+    "loadBookingsFailed": "Impossible de charger vos réservations. Veuillez réessayer.",
+    "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter.",
+    "bookingFor": "Réservation pour {title}",
+    "tour": "Excursion",
+    "bookingsCount": "{count, plural, =0 {Aucune réservation pour le moment} one {Vous avez # réservation} other {Vous avez # réservations}}",
+    "noBookingsTitle": "Aucune réservation pour le moment",
+    "noBookingsText": "Explorez nos excursions et nos expériences !",
+    "tourGoneTitle": "Excursion plus disponible",
+    "tourGoneText": "Cette excursion a été retirée de notre catalogue. Votre réservation reste inchangée.",
+    "bookingId": "Identifiant de réservation : {id}",
+    "bookedOnDate": "Réservé le : {date}",
+    "totalPrice": "Prix total",
+    "status": {
+      "Confirmed": "Confirmée",
+      "Pending": "En attente",
+      "Completed": "Terminée",
+      "Cancelled": "Annulée",
+      "Refunded": "Remboursée",
+      "Partial_Refund": "Remboursement partiel"
+    },
+    "guests": {
+      "adults": "{count, plural, one {# adulte} other {# adultes}}",
+      "children": "{count, plural, one {# enfant} other {# enfants}}",
+      "infants": "{count, plural, one {# bébé} other {# bébés}}",
+      "guests": "{count, plural, one {# voyageur} other {# voyageurs}}",
+      "units": "{count, plural, one {# unité} other {# unités}}"
+    },
+    "detail": {
+      "title": "Détails de la réservation",
+      "reference": "Référence de réservation",
+      "refresh": "Actualiser",
+      "back": "Retour",
+      "errorTitle": "Impossible de charger cette réservation",
+      "errorText": "Vérifiez votre connexion et réessayez.",
+      "notFoundTitle": "Réservation introuvable",
+      "notFoundText": "Cette réservation a peut-être été supprimée ou vous n’y avez pas accès.",
+      "totalPaid": "Total payé",
+      "guestsLabel": "Voyageurs",
+      "ticket": "Votre billet",
+      "qrAlt": "QR code de la réservation",
+      "qrHint": "Présentez ce QR code au point de rendez-vous",
+      "cancel": "Annuler la réservation",
+      "information": "Informations sur la réservation",
+      "tourDate": "Date de l’excursion",
+      "time": "Heure",
+      "participants": "Participants",
+      "option": "Option de réservation",
+      "duration": "Durée",
+      "meetingPoint": "Point de rendez-vous",
+      "bookedOn": "Réservé le",
+      "pricing": "Détail du prix",
+      "free": "GRATUIT",
+      "addOns": "Suppléments",
+      "subtotal": "Sous-total",
+      "serviceFee": "Frais de service (3 %)",
+      "tax": "Taxe (5 %)",
+      "payment": "Informations de paiement",
+      "paymentMethod": "Moyen de paiement",
+      "paymentId": "Identifiant de paiement",
+      "selectedAddOns": "Suppléments choisis",
+      "perPersonUnits": "Par personne ({units})",
+      "perBooking": "Par réservation",
+      "perPerson": "par personne",
+      "inTotal": "au total",
+      "specialRequests": "Demandes particulières",
+      "emergencyContact": "Contact d’urgence",
+      "important": "Informations importantes",
+      "arriveEarly": "Présentez-vous au point de rendez-vous 15 minutes avant le départ",
+      "bringCopy": "Apportez cette confirmation imprimée ou sur votre téléphone",
+      "questions": "Contactez-nous au {phone} pour toute question",
+      "viewTour": "Voir l’excursion",
+      "cancelQuestion": "Voulez-vous vraiment annuler cette réservation ? Cette action est irréversible.",
+      "reason": "Motif de l’annulation (facultatif)",
+      "reasonPlaceholder": "Dites-nous pourquoi vous annulez…",
+      "keep": "Garder la réservation",
+      "cancelling": "Annulation…",
+      "cancelFailed": "Impossible d’annuler cette réservation. Réessayez ou contactez-nous.",
+      "refundPending": "Votre remboursement est en cours. La réservation reste active jusqu’à la confirmation du prestataire de paiement.",
+      "refundManual": "Réservation annulée. Notre équipe va examiner le remboursement d’un éventuel paiement hors ligne.",
+      "refundConfirmed": "Réservation annulée. Un remboursement de {amount} est confirmé.",
+      "cancelled": "Votre réservation a été annulée."
+    },
+    "profile": {
+      "memberSince": "Membre depuis {date}",
+      "information": "Informations du profil",
+      "password": "Changer le mot de passe",
+      "update": "Mettre à jour votre profil",
+      "passwordHint": "Pour votre sécurité, saisissez votre mot de passe actuel avant d’en définir un nouveau.",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Adresse e-mail",
+      "emailHint": "L’adresse e-mail ne peut pas être modifiée pour des raisons de sécurité",
+      "location": "Lieu de résidence",
+      "locationPlaceholder": "D’où venez-vous ?",
+      "bio": "À propos de vous",
+      "bioPlaceholder": "Parlez-nous de vous…",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Votre profil a été mis à jour.",
+      "saveFailed": "Impossible de mettre à jour votre profil. Les noms doivent comporter au moins 2 caractères.",
+      "networkError": "Erreur réseau. Veuillez réessayer.",
+      "currentPassword": "Mot de passe actuel",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le nouveau mot de passe",
+      "passwordRule": "8 caractères minimum",
+      "passwordShort": "Le nouveau mot de passe doit comporter au moins 8 caractères.",
+      "passwordMismatch": "Les nouveaux mots de passe ne correspondent pas.",
+      "passwordSaved": "Votre mot de passe a été modifié.",
+      "passwordFailed": "Impossible de changer votre mot de passe. Vérifiez votre mot de passe actuel.",
+      "changing": "Modification du mot de passe…"
+    },
+    "showMoreBookings": "Afficher plus de réservations"
+  },
+  "interestsPage": {
+    "title": "Toutes les catégories et envies",
+    "subtitle": "Découvrez des excursions classées par envie, de l’aventure à la culture, et trouvez votre voyage idéal en Égypte.",
+    "searchPlaceholder": "Rechercher une catégorie…",
+    "featured": "À la une",
+    "experiences": "{count, plural, one {# expérience disponible} other {# expériences disponibles}}",
+    "found": "{count, plural, one {# catégorie trouvée} other {# catégories trouvées}}",
+    "noMatch": "Aucune catégorie ne correspond à « {query} ».",
+    "clear": "Effacer la recherche",
+    "none": "Aucune catégorie n’est disponible pour le moment. Revenez plus tard.",
+    "imageAlt": "Photo : {name}"
+  },
+  "contactPage": {
+    "support": "Assistance d’experts 24 h/24, 7 j/7",
+    "titleStart": "Prenez",
+    "titleEnd": "contact",
+    "intro": "Une question ? Nous vous aidons à préparer votre voyage idéal en Égypte.",
+    "introEnd": "Nos experts sont à votre disposition.",
+    "verified": "Sécurité vérifiée",
+    "replyHour": "Réponse sous 1 heure",
+    "rating": "Note",
+    "callUs": "Appelez-nous",
+    "available": "Disponible 24 h/24, 7 j/7",
+    "emailUs": "Écrivez-nous",
+    "assistant": "Assistant de voyage IA",
+    "assistantHint": "Posez vos questions sur nos excursions",
+    "assistantBadge": "Réponses IA fiables et sourcées",
+    "formTitle": "Envoyez-nous un message",
+    "formHint": "Nous vous répondrons sous 24 heures",
+    "secure": "Sûr et protégé",
+    "name": "Nom complet",
+    "namePlaceholder": "Marie Dupont",
+    "email": "Adresse e-mail",
+    "message": "Votre message",
+    "messagePlaceholder": "Dites-nous comment vous aider à préparer votre voyage en Égypte…",
+    "sending": "Envoi…",
+    "send": "Envoyer le message",
+    "ssl": "Chiffrement SSL",
+    "spam": "Protection antispam",
+    "gdpr": "Conforme au RGPD",
+    "consent": "En envoyant ce formulaire, vous acceptez notre <privacy>politique de confidentialité</privacy> et nos <terms>conditions d’utilisation</terms>.",
+    "recaptcha": "Ce site est protégé par reCAPTCHA ; les <privacy>règles de confidentialité</privacy> et les <terms>conditions d’utilisation</terms> de Google s’appliquent.",
+    "hours": "Horaires du bureau",
+    "weekdays": "Lundi – vendredi",
+    "weekdayHours": "9 h – 18 h",
+    "saturday": "Samedi",
+    "saturdayHours": "10 h – 16 h",
+    "sunday": "Dimanche",
+    "closed": "Fermé",
+    "emergency": "Assistance d’urgence 24 h/24 par téléphone et chat",
+    "visitUs": "Rendez-nous visite",
+    "city": "Le Caire, Égypte",
+    "visitText": "Au cœur du Caire, nous vous aidons à préparer votre voyage idéal. Passez nous voir pour un conseil personnalisé.",
+    "viewMap": "Voir sur la carte",
+    "connect": "Suivez-nous",
+    "connectText": "Suivez-nous pour des idées de voyage et des nouveautés exclusives",
+    "followOn": "Suivez-nous sur {name}",
+    "followers": "Abonnés",
+    "reviews": "Avis",
+    "faqBadge": "FAQ",
+    "faqTitle": "Questions fréquentes",
+    "faqHint": "Des réponses rapides aux questions courantes",
+    "q1": "Sous quel délai aurai-je une réponse ?",
+    "a1": "Nous répondons en général sous 1 heure pendant les heures de bureau et sous 24 heures le week-end.",
+    "q2": "Puis-je modifier ma réservation ?",
+    "q3": "Proposez-vous des tarifs de groupe ?",
+    "a3": "Oui ! Nous proposons des tarifs spéciaux dès 10 personnes. Contactez-nous pour un devis.",
+    "q4": "Quels moyens de paiement acceptez-vous ?",
+    "a4": "Nous acceptons les principales cartes bancaires via Stripe. Les portefeuilles disponibles s’affichent lors du paiement sécurisé.",
+    "more": "Encore des questions ?",
+    "askAssistant": "Demandez à notre assistant IA",
+    "tryAgain": "Veuillez réessayer.",
+    "fillAll": "Veuillez remplir tous les champs.",
+    "waitMoment": "Patientez un instant avant d’envoyer.",
+    "sendingMessage": "Envoi de votre message…",
+    "sent": "Votre message a été envoyé.",
+    "sendFailed": "Impossible d’envoyer votre message. Veuillez réessayer.",
+    "a2": "Contactez-nous au moins 24 heures avant le départ pour toute modification. Les annulations suivent notre barème publié (7 jours et 3 jours)."
   }
 }

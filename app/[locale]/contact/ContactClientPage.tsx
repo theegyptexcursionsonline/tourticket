@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Phone, Mail, MessageSquare, Facebook, Instagram, Twitter, Youtube, Loader2, MapPin, Clock, Send } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/routing';
+
 import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import Script from 'next/script';
@@ -27,13 +29,14 @@ declare global {
 // --- MODERN HERO SECTION COMPONENT ---
 // =================================================================
 function ModernHero() {
+  const t = useTranslations('contactPage');
   return (
     <div className="relative h-[600px] bg-gradient-to-br from-slate-950 via-slate-900 to-red-950 flex items-center justify-center text-white text-center px-4 overflow-hidden">
       {/* Background Image with Overlay */}
       <div className="absolute inset-0">
         <Image
           src="/about.png"
-          alt="Contact us background"
+          alt=""
           fill
           className="object-cover opacity-10"
           priority
@@ -59,8 +62,8 @@ function ModernHero() {
           className="inline-flex items-center gap-2 mb-6"
         >
           <span className="px-6 py-2.5 bg-gradient-to-r from-red-600/30 to-orange-600/30 border border-red-400/40 rounded-full text-sm font-semibold backdrop-blur-md shadow-lg shadow-red-500/20">
-            <span className="inline-block w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
-            24/7 Expert Support Available
+            <span className="inline-block w-2 h-2 bg-green-400 rounded-full me-2 animate-pulse"></span>
+            {t('support')}
           </span>
         </motion.div>
 
@@ -71,11 +74,11 @@ function ModernHero() {
           className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight mb-6"
         >
           <span className="bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
-            Get in
+            {t('titleStart')}
           </span>
           <br />
           <span className="bg-gradient-to-r from-red-500 via-orange-500 to-red-600 bg-clip-text text-transparent">
-            Touch
+            {t('titleEnd')}
           </span>
         </motion.h1>
 
@@ -85,9 +88,9 @@ function ModernHero() {
           transition={{ delay: 0.7, duration: 0.8 }}
           className="mt-6 text-lg sm:text-xl md:text-2xl max-w-3xl mx-auto text-slate-300 leading-relaxed font-light"
         >
-          Have a question? We&apos;re here to help you plan your perfect Egyptian adventure.
+          {t('intro')}
           <br />
-          <span className="text-red-400 font-medium">Our travel experts are ready to assist you.</span>
+          <span className="text-red-400 font-medium">{t('introEnd')}</span>
         </motion.p>
 
         {/* Trust Indicators */}
@@ -101,20 +104,20 @@ function ModernHero() {
             <svg className="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
             </svg>
-            <span>Verified Secure</span>
+            <span>{t('verified')}</span>
           </div>
           <div className="flex items-center gap-2">
             <svg className="w-5 h-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
               <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
               <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
             </svg>
-            <span>Reply in 1 Hour</span>
+            <span>{t('replyHour')}</span>
           </div>
           <div className="flex items-center gap-2">
             <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
             </svg>
-            <span>4.9/5 Rating</span>
+            <span>4.9/5 {t('rating')}</span>
           </div>
         </motion.div>
       </motion.div>
@@ -123,7 +126,7 @@ function ModernHero() {
       <div className="absolute bottom-0 left-0 right-0">
         <svg className="w-full h-24" viewBox="0 0 1440 120" fill="none" preserveAspectRatio="none">
           <path d="M0,64L48,69.3C96,75,192,85,288,80C384,75,480,53,576,48C672,43,768,53,864,58.7C960,64,1056,64,1152,58.7C1248,53,1344,43,1392,37.3L1440,32L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z" fill="white" fillOpacity="0.1"/>
-          <path d="M0,96L48,90.7C96,85,192,75,288,74.7C384,75,480,85,576,85.3C672,85,768,75,864,69.3C960,64,1056,64,1152,69.3C1248,75,1344,85,1392,90.7L1440,96L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z" fill="white"/>
+          <path d="M0,96L48,90.7C96,85,192,75,288,74.7C384,75,480,85,576,85.3C672,85,768,75,864,69.3C960,64,1056,64,1152,69.3C1248,75,1344,85,1392,90.7L1440,96L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z" fill="white" className="[html[data-storefront-theme=dark]_&]:fill-slate-900"/>
         </svg>
       </div>
     </div>
@@ -134,6 +137,7 @@ function ModernHero() {
 // --- CONTACT US PAGE COMPONENT ---
 // =================================================================
 export default function ContactClientPage() {
+  const t = useTranslations('contactPage');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -150,10 +154,10 @@ export default function ContactClientPage() {
   }, []);
 
   const socialLinks = [
-    { icon: Facebook, href: OFFICIAL_SOCIAL_LINKS.facebook },
-    { icon: Instagram, href: OFFICIAL_SOCIAL_LINKS.instagram },
-    { icon: Twitter, href: OFFICIAL_SOCIAL_LINKS.twitter },
-    { icon: Youtube, href: OFFICIAL_SOCIAL_LINKS.youtube },
+    { icon: Facebook, name: 'Facebook', href: OFFICIAL_SOCIAL_LINKS.facebook },
+    { icon: Instagram, name: 'Instagram', href: OFFICIAL_SOCIAL_LINKS.instagram },
+    { icon: Twitter, name: 'X', href: OFFICIAL_SOCIAL_LINKS.twitter },
+    { icon: Youtube, name: 'YouTube', href: OFFICIAL_SOCIAL_LINKS.youtube },
   ];
 
   const openChatbot = (e: React.MouseEvent) => {
@@ -176,13 +180,13 @@ export default function ContactClientPage() {
     // Honeypot check - if filled, it's a bot
     if (formData.website) {
       console.log('Bot detected via honeypot');
-      toast.error('Please try again.');
+      toast.error(t('tryAgain'));
       return;
     }
 
     // Basic validation
     if (!formData.name || !formData.email || !formData.message) {
-      toast.error('Please fill out all fields.');
+      toast.error(t('fillAll'));
       return;
     }
 
@@ -190,12 +194,12 @@ export default function ContactClientPage() {
     const timeSinceLoad = Date.now() - formLoadTime.current;
     if (timeSinceLoad < 3000) {
       console.log('Submission too fast - possible bot');
-      toast.error('Please wait a moment before submitting.');
+      toast.error(t('waitMoment'));
       return;
     }
 
     setIsLoading(true);
-    const toastId = toast.loading('Sending your message...');
+    const toastId = toast.loading(t('sendingMessage'));
 
     try {
       // Get reCAPTCHA token
@@ -231,15 +235,16 @@ export default function ContactClientPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Something went wrong');
+        throw new Error(result.error || `Contact form answered ${response.status}`);
       }
 
-      toast.success('Message sent successfully!', { id: toastId });
+      toast.success(t('sent'), { id: toastId });
       setFormData({ name: '', email: '', message: '', website: '' }); // Reset form
       formLoadTime.current = Date.now(); // Reset timer
 
     } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : 'Failed to send message.', { id: toastId });
+      console.error('Contact form error:', error);
+      toast.error(t('sendFailed'), { id: toastId });
     } finally {
       setIsLoading(false);
     }
@@ -284,13 +289,13 @@ export default function ContactClientPage() {
                   <div className="p-4 bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl shadow-lg shadow-red-500/30 group-hover:shadow-red-500/50 transition-all mb-4 group-hover:scale-110 transform">
                     <Phone size={28} className="text-white" />
                   </div>
-                  <h3 className="font-bold text-slate-900 mb-2 text-lg">Call Us</h3>
+                  <h3 className="font-bold text-slate-900 mb-2 text-lg">{t('callUs')}</h3>
                   <a href="tel:+201142255624" className="text-red-600 font-bold hover:text-red-700 text-xl mb-3 hover:scale-105 transition-transform inline-block">
                     <bdi dir="ltr">+20 11 42255624</bdi>
                   </a>
                   <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full">
                     <Clock size={14} className="text-green-500" />
-                    <span className="font-medium">Available 24/7</span>
+                    <span className="font-medium">{t('available')}</span>
                   </div>
                 </div>
               </div>
@@ -311,7 +316,7 @@ export default function ContactClientPage() {
                   <div className="p-4 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl shadow-lg shadow-blue-500/30 group-hover:shadow-blue-500/50 transition-all mb-4 group-hover:scale-110 transform">
                     <Mail size={28} className="text-white" />
                   </div>
-                  <h3 className="font-bold text-slate-900 mb-2 text-lg">Email Us</h3>
+                  <h3 className="font-bold text-slate-900 mb-2 text-lg">{t('emailUs')}</h3>
                   <a
                     href="mailto:booking@egypt-excursionsonline.com"
                     className="text-blue-600 font-semibold hover:text-blue-700 text-sm break-all hover:scale-105 transition-transform inline-block mb-3"
@@ -322,7 +327,7 @@ export default function ContactClientPage() {
                     <svg className="w-3.5 h-3.5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6z" />
                     </svg>
-                    <span className="font-medium">Reply within 1 hour</span>
+                    <span className="font-medium">{t('replyHour')}</span>
                   </div>
                 </div>
               </div>
@@ -344,11 +349,11 @@ export default function ContactClientPage() {
                   <div className="p-4 bg-gradient-to-br from-green-500 to-emerald-500 rounded-2xl shadow-lg shadow-green-500/30 group-hover:shadow-green-500/50 transition-all mb-4 group-hover:scale-110 transform">
                     <MessageSquare size={28} className="text-white" />
                   </div>
-                  <h3 className="font-bold text-slate-900 mb-2 text-lg">AI Trip Assistant</h3>
-                  <p className="text-green-600 font-bold text-lg mb-3">Ask about Egypt tours</p>
+                  <h3 className="font-bold text-slate-900 mb-2 text-lg">{t('assistant')}</h3>
+                  <p className="text-green-600 font-bold text-lg mb-3">{t('assistantHint')}</p>
                   <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full">
                     <span className="inline-block w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-                    <span className="font-medium">Grounded AI answers</span>
+                    <span className="font-medium">{t('assistantBadge')}</span>
                   </div>
                 </div>
               </div>
@@ -375,9 +380,9 @@ export default function ContactClientPage() {
                     </div>
                     <div className="flex-1">
                       <h2 className="text-3xl font-black text-slate-900 mb-2 bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
-                        Send us a Message
+                        {t('formTitle')}
                       </h2>
-                      <p className="text-slate-600 font-medium">We&apos;ll get back to you within 24 hours</p>
+                      <p className="text-slate-600 font-medium">{t('formHint')}</p>
 
                       {/* Security badge */}
                       <div className="flex items-center gap-2 mt-3">
@@ -385,7 +390,7 @@ export default function ContactClientPage() {
                           <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                           </svg>
-                          <span className="text-xs font-semibold text-green-700">Secure & Protected</span>
+                          <span className="text-xs font-semibold text-green-700">{t('secure')}</span>
                         </div>
                       </div>
                     </div>
@@ -396,7 +401,7 @@ export default function ContactClientPage() {
                     <div className="group">
                       <label htmlFor="name" className="block text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-2">
                         <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                        Full Name
+                        {t('name')}
                       </label>
                       <div className="relative">
                         <input
@@ -404,7 +409,7 @@ export default function ContactClientPage() {
                           id="name"
                           value={formData.name}
                           onChange={handleInputChange}
-                          placeholder="John Doe"
+                          placeholder={t('namePlaceholder')}
                           className="w-full px-5 py-4 bg-white border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all placeholder:text-slate-400 font-medium text-slate-900 hover:border-slate-300 shadow-sm"
                           required
                         />
@@ -414,7 +419,7 @@ export default function ContactClientPage() {
                     <div className="group">
                       <label htmlFor="email" className="block text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-2">
                         <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                        Email Address
+                        {t('email')}
                       </label>
                       <div className="relative">
                         <input
@@ -434,7 +439,7 @@ export default function ContactClientPage() {
                   <div className="group">
                     <label htmlFor="message" className="block text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-2">
                       <span className="w-1.5 h-1.5 bg-purple-500 rounded-full"></span>
-                      Your Message
+                      {t('message')}
                     </label>
                     <div className="relative">
                       <textarea
@@ -442,7 +447,7 @@ export default function ContactClientPage() {
                         rows={6}
                         value={formData.message}
                         onChange={handleInputChange}
-                        placeholder="Tell us how we can help you plan your perfect Egyptian adventure..."
+                        placeholder={t('messagePlaceholder')}
                         className="w-full px-5 py-4 bg-white border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all resize-none placeholder:text-slate-400 font-medium text-slate-900 hover:border-slate-300 shadow-sm"
                         required
                       ></textarea>
@@ -483,11 +488,11 @@ export default function ContactClientPage() {
                       {isLoading ? (
                         <>
                           <Loader2 className="animate-spin" size={22} />
-                          <span>Sending...</span>
+                          <span>{t('sending')}</span>
                         </>
                       ) : (
                         <>
-                          <span>Send Message</span>
+                          <span>{t('send')}</span>
                           <Send size={20} className="group-hover:translate-x-1 group-hover:-translate-y-0.5 transition-transform" />
                         </>
                       )}
@@ -501,14 +506,14 @@ export default function ContactClientPage() {
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
                         </svg>
-                        <span className="font-semibold">SSL Encrypted</span>
+                        <span className="font-semibold">{t('ssl')}</span>
                       </div>
                       <span className="text-slate-300">•</span>
                       <div className="flex items-center gap-1.5 text-blue-600">
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                         </svg>
-                        <span className="font-semibold">Spam Protected</span>
+                        <span className="font-semibold">{t('spam')}</span>
                       </div>
                       <span className="text-slate-300">•</span>
                       <div className="flex items-center gap-1.5 text-purple-600">
@@ -516,22 +521,23 @@ export default function ContactClientPage() {
                           <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
                           <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                         </svg>
-                        <span className="font-semibold">GDPR Compliant</span>
+                        <span className="font-semibold">{t('gdpr')}</span>
                       </div>
                     </div>
 
                     <p className="text-xs text-slate-500 text-center leading-relaxed">
-                      By submitting this form, you agree to our{' '}
-                      <Link href="/privacy" className="text-red-600 hover:text-red-700 font-medium underline">privacy policy</Link>
-                      {' '}and{' '}
-                      <Link href="/terms" className="text-red-600 hover:text-red-700 font-medium underline">terms of service</Link>.
+                      {t.rich('consent', {
+                        privacy: (words) => <Link href="/privacy" className="text-red-600 hover:text-red-700 font-medium underline">{words}</Link>,
+                        terms: (words) => <Link href="/terms" className="text-red-600 hover:text-red-700 font-medium underline">{words}</Link>,
+                      })}
                     </p>
 
                     {process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY && (
                       <p className="text-xs text-slate-400 text-center leading-relaxed">
-                        This site is protected by reCAPTCHA and the Google{' '}
-                        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">Privacy Policy</a> and{' '}
-                        <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">Terms of Service</a> apply.
+                        {t.rich('recaptcha', {
+                          privacy: (words) => <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">{words}</a>,
+                          terms: (words) => <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">{words}</a>,
+                        })}
                       </p>
                     )}
                   </div>
@@ -558,21 +564,21 @@ export default function ContactClientPage() {
                     <div className="p-2.5 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl shadow-lg shadow-red-500/30">
                       <Clock size={22} className="text-white" />
                     </div>
-                    <h3 className="font-black text-xl">Office Hours</h3>
+                    <h3 className="font-black text-xl">{t('hours')}</h3>
                   </div>
 
                   <div className="space-y-4 text-sm">
                     <div className="flex justify-between items-center py-3 border-b border-white/10 group hover:border-red-400/30 transition-colors">
-                      <span className="text-slate-400 group-hover:text-slate-300 transition-colors">Monday - Friday</span>
-                      <span className="font-bold text-white">9:00 AM - 6:00 PM</span>
+                      <span className="text-slate-400 group-hover:text-slate-300 transition-colors">{t('weekdays')}</span>
+                      <span className="font-bold text-white">{t('weekdayHours')}</span>
                     </div>
                     <div className="flex justify-between items-center py-3 border-b border-white/10 group hover:border-red-400/30 transition-colors">
-                      <span className="text-slate-400 group-hover:text-slate-300 transition-colors">Saturday</span>
-                      <span className="font-bold text-white">10:00 AM - 4:00 PM</span>
+                      <span className="text-slate-400 group-hover:text-slate-300 transition-colors">{t('saturday')}</span>
+                      <span className="font-bold text-white">{t('saturdayHours')}</span>
                     </div>
                     <div className="flex justify-between items-center py-3 group">
-                      <span className="text-slate-400 group-hover:text-slate-300 transition-colors">Sunday</span>
-                      <span className="font-bold text-red-400">Closed</span>
+                      <span className="text-slate-400 group-hover:text-slate-300 transition-colors">{t('sunday')}</span>
+                      <span className="font-bold text-red-400">{t('closed')}</span>
                     </div>
                   </div>
 
@@ -580,7 +586,7 @@ export default function ContactClientPage() {
                     <div className="flex items-start gap-2">
                       <span className="text-lg">⚡</span>
                       <p className="text-xs text-red-100 leading-relaxed font-medium">
-                        Emergency support available 24/7 via phone and live chat
+                        {t('emergency')}
                       </p>
                     </div>
                   </div>
@@ -597,24 +603,28 @@ export default function ContactClientPage() {
                     <div className="p-2.5 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl shadow-lg shadow-red-500/20">
                       <MapPin size={22} className="text-white" />
                     </div>
-                    <h3 className="font-black text-xl text-slate-900">Visit Us</h3>
+                    <h3 className="font-black text-xl text-slate-900">{t('visitUs')}</h3>
                   </div>
 
                   <div className="space-y-4">
                     <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
                       <p className="font-bold text-slate-900 mb-1">Egypt Excursions Online</p>
-                      <p className="text-sm text-slate-600">Cairo, Egypt</p>
+                      <p className="text-sm text-slate-600">{t('city')}</p>
                     </div>
 
                     <p className="text-sm text-slate-600 leading-relaxed">
-                      Located in the heart of Cairo, we&apos;re ready to help you plan your perfect Egyptian adventure. Visit us for personalized consultation.
+                      {t('visitText')}
                     </p>
 
-                    {/* Map link button */}
-                    <button className="w-full px-4 py-3 bg-gradient-to-r from-slate-900 to-slate-800 hover:from-slate-800 hover:to-slate-700 text-white rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl">
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=Egypt+Excursions+Online+Cairo"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full px-4 py-3 bg-gradient-to-r from-slate-900 to-slate-800 hover:from-slate-800 hover:to-slate-700 text-white rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl"
+                    >
                       <MapPin size={16} />
-                      <span>View on Map</span>
-                    </button>
+                      <span>{t('viewMap')}</span>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -625,11 +635,11 @@ export default function ContactClientPage() {
                 <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-purple-200/30 to-pink-200/30 rounded-full blur-2xl" />
 
                 <div className="relative z-10">
-                  <h3 className="font-black text-xl text-slate-900 mb-3">Connect With Us</h3>
-                  <p className="text-slate-600 text-sm mb-6 font-medium">Follow us for travel inspiration and exclusive updates</p>
+                  <h3 className="font-black text-xl text-slate-900 mb-3">{t('connect')}</h3>
+                  <p className="text-slate-600 text-sm mb-6 font-medium">{t('connectText')}</p>
 
                   <div className="grid grid-cols-4 gap-3">
-                    {socialLinks.map(({ icon: Icon, href }, i) => (
+                    {socialLinks.map(({ icon: Icon, name, href }, i) => (
                       <motion.a
                         key={i}
                         href={href}
@@ -638,7 +648,7 @@ export default function ContactClientPage() {
                         whileHover={{ scale: 1.1, y: -4 }}
                         whileTap={{ scale: 0.95 }}
                         className="aspect-square rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white flex items-center justify-center hover:from-red-600 hover:to-orange-600 transition-all shadow-lg hover:shadow-2xl hover:shadow-red-500/30 group"
-                        aria-label={`Follow us on ${Icon.displayName || 'social media'}`}
+                        aria-label={t('followOn', { name })}
                       >
                         <Icon size={22} className="group-hover:scale-110 transition-transform" />
                       </motion.a>
@@ -649,17 +659,17 @@ export default function ContactClientPage() {
                   <div className="mt-6 pt-6 border-t border-slate-200 flex items-center justify-center gap-6 text-xs text-slate-600">
                     <div className="text-center">
                       <p className="font-black text-xl text-slate-900 mb-1">10K+</p>
-                      <p className="font-medium">Followers</p>
+                      <p className="font-medium">{t('followers')}</p>
                     </div>
                     <div className="w-px h-8 bg-slate-200" />
                     <div className="text-center">
                       <p className="font-black text-xl text-slate-900 mb-1">4.9</p>
-                      <p className="font-medium">Rating</p>
+                      <p className="font-medium">{t('rating')}</p>
                     </div>
                     <div className="w-px h-8 bg-slate-200" />
                     <div className="text-center">
                       <p className="font-black text-xl text-slate-900 mb-1">500+</p>
-                      <p className="font-medium">Reviews</p>
+                      <p className="font-medium">{t('reviews')}</p>
                     </div>
                   </div>
                 </div>
@@ -693,39 +703,39 @@ export default function ContactClientPage() {
                     <svg className="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
                     </svg>
-                    <span className="text-sm font-bold text-red-700">FAQ</span>
+                    <span className="text-sm font-bold text-red-700">{t('faqBadge')}</span>
                   </motion.div>
 
                   <h2 className="text-4xl md:text-5xl font-black text-slate-900 mb-4 bg-gradient-to-r from-slate-900 via-red-900 to-slate-900 bg-clip-text text-transparent">
-                    Frequently Asked Questions
+                    {t('faqTitle')}
                   </h2>
-                  <p className="text-slate-600 font-medium text-lg">Quick answers to common questions</p>
+                  <p className="text-slate-600 font-medium text-lg">{t('faqHint')}</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-6xl mx-auto">
                   {[
                     {
                       icon: "⏱️",
-                      question: "How quickly will I get a response?",
-                      answer: "We typically respond to emails within 1 hour during business hours and within 24 hours on weekends.",
+                      question: t('q1'),
+                      answer: t('a1'),
                       color: "from-blue-500 to-cyan-500"
                     },
                     {
                       icon: "📝",
-                      question: "Can I modify my booking?",
-                      answer: "Contact us at least 24 hours before departure for modifications. Cancellations follow the published 7-day/3-day tiered refund policy.",
+                      question: t('q2'),
+                      answer: t('a2'),
                       color: "from-purple-500 to-pink-500"
                     },
                     {
                       icon: "👥",
-                      question: "Do you offer group discounts?",
-                      answer: "Absolutely! We offer special rates for groups of 10 or more. Contact us for a custom quote.",
+                      question: t('q3'),
+                      answer: t('a3'),
                       color: "from-green-500 to-emerald-500"
                     },
                     {
                       icon: "💳",
-                      question: "What payment methods do you accept?",
-                      answer: "We accept major credit and debit cards through Stripe. Any eligible wallet options are shown securely during checkout.",
+                      question: t('q4'),
+                      answer: t('a4'),
                       color: "from-orange-500 to-red-500"
                     }
                   ].map((faq, index) => (
@@ -745,7 +755,7 @@ export default function ContactClientPage() {
                           </div>
                           <h4 className="font-black text-slate-900 text-lg leading-tight pt-2">{faq.question}</h4>
                         </div>
-                        <p className="text-slate-600 leading-relaxed font-medium pl-16">{faq.answer}</p>
+                        <p className="text-slate-600 leading-relaxed font-medium ps-16">{faq.answer}</p>
                       </div>
                     </motion.div>
                   ))}
@@ -758,13 +768,13 @@ export default function ContactClientPage() {
                   transition={{ delay: 1 }}
                   className="mt-10 text-center"
                 >
-                  <p className="text-slate-600 mb-4 font-medium">Still have questions?</p>
+                  <p className="text-slate-600 mb-4 font-medium">{t('more')}</p>
                   <button
                     onClick={openChatbot}
                     className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white rounded-xl font-bold shadow-xl hover:shadow-2xl hover:shadow-red-500/30 transition-all hover:scale-105"
                   >
                     <MessageSquare size={20} />
-                    <span>Ask our AI trip assistant</span>
+                    <span>{t('askAssistant')}</span>
                   </button>
                 </motion.div>
               </div>

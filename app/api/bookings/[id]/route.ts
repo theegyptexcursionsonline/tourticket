@@ -3,12 +3,11 @@ import { isRecordId } from '@/lib/utils/recordId';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Booking from '@/lib/models/Booking';
-import Tour from '@/lib/models/Tour';
 import User from '@/lib/models/user';
-import Destination from '@/lib/models/Destination';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
+import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
-import type { PopulatedBookingTour, PopulatedBookingUser } from '@/lib/types/populatedBooking';
+import type { PopulatedBookingUser } from '@/lib/types/populatedBooking';
 
 // GET - Fetch a single booking by ID (user must own the booking)
 export async function GET(
@@ -27,17 +26,9 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'A valid booking ID is required' }, { status: 400 });
     }
 
+    const locale = bookingLocale(request);
     const booking = await Booking.findOne({ _id: id, user: userId, ...DEFAULT_TENANT_FILTER })
-      .populate({
-        path: 'tour',
-        model: Tour,
-        select: 'title slug image images duration rating discountPrice destination',
-        populate: {
-          path: 'destination',
-          model: Destination,
-          select: 'name slug',
-        },
-      })
+      .populate(customerTourPopulate(locale))
       .populate({
         path: 'user',
         model: User,
@@ -53,7 +44,6 @@ export async function GET(
     }
 
     const bookingUser = booking.user as unknown as PopulatedBookingUser;
-    const bookingTour = booking.tour as unknown as PopulatedBookingTour;
 
     // Verify ownership
     if (bookingUser._id.toString() !== userId) {
@@ -70,10 +60,7 @@ export async function GET(
       bookingDate: booking.date,
       bookingTime: booking.time,
       participants: booking.guests,
-      tour: bookingTour ? {
-        ...bookingTour,
-        id: bookingTour._id,
-      } : null,
+      tour: customerTour(booking.tour, locale),
       user: bookingUser ? {
         ...bookingUser,
         id: bookingUser._id,

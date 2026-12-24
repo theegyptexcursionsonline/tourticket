@@ -3,16 +3,18 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Tour as TourType, Category, Destination } from '@/types';
 import TourCard from '@/components/user/TourCard';
-import { Star, Search as SearchIcon, SlidersHorizontal } from 'lucide-react';
+import { Loader2, Star, Search as SearchIcon, SlidersHorizontal } from 'lucide-react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 interface SearchClientProps {
   initialTours: TourType[];
   categories: Category[];
   destinations: Destination[];
+  /** Whether any tour has a score that real reviews back; without one there is nothing to filter or sort by. */
+  hasRatings?: boolean;
 }
 
 const normalizeArrayParam = (val: string | null | undefined) => {
@@ -53,6 +55,35 @@ export function filtersFromParams(params: { get(name: string): string | null } |
   };
 }
 
+const PAGE_SIZE = 24;
+// Going back to a long list reopens it where it was, in one request.
+const MAX_RESTORED_PAGES = 20;
+
+function useDebounced<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debounced;
+}
+
+/** One page of results; a plain list is a complete answer. */
+async function requestTours(query: string, locale: string, page: number, limit: number, signal: AbortSignal) {
+  const params = new URLSearchParams(query);
+  params.set('locale', locale);
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  const res = await fetch(`/api/search/tours?${params.toString()}`, { signal });
+  if (!res.ok) throw new Error(`Failed to fetch tours (${res.status})`);
+  const data = await res.json();
+  const tours: TourType[] = Array.isArray(data) ? data : data?.tours ?? [];
+  const total = Array.isArray(data) ? data.length : Number(data?.pagination?.total) || tours.length;
+  return { tours, total };
+}
+
+const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
+
 // Skeleton Loader Component
 const TourCardSkeleton = () => (
   <div className="bg-white rounded-lg shadow-md overflow-hidden animate-pulse">
@@ -68,8 +99,9 @@ const TourCardSkeleton = () => (
   </div>
 );
 
-const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categories = [], destinations = [] }) => {
+const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categories = [], destinations = [], hasRatings = false }) => {
   const t = useTranslations('searchPage');
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -99,6 +131,10 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
 
   // component logic state
   const [tours, setTours] = useState<TourType[]>(initialTours || []);
+  const [total, setTotal] = useState(initialTours?.length || 0);
+  const [page, setPage] = useState(1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true); // Always start with loading true
   // "The search failed" and "this catalogue has nothing to show" are different
   // answers. Collapsing them is how a 500 from the duration filter looked, for
@@ -108,7 +144,12 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
   const [retryToken, setRetryToken] = useState(0);
   const [isMobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const isFirstMount = useRef(true);
+  // Pages the link was left at ("Show more" keeps the number in the URL), used
+  // by the first request only; any new filter starts again from the top.
+  const restorePages = useRef(Math.min(Math.max(Math.trunc(Number(searchParams?.get('page'))) || 1, 1), MAX_RESTORED_PAGES));
+  // The query the list on screen answers, and the "Show more" request for it.
+  const listQuery = useRef('');
+  const moreRequest = useRef<AbortController | null>(null);
 
   // The URL is read through a string, never through the object next/navigation
   // hands back. That object is a new instance on every navigation, and this
@@ -119,6 +160,7 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
   // The router is reached through a ref too. Nothing about navigation belongs
   // in the dependency list of an effect that navigates.
   const routerRef = useRef(router);
+  const writtenKey = useRef<string | null>(null);
   useEffect(() => {
     searchParamsKeyRef.current = searchParamsKey;
     routerRef.current = router;
@@ -126,6 +168,9 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
 
   // parse initial filters from URL on mount
   useEffect(() => {
+    // The address this page wrote itself is already on screen. Reading it back
+    // took the letters typed since then out of the search box.
+    if (searchParamsKey === writtenKey.current) return;
     const { q, categories: cats, destinations: dests, priceRange: price, durations, ratings, sortBy: sort } = filtersFromParams(searchParams);
 
     // normalizeArrayParam builds a fresh array each call, so setting state
@@ -134,33 +179,21 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
     const sameList = (a: readonly (string | number)[], b: readonly (string | number)[]) =>
       a.length === b.length && a.every((item, index) => item === b[index]);
 
-    setSearchQuery((previous) => (previous === q ? previous : q));
-    setSelectedCategories((previous) => (sameList(previous, cats) ? previous : cats));
-    setSelectedDestinations((previous) => (sameList(previous, dests) ? previous : dests));
-    if (price) {
-      const [min, max] = price;
-      setPriceRange((previous) => (previous[0] === min && previous[1] === max ? previous : [min, max]));
-    }
-    setSelectedDurations((previous) => (sameList(previous, durations) ? previous : durations));
-    setSelectedRatings((previous) => (sameList(previous, ratings) ? previous : ratings));
-    setSortBy((previous) => (previous === sort ? previous : sort));
+    queueMicrotask(() => {
+      setSearchQuery((previous) => (previous === q ? previous : q));
+      setSelectedCategories((previous) => (sameList(previous, cats) ? previous : cats));
+      setSelectedDestinations((previous) => (sameList(previous, dests) ? previous : dests));
+      if (price) {
+        const [min, max] = price;
+        setPriceRange((previous) => (previous[0] === min && previous[1] === max ? previous : [min, max]));
+      }
+      setSelectedDurations((previous) => (sameList(previous, durations) ? previous : durations));
+      setSelectedRatings((previous) => (sameList(previous, ratings) ? previous : ratings));
+      setSortBy((previous) => (previous === sort ? previous : sort));
+    });
   }, [searchParamsKey]);
 
-  // Debounce input for text search
-  const useDebounce = (value: string, delay: number) => {
-    const [debouncedValue, setDebouncedValue] = useState(value);
-    useEffect(() => {
-        const handler = setTimeout(() => {
-            setDebouncedValue(value);
-        }, delay);
-        return () => {
-            clearTimeout(handler);
-        };
-    }, [value, delay]);
-    return debouncedValue;
-  };
-  
-  const debouncedQuery = useDebounce(searchQuery, 300);
+  const debouncedQuery = useDebounced(searchQuery, 300);
 
   const handleFilterChange = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, value: T) => {
     setter((previous) => previous.includes(value) ? previous.filter((item) => item !== value) : [...previous, value]);
@@ -184,35 +217,19 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
   const destinationsKey = selectedDestinations.join(',');
   const durationsKey = selectedDurations.join(',');
   const ratingsKey = selectedRatings.join(',');
-  const priceKey = `${priceRange[0]}-${priceRange[1]}`;
+  // The slider moves through many values on its way; only where it rests is a search.
+  const priceKey = useDebounced(`${priceRange[0]}-${priceRange[1]}`, 300);
 
   // Fetch tours whenever filters change
   useEffect(() => {
     const controller = new AbortController();
     
+    moreRequest.current?.abort();
+
     const fetchTours = async () => {
-      // On first mount with no params, fetch ALL published tours
-      if (isFirstMount.current && searchParams.toString() === '') {
-          setIsLoading(true);
-          isFirstMount.current = false;
-          try {
-            const res = await fetch('/api/search/tours', { signal: controller.signal });
-            if (!res.ok) throw new Error(`Failed to fetch tours (${res.status})`);
-            const data = await res.json();
-            setTours(Array.isArray(data) ? data : []);
-            setLoadFailed(false);
-          } catch (error: unknown) {
-            if (!(error instanceof DOMException && error.name === 'AbortError')) {
-              console.error('Initial tours fetch error:', error);
-              setLoadFailed(true);
-            }
-          } finally {
-            setIsLoading(false);
-          }
-          return;
-      }
-      
       setIsLoading(true);
+      setIsLoadingMore(false);
+      setMoreFailed(false);
 
       const params = new URLSearchParams();
 
@@ -229,29 +246,33 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
       params.set('sortBy', sortBy);
 
       const newQuery = params.toString();
+      const pages = restorePages.current;
+      const newUrlQuery = pages > 1 ? `${newQuery}&page=${pages}` : newQuery;
       // Only rewrite the URL when it would actually change. Replacing it with
       // an identical value still produces a fresh navigation, which is how this
       // effect used to re-enter itself and abort its own request every pass.
-      if (newQuery !== searchParamsKeyRef.current) {
-        routerRef.current.replace(`${pathname}?${newQuery}`, { scroll: false });
+      // A plain /search link already asks for the default list.
+      const isDefault = newUrlQuery === 'sortBy=relevance' && searchParamsKeyRef.current === '';
+      if (newUrlQuery !== searchParamsKeyRef.current && !isDefault) {
+        writtenKey.current = newUrlQuery;
+        routerRef.current.replace(`${pathname}?${newUrlQuery}`, { scroll: false });
       }
 
       try {
-        // Use MongoDB search directly for better performance and complete results
-        // This shows ALL published tours (not limited by Algolia's caps)
-        const res = await fetch(`/api/search/tours?${newQuery}`, { signal: controller.signal });
-        if (!res.ok) throw new Error(`Failed to fetch tours (${res.status})`);
-        const data = await res.json();
-        setTours(Array.isArray(data) ? data : []);
+        const result = await requestTours(newQuery, locale, 1, PAGE_SIZE * pages, controller.signal);
+        restorePages.current = 1;
+        listQuery.current = newQuery;
+        setTours(result.tours);
+        setTotal(result.total);
+        setPage(pages);
         setLoadFailed(false);
       } catch (error: unknown) {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) {
-          console.error('Search fetch error:', error);
-          setLoadFailed(true);
-        }
-      } finally {
-        setIsLoading(false);
+        // A replaced request leaves the screen to the one that replaced it.
+        if (isAbort(error)) return;
+        console.error('Search fetch error:', error);
+        setLoadFailed(true);
       }
+      setIsLoading(false);
     };
     
     fetchTours();
@@ -271,7 +292,37 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
     sortBy,
     pathname,
     retryToken,
+    locale,
   ]);
+
+  const showMore = async () => {
+    moreRequest.current?.abort();
+    const controller = new AbortController();
+    moreRequest.current = controller;
+    const query = listQuery.current;
+    const next = page + 1;
+    setIsLoadingMore(true);
+    setMoreFailed(false);
+    try {
+      const result = await requestTours(query, locale, next, PAGE_SIZE, controller.signal);
+      setTours((shown) => {
+        const seen = new Set(shown.map((tour) => String(tour._id)));
+        return [...shown, ...result.tours.filter((tour) => !seen.has(String(tour._id)))];
+      });
+      setTotal(result.total);
+      setPage(next);
+      writtenKey.current = `${query}&page=${next}`;
+      window.history.replaceState(null, '', `${window.location.pathname}?${query}&page=${next}`);
+    } catch (error: unknown) {
+      if (isAbort(error)) return;
+      console.error('Show more tours error:', error);
+      setMoreFailed(true);
+    }
+    setIsLoadingMore(false);
+  };
+
+  useEffect(() => () => moreRequest.current?.abort(), []);
+  const hasMore = page * PAGE_SIZE < total;
 
   // --- Render ---
   return (
@@ -293,9 +344,10 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('searchPlaceholder')}
-              className="w-full pl-12 pr-4 py-3 border border-slate-300 rounded-full focus:ring-2 focus:ring-red-500 focus:border-red-500 shadow-sm"
+              aria-label={t('searchPlaceholder')}
+              className="w-full ps-12 pe-4 py-3 border border-slate-300 rounded-full focus:ring-2 focus:ring-red-500 focus:border-red-500 shadow-sm"
             />
-            <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
+            <SearchIcon className="absolute start-4 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
           </div>
         </div>
       </div>
@@ -304,31 +356,33 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
           <div className="lg:col-span-1">
             <div className="lg:hidden mb-4">
-              <button onClick={() => setMobileFiltersOpen(!isMobileFiltersOpen)} className="flex items-center justify-center w-full px-4 py-2 bg-white border border-slate-300 rounded-lg shadow-sm">
-                <SlidersHorizontal className="w-5 h-5 mr-2 text-slate-600" />
+              <button type="button" aria-expanded={isMobileFiltersOpen} onClick={() => setMobileFiltersOpen(!isMobileFiltersOpen)} className="flex items-center justify-center w-full px-4 py-2 bg-white border border-slate-300 rounded-lg shadow-sm">
+                <SlidersHorizontal className="w-5 h-5 me-2 text-slate-600" />
                 <span>{isMobileFiltersOpen ? t('hideFilters') : t('showFilters')}</span>
               </button>
-              {isMobileFiltersOpen && <div className="mt-3"><FilterSidebar /></div>}
+              {isMobileFiltersOpen && <div className="mt-3">{renderFilters()}</div>}
             </div>
-            <div className="hidden lg:block"><FilterSidebar /></div>
+            <div className="hidden lg:block">{renderFilters()}</div>
           </div>
 
           <div className="lg:col-span-3">
             <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 pb-4 border-b border-slate-200">
-              <p className="text-sm text-slate-600 mb-2 sm:mb-0">
-                {isLoading ? t('searching') : t('showingResults', { count: tours.length })}
+              <p className="text-sm text-slate-600 mb-2 sm:mb-0" role="status">
+                {isLoading
+                  ? t('searching')
+                  : hasMore ? t('showingSome', { shown: tours.length, total }) : t('showingResults', { count: tours.length })}
               </p>
               <div className="flex items-center gap-2">
                 <label htmlFor="sort" className="text-sm font-medium text-slate-700">{t('sortBy')}</label>
                 <select id="sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="border-slate-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-sm">
                   <option value="relevance">{t('sortOptions.relevance')}</option>
-                  <option value="rating">{t('sortOptions.rating')}</option>
+                  {(hasRatings || sortBy === 'rating') && <option value="rating">{t('sortOptions.rating')}</option>}
                   <option value="price-asc">{t('sortOptions.priceLowToHigh')}</option>
                   <option value="price-desc">{t('sortOptions.priceHighToLow')}</option>
                 </select>
               </div>
             </div>
-            <TourGrid />
+            {renderTours()}
           </div>
         </div>
       </main>
@@ -338,7 +392,9 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
     </>
   );
   
-  function FilterSidebar() {
+  // Plain functions, not components: a component declared here is a new one on
+  // every render, so the price slider lost its drag and the lists their scroll.
+  function renderFilters() {
       return (
         <aside className="bg-white p-6 rounded-lg shadow-sm border border-slate-200 sticky top-6">
           <div className="flex justify-between items-center mb-6">
@@ -349,9 +405,9 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
             {/* Categories */}
             <div>
               <h3 className="font-semibold mb-2">{t('categories')}</h3>
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+              <div className="space-y-2 max-h-60 overflow-y-auto pe-2">
                 {categories.map((category) => (
-                  <label key={category._id} className="flex items-center space-x-2 cursor-pointer">
+                  <label key={category._id} className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={selectedCategories.includes(String(category._id))}
@@ -366,9 +422,9 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
             {/* Destinations */}
             <div>
               <h3 className="font-semibold mb-2">{t('destinations')}</h3>
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+              <div className="space-y-2 max-h-60 overflow-y-auto pe-2">
                 {destinations.map((dest) => (
-                  <label key={dest._id} className="flex items-center space-x-2 cursor-pointer">
+                  <label key={dest._id} className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={selectedDestinations.includes(String(dest._id))}
@@ -387,6 +443,7 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
                 type="range"
                 min={0}
                 max={500}
+                aria-label={t('priceRange')}
                 value={priceRange[1]}
                 onChange={(e) => setPriceRange([0, Number(e.target.value)])}
                 className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer"
@@ -401,7 +458,7 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
               <h3 className="font-semibold mb-2">{t('duration.title')}</h3>
               <div className="space-y-2">
                 {durationOptions.map((opt) => (
-                  <label key={opt.value} className="flex items-center space-x-2 cursor-pointer">
+                  <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={selectedDurations.includes(opt.value)}
@@ -414,11 +471,11 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
               </div>
             </div>
             {/* Rating */}
-            <div>
+            {(hasRatings || selectedRatings.length > 0) && <div>
               <h3 className="font-semibold mb-2">{t('rating')}</h3>
               <div className="space-y-2">
                 {ratingOptions.map((opt) => (
-                  <label key={opt.value} className="flex items-center space-x-2 cursor-pointer">
+                  <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={selectedRatings.includes(opt.value)}
@@ -436,13 +493,13 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
                   </label>
                 ))}
               </div>
-            </div>
+            </div>}
           </div>
         </aside>
       );
   }
   
-  function TourGrid() {
+  function renderTours() {
     if (isLoading) {
       // Show skeleton loaders while loading (12 skeletons for better UX)
       return (
@@ -494,11 +551,27 @@ const SearchClient: React.FC<SearchClientProps> = ({ initialTours = [], categori
     }
 
     return (
+      <>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {tours.map((tour, index) => (
           <TourCard key={String(tour._id ?? tour.id ?? tour.slug ?? index)} tour={tour} />
         ))}
       </div>
+      {hasMore && (
+        <div className="mt-10 text-center">
+          {moreFailed && <p role="alert" className="mb-3 text-sm text-red-700">{t('searchFailedDescription')}</p>}
+          <button
+            type="button"
+            onClick={showMore}
+            disabled={isLoadingMore}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-red-600 px-8 py-3 font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-60"
+          >
+            {isLoadingMore && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+            {isLoadingMore ? t('loadingTours') : t('showMore')}
+          </button>
+        </div>
+      )}
+      </>
     );
   }
 };

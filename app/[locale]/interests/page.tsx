@@ -1,5 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import dbConnect from '@/lib/dbConnect';
 import Category from '@/lib/models/Category';
 import Tour from '@/lib/models/Tour';
@@ -26,12 +27,15 @@ export async function generateMetadata({
   const { locale } = await params;
   // Probes such as /wp-good.php reach here with a fake locale: answer 404, not a server error.
   requireRouteLocale(locale);
+  const t = await getTranslations({ locale, namespace: 'interestsPage' });
+  const title = `${t('title')} | Egypt Excursions Online`;
+  const description = t('subtitle');
   return {
-    title: 'All Categories & Interests | Egypt Excursions Online',
-    description: 'Explore all tour categories and interests in Egypt. Discover adventure tours, cultural experiences, boat tours, desert experiences, and more.',
+    title,
+    description,
     openGraph: {
-      title: 'All Categories & Interests | Egypt Excursions Online',
-      description: 'Explore all tour categories and interests in Egypt.',
+      title,
+      description,
       type: 'website',
     },
     alternates: metadataAlternates(locale, '/interests'),

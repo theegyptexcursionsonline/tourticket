@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Plus, Minus } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from '@/i18n/routing';
 
 // Import reusable components
 import Header from "@/components/Header";

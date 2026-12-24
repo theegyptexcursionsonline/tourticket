@@ -115,14 +115,14 @@ describe('calendar admission states', () => {
     jest.setSystemTime(new Date('2026-01-31T12:00:00Z'));
     const onMonthChange = jest.fn();
     render(<CalendarWidget selectedDate={null} onDateSelect={jest.fn()} onMonthChange={onMonthChange} availabilityData={{ '2026-01-31': 'high' }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    fireEvent.click(screen.getByRole('button', { name: 'booking.nextMonth' }));
     expect(onMonthChange.mock.calls[0][0].getMonth()).toBe(1);
     expect(onMonthChange.mock.calls[0][0].getDate()).toBe(1);
     expect(screen.queryByRole('button', { name: /Next available date:/ })).not.toBeInTheDocument();
   });
   it('does not offer calendar dates while availability is loading', () => {
     render(<CalendarWidget selectedDate={null} onDateSelect={jest.fn()} hasLoadedStopSales={false} />);
-    expect(screen.getByLabelText('Loading availability')).toBeInTheDocument();
+    expect(screen.getByLabelText('booking.loadingAvailability')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '3' })).not.toBeInTheDocument();
   });
 });

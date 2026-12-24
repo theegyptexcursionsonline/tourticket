@@ -52,7 +52,7 @@ describe('storefront taxonomy cleanup', () => {
     expect(tours).toContain("export const dynamic = 'force-dynamic'");
     expect(tours).toContain("'pricingSummary'");
     expect(tours).toContain("'translations'");
-    expect(tours).toContain('localizedTour.categories = [localizedTour.category]');
+    expect(tours).toContain('localizeReferences(localizedTour.category, locale');
     expect(tours).not.toContain(".populate('categories'");
     expect(tours).not.toContain("slug: { $in: candidateSlugs }");
     expect(tours).toContain('toToursIndexPayload(localizedTour)');

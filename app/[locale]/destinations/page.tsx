@@ -30,10 +30,22 @@ const destinationsPageMeta = {
     description:
       'استكشف أجمل الوجهات في مصر واكتشف الجولات والأنشطة في القاهرة والأقصر وأسوان والغردقة وشرم الشيخ وغيرها.',
   },
+  de: {
+    title: 'Alle Reiseziele | Egypt Excursions Online',
+    description: 'Entdecken Sie Reiseziele in ganz Ägypten mit Touren und Aktivitäten in Kairo, Luxor, Assuan, Hurghada, Sharm El Sheikh und mehr.',
+  },
+  fr: {
+    title: 'Toutes les destinations | Egypt Excursions Online',
+    description: 'Découvrez nos destinations en Égypte, avec des excursions et activités au Caire, à Louxor, Assouan, Hurghada, Charm el-Cheikh et ailleurs.',
+  },
+  es: {
+    title: 'Todos los destinos | Egypt Excursions Online',
+    description: 'Descubre destinos por todo Egipto, con tours y actividades en El Cairo, Luxor, Asuán, Hurghada, Sharm El Sheikh y más.',
+  },
 } as const;
 
 const getPageMeta = (locale: string) =>
-  locale.startsWith('ar') ? destinationsPageMeta.ar : destinationsPageMeta.en;
+  destinationsPageMeta[locale.slice(0, 2) as keyof typeof destinationsPageMeta] ?? destinationsPageMeta.en;
 
 // Generate metadata for SEO
 export async function generateMetadata({

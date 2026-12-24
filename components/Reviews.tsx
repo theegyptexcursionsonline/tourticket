@@ -1,41 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import Script from 'next/script';
-import { Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-
-type Review = {
-  name: string;
-  country: string;
-  review: string;
-  rating: number;
-  datePublished?: string;
-};
-
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-
-const avatarColor = (name: string) => {
-  const colors = [
-    'from-amber-400 to-amber-500',
-    'from-rose-400 to-rose-500',
-    'from-indigo-400 to-indigo-500',
-    'from-green-400 to-green-500',
-    'from-sky-400 to-sky-500',
-    'from-pink-400 to-pink-500',
-  ];
-  const idx =
-    Math.abs(
-      name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0),
-    ) % colors.length;
-  return colors[idx];
-};
 
 export default function Reviews({
   elfsightAppId = '0fea9001-da59-4955-b598-76327377c50c',
@@ -43,8 +10,6 @@ export default function Reviews({
   elfsightAppId?: string;
 }) {
   const t = useTranslations('reviews');
-  const rawItems = t.raw('items');
-  const reviewsData: Review[] = Array.isArray(rawItems) ? rawItems : [];
 
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,8 +26,8 @@ export default function Reviews({
       }
     };
     tryInit();
-    const t = setTimeout(tryInit, 800);
-    return () => clearTimeout(t);
+    const timer = setTimeout(tryInit, 800);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -84,45 +49,7 @@ export default function Reviews({
             </p>
           </div>
 
-          {/* Row 1: Our reviews */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6 mb-12 sm:mb-14 md:mb-16">
-            {reviewsData.map((r, i) => (
-              <article key={i} className="bg-white p-4 sm:p-5 md:p-6 rounded-lg shadow-md">
-                <div className="flex items-center mb-3">
-                  <div
-                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full mr-3 sm:mr-4 flex items-center justify-center text-white font-semibold text-xs sm:text-sm bg-gradient-to-br ${avatarColor(
-                      r.name,
-                    )}`}
-                    title={r.name}
-                  >
-                    {initials(r.name)}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base text-gray-800">{r.name}</h3>
-                    <p className="text-xs sm:text-sm text-gray-500">{r.country}</p>
-                  </div>
-                </div>
-
-                <p className="text-gray-600 mb-3 sm:mb-4 text-xs sm:text-sm leading-relaxed">
-                  &ldquo;{r.review}&rdquo;
-                </p>
-
-                <div className="flex gap-0.5">
-                  {[...Array(5)].map((_, idx) => (
-                    <Star
-                      key={idx}
-                      className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                        idx < r.rating ? 'text-yellow-400' : 'text-gray-300'
-                      }`}
-                      fill="currentColor"
-                    />
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-
-          {/* Row 2: Elfsight widget, full width */}
+          {/* The review service's own widget: only reviews guests really left */}
           <div className="w-full">
             <div
               className={`elfsight-app-${elfsightAppId}`}

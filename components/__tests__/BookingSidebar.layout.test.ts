@@ -150,6 +150,6 @@ describe('BookingSidebar containment regression contract', () => {
     expect(stickyButtonSource).toContain('if (hidden)');
     expect(stickyButtonSource).not.toContain('scrollY > 400');
     expect(tourPageSource).toContain('hidden={isBookingSidebarOpen}');
-    expect(source).toContain('aria-label="Close booking drawer"');
+    expect(source).toContain("aria-label={t('booking.closeDrawer')}");
   });
 });

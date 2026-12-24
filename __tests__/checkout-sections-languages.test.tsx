@@ -109,6 +109,29 @@ describe.each(OTHERS)('checkout sections in %s', (locale) => {
     expectNoEnglish(locale);
   });
 
+  it('keeps a hotel typed by hand, and says so when the map is refused', async () => {
+    const previous = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = 'refused-key';
+    const onLocationSelect = jest.fn();
+    const onNameChange = jest.fn();
+    render(<HotelPickupMap onLocationSelect={onLocationSelect} onNameChange={onNameChange} />);
+    await act(async () => { fireEvent.click(screen.getByText(word('checkoutPickup.enterTitle'))); });
+    // Google calls this when it does not accept the site's key.
+    await act(async () => { window.gm_authFailure?.(); });
+    expect(screen.getByText(word('checkoutPickup.mapUnavailable'))).toBeInTheDocument();
+    fireEvent.click(screen.getByText(word('checkoutPickup.areas.giza')));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Steigenberger Hurghada ' } });
+    // The area chosen before no longer goes with the hotel typed after it.
+    expect(onLocationSelect).toHaveBeenLastCalledWith(null);
+    expect(onNameChange).toHaveBeenLastCalledWith('Steigenberger Hurghada');
+    expect(screen.getByText(word('checkoutPickup.nameOnlyHint'))).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(word('checkoutPickup.clear')));
+    expect(onNameChange).toHaveBeenLastCalledWith('');
+    delete window.googleMapsRefused;
+    delete window.googleMapsScriptLoaded;
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = previous;
+  });
+
   it.each(['modal', 'inline', 'hosted'])('shows the %s payment section', async (experience) => {
     global.fetch = jest.fn();
     await act(async () => { render(payment({ experience, customer: { ...customer, phone: '' } })); });
