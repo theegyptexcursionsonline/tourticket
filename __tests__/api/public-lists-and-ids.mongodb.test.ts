@@ -135,14 +135,16 @@ describe('tour search', () => {
 
 describe('links block', () => {
   it('names places and categories in the page language where staff wrote only English', async () => {
-    const link = (kind: string, recordId: unknown, label: Record<string, string>) => ({ id: `${kind}-${String(recordId)}`, label, href: '/x', enabled: true });
+    const link = (kind: string, recordId: unknown, label: Record<string, string>, href = '/x') => ({ id: `${kind}-${String(recordId)}`, label, href, enabled: true });
     await InternalLinkBlock.collection.insertOne({
       tenantId: 'default', enabled: true, heading: { en: 'Explore Egypt' },
-      groups: [{ id: 'destinations', title: { en: 'Our own words' }, enabled: true, links: [link('category', category._id, { en: 'Temples' }), link('category', hidden._id, { en: 'Hidden' }), link('category', id(), { en: 'Written', ar: 'مكتوب' })] }],
+      groups: [{ id: 'destinations', title: { en: 'Our own words' }, enabled: true, links: [link('category', category._id, { en: 'Temples' }), link('category', hidden._id, { en: 'Hidden' }), link('category', id(), { en: 'Written', ar: 'مكتوب' }),
+        // Saved before the record was re-created: another id, the same address.
+        link('category', id(), { en: 'Old id' }, '/temples')] }],
     });
     const block = async (locale: string) => (await (await internalLinks(get(`/api/navigation/internal-links?locale=${locale}`))).json()).data;
-    expect(await block('ar')).toMatchObject({ heading: 'استكشف مصر', groups: [{ title: 'Our own words', links: [{ label: 'المعابد' }, { label: 'Hidden' }, { label: 'مكتوب' }] }] });
-    expect(await block('en')).toMatchObject({ heading: 'Explore Egypt', groups: [{ links: [{ label: 'Temples' }, { label: 'Hidden' }, { label: 'Written' }] }] });
+    expect(await block('ar')).toMatchObject({ heading: 'استكشف مصر', groups: [{ title: 'Our own words', links: [{ label: 'المعابد' }, { label: 'Hidden' }, { label: 'مكتوب' }, { label: 'المعابد' }] }] });
+    expect(await block('en')).toMatchObject({ heading: 'Explore Egypt', groups: [{ links: [{ label: 'Temples' }, { label: 'Hidden' }, { label: 'Written' }, { label: 'Old id' }] }] });
   });
 });
 

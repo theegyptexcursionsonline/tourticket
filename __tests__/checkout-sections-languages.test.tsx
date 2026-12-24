@@ -114,11 +114,15 @@ describe.each(OTHERS)('checkout sections in %s', (locale) => {
     process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = 'refused-key';
     const onLocationSelect = jest.fn();
     const onNameChange = jest.fn();
-    render(<HotelPickupMap onLocationSelect={onLocationSelect} onNameChange={onNameChange} />);
+    const { container } = render(<HotelPickupMap onLocationSelect={onLocationSelect} onNameChange={onNameChange} />);
     await act(async () => { fireEvent.click(screen.getByText(word('checkoutPickup.enterTitle'))); });
+    // What Google draws into the map's element before it refuses the key.
+    const drawn = container.querySelector('.h-\\[280px\\] > div')!;
+    drawn.innerHTML = '<div class="gm-err-container">Oops! Something went wrong.</div>';
     // Google calls this when it does not accept the site's key.
     await act(async () => { window.gm_authFailure?.(); });
     expect(screen.getByText(word('checkoutPickup.mapUnavailable'))).toBeInTheDocument();
+    expect(container.querySelector('.gm-err-container')).toBeNull();
     fireEvent.click(screen.getByText(word('checkoutPickup.areas.giza')));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Steigenberger Hurghada ' } });
     // The area chosen before no longer goes with the hotel typed after it.

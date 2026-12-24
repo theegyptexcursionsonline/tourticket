@@ -452,7 +452,7 @@ export default function Footer() {
                     type="button"
                     onClick={openChatbot}
                     className="text-sm font-semibold text-slate-900 hover:text-red-600 transition-colors cursor-pointer text-left"
-                    aria-label={t('footer.openChat')}
+                    aria-label={t('openChat')}
                   >
                     {t('chatWithUs')}
                   </button>
@@ -574,7 +574,7 @@ export default function Footer() {
                   type="button"
                   onClick={() => setShowAppModal(false)}
                   className="absolute right-4 top-4 text-slate-400 transition-colors hover:text-slate-700"
-                  aria-label={t('footer.closeAria')}
+                  aria-label={t('closeAria')}
                 >
                   <X size={20} />
               </button>

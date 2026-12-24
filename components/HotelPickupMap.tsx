@@ -592,7 +592,9 @@ export default function HotelPickupMap({
 
           {/* Map */}
           {!mapError ? (
-            <div className="relative bg-slate-100 rounded-xl overflow-hidden h-[280px]">
+            // Keyed apart: without it the notice reused the map's element, and what
+            // Google had already drawn in there ("Oops!") covered the notice.
+            <div key="map" className="relative bg-slate-100 rounded-xl overflow-hidden h-[280px]">
               <div ref={mapRef} className="w-full h-full" />
               {!isMapLoaded && (
                 <div className="absolute inset-0 flex items-center justify-center bg-slate-100">
@@ -612,7 +614,7 @@ export default function HotelPickupMap({
               )}
             </div>
           ) : (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <div key="notice" className="bg-amber-50 border border-amber-200 rounded-xl p-4">
               <div className="flex items-start gap-3">
                 <Phone className="text-amber-600 flex-shrink-0 mt-0.5" size={20} />
                 <div>
