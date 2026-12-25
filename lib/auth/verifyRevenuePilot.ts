@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import RevenueMachineNonce from '@/lib/models/RevenueMachineNonce';
-import { configuredRevenuePilotMachineKeys, revenuePilotMachineScopes } from '@/lib/auth/revenuePilotMachineConfig';
+import { revenuePilotMachineIdentity } from '@/lib/auth/revenuePilotMachineConfig';
 
 const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
@@ -19,16 +19,16 @@ export function validateRevenuePilotSignature(request: NextRequest, bodyText = '
   const timestamp = request.headers.get('x-rp-timestamp')?.trim() || '';
   const nonce = request.headers.get('x-rp-nonce')?.trim() || '';
   const presented = request.headers.get('x-rp-signature')?.trim() || '';
-  const secret = configuredRevenuePilotMachineKeys().get(keyId);
+  const identity = revenuePilotMachineIdentity(keyId);
   const timestampMs = Number(timestamp);
 
-  if (!secret || !nonce || nonce.length > 120 || !Number.isFinite(timestampMs) || Math.abs(Date.now() - timestampMs) > MAX_CLOCK_SKEW_MS) {
+  if (!identity || !nonce || nonce.length > 120 || !Number.isFinite(timestampMs) || Math.abs(Date.now() - timestampMs) > MAX_CLOCK_SKEW_MS) {
     return { ok: false, status: 401, code: 'MACHINE_UNAUTHORIZED' };
   }
-  if (!revenuePilotMachineScopes(keyId).has(requiredScope)) {
+  if (!identity.scopes.has(requiredScope)) {
     return { ok: false, status: 403, code: 'MACHINE_SCOPE_FORBIDDEN' };
   }
-  const expected = createHmac('sha256', secret).update(revenueCanonicalRequest(request, timestamp, nonce, bodyText)).digest('hex');
+  const expected = createHmac('sha256', identity.secret).update(revenueCanonicalRequest(request, timestamp, nonce, bodyText)).digest('hex');
   if (presented.length !== expected.length || !timingSafeEqual(Buffer.from(presented), Buffer.from(expected))) {
     return { ok: false, status: 401, code: 'MACHINE_UNAUTHORIZED' };
   }

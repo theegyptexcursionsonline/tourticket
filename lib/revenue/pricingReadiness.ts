@@ -20,6 +20,7 @@ export function revenuePilotPricingReadiness(env: NodeJS.ProcessEnv = process.en
     dualHmacKeysConfigured: machine.dualHmacKeysConfigured,
     readScopeConfigured: machine.readScopeConfigured,
     writeScopeConfigured: machine.writeScopeConfigured,
+    readOnlyKeyConfigured: machine.readOnlyKeyConfigured,
     tourAllowlistValid: allowlistValid,
     tourAllowlistEmpty: allowlistValid && allowlistSize === 0,
     exactOneTourCanaryConfigured: allowlistValid && allowlistSize === 1,

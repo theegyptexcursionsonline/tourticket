@@ -11,6 +11,7 @@ describe('RevenuePilot pricing readiness posture', () => {
   it('reports only booleans and stays disabled when machine/canary configuration is absent', () => {
     delete process.env.REVENUEPILOT_HMAC_KEYS;
     delete process.env.REVENUEPILOT_HMAC_SCOPES;
+    delete process.env.REVENUEPILOT_READ_KEYS;
     delete process.env.REVENUEPILOT_ALLOWED_TOUR_IDS;
     delete process.env.CRON_SECRET;
     delete process.env.REVENUEPILOT_COMMISSIONING_ENABLED;
@@ -29,6 +30,7 @@ describe('RevenuePilot pricing readiness posture', () => {
         dualHmacKeysConfigured: false,
         readScopeConfigured: false,
         writeScopeConfigured: false,
+        readOnlyKeyConfigured: false,
         tourAllowlistValid: true,
         tourAllowlistEmpty: true,
         exactOneTourCanaryConfigured: false,
@@ -40,6 +42,18 @@ describe('RevenuePilot pricing readiness posture', () => {
       },
     });
     expect(JSON.stringify(result)).not.toContain(tourId);
+  });
+
+  it('reports a read-only key in its own field and counts it towards nothing else', () => {
+    process.env.REVENUEPILOT_HMAC_KEYS = `primary:${'a'.repeat(32)}`;
+    process.env.REVENUEPILOT_HMAC_SCOPES = 'primary=write,reader=read|write';
+    delete process.env.REVENUEPILOT_READ_KEYS;
+    const before = revenuePilotPricingReadiness(process.env);
+    process.env.REVENUEPILOT_READ_KEYS = `reader:${'r'.repeat(64)}`;
+    const after = revenuePilotPricingReadiness(process.env);
+    expect(after).toEqual({ ...before, checks: { ...before.checks, readOnlyKeyConfigured: true } });
+    expect(after.checks).toMatchObject({ dualHmacKeysConfigured: false, readScopeConfigured: false });
+    expect(JSON.stringify(after)).not.toMatch(/reader|r{32}/);
   });
 
   it('recognizes a disabled but fully staged one-tour canary without exposing identifiers', () => {
