@@ -422,9 +422,11 @@ currency: {
   // Recoverable deletion. Archived destinations are unpublished and retained
   // with their tour relationships intact until an administrator restores them.
   archivedAt: { type: Date, default: null, index: true },
-  archivedBy: { type: String, trim: true, maxlength: 255, default: null },
-  createdBy: { type: AuditActorSchema, default: undefined },
-  updatedBy: { type: AuditActorSchema, default: undefined },
+  // Staff names and mail addresses. Whole records reach public pages, so these
+  // stay out of every read; a staff screen that shows them selects them by name.
+  archivedBy: { type: String, trim: true, maxlength: 255, default: null, select: false },
+  createdBy: { type: AuditActorSchema, default: undefined, select: false },
+  updatedBy: { type: AuditActorSchema, default: undefined, select: false },
   tourCount: {
     type: Number,
     default: 0,

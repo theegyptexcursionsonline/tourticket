@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
       // Default-tenant scope so other-tenant Destination records (e.g.
       // German aegypten-ausfluege variants) don't appear as duplicate
       // cards in the EEO admin.
-      Destination.find({ ...DEFAULT_TENANT_FILTER, archivedAt: null }).sort({ name: 1 }).lean(),
+      Destination.find({ ...DEFAULT_TENANT_FILTER, archivedAt: null }).select('+createdBy +updatedBy').sort({ name: 1 }).lean(),
       Tour.find({ ...DEFAULT_TENANT_FILTER }).select('destination').lean(),
     ]);
     const tourCounts: Record<string, number> = {};

@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const [destinations, tours] = await Promise.all([
       // Default-tenant scope on both destinations and tour counts so
       // German-tenant variants don't leak into the EEO admin.
-      Destination.find({ ...DEFAULT_TENANT_FILTER, archivedAt: null }).sort({ name: 1 }).lean(),
+      Destination.find({ ...DEFAULT_TENANT_FILTER, archivedAt: null }).select('+createdBy +updatedBy').sort({ name: 1 }).lean(),
       Tour.find({ ...DEFAULT_TENANT_FILTER }).select('destination').lean(),
     ]);
     const tourCounts: Record<string, number> = {};

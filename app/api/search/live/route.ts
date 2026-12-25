@@ -6,6 +6,9 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { rankLiveSearchResults } from '@/lib/search/liveSearchRanking';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 
+/** What a search result shows; a whole tour record is thirty times larger and holds internal fields. */
+const RESULT_FIELDS = 'title slug urlType parentPage image rating reviews reviewCount destination location tags duration price discountPrice tenantId';
+
 // Helper function for flexible live search
 function createLiveSearchConditions(searchQuery: string) {
     if (!searchQuery) return null;
@@ -87,8 +90,9 @@ export async function GET(req: NextRequest) {
             }
 
             const tours = await Tour.find(query)
+                .select(`${RESULT_FIELDS} category`)
                 .populate('category', 'name')
-                .populate('destination', 'name')
+                .populate('destination', 'name slug')
                 .sort(sortOption)
                 .limit(50)
                 .lean();
@@ -110,7 +114,7 @@ export async function GET(req: NextRequest) {
             ...PUBLIC_CONTENT_FILTER,
             $and: [searchConditions, DEFAULT_TENANT_FILTER],
         })
-            .select('title slug urlType parentPage image rating reviews reviewCount destination location tags duration price discountPrice tenantId')
+            .select(RESULT_FIELDS)
             .populate('destination', 'name slug')
             .sort({ rating: -1, bookings: -1 }) // Prioritize high-rated popular tours
             .limit(30)
@@ -120,7 +124,6 @@ export async function GET(req: NextRequest) {
 
     } catch (error) {
         console.error(error);
-        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-        return NextResponse.json({ success: false, message: 'Server Error', error: errorMessage }, { status: 500 });
+        return NextResponse.json({ success: false, message: 'Server Error' }, { status: 500 });
     }
 }

@@ -225,6 +225,32 @@ describe('who may use each address', () => {
     })).toEqual([]);
   }, 120_000);
 
+  it('no open address sends a staff name, a staff mail address or a reviewer mail address', async () => {
+    const staff = { id: 'STAFF-ID-SECRET', name: 'STAFF-NAME-SECRET', email: 'staff.secret@example.test' };
+    const by = { createdBy: staff, updatedBy: staff, archivedBy: 'STAFF-ID-SECRET' };
+    const db = mongoose.connection.db!;
+    const _id = new mongoose.Types.ObjectId(ID);
+    const live = { isPublished: true, tenantId: 'default', featured: true, description: 'Shown to visitors', slug: ID };
+    await db.collection('destinations').insertOne({ _id, name: 'Cairo', country: 'Egypt', ...live, ...by });
+    await db.collection('categories').insertOne({ _id, name: 'Diving', ...live, ...by });
+    await db.collection('attractionpages').insertMany([
+      { _id, title: 'Reef', pageType: 'category', categoryId: _id, ...live, ...by },
+      { title: 'Museum', pageType: 'attraction', ...live, slug: 'museum', ...by },
+    ]);
+    await db.collection('tours').insertOne({ _id, title: 'Reef day', category: [_id], destination: _id, isFeatured: true, discountPrice: 50, image: 'https://img.test/a.jpg', bookingOptions: [{ type: 'Per Person', price: 50, label: 'Shared' }], availability: { type: 'daily', slots: [] }, ...live, ...by });
+    await db.collection('reviews').insertOne({ tour: _id, user: _id, userName: 'Mona', userEmail: 'staff.secret@example.test', rating: 5, comment: 'Lovely', verified: true, tenantId: 'default' });
+    let shown = 0;
+    const open = routes.filter(({ path, method }) => method === 'GET' && listed(OPEN, path, method) && !['technology/status', 'sentry-example-api'].includes(path));
+    const wrong = await failures(open, async (route) => {
+      const text = await (await call(route)).text();
+      if (/Reef|Cairo|Diving/.test(text)) shown += 1;
+      return /SECRET|staff\.secret/.test(text) ? 'sent staff details' : null;
+    });
+    expect(wrong).toEqual([]);
+    // The check means nothing unless the records were really in the answers.
+    expect(shown).toBeGreaterThan(12);
+  }, 120_000);
+
   it.each(['signed out', 'customer', 'super_admin'])('addresses for other systems refuse: %s', async (who) => {
     const list = routes.filter(({ path, method }) => listed(MACHINE, path, method));
     expect(list.length).toBeGreaterThan(25);

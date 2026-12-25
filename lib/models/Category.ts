@@ -316,9 +316,11 @@ const CategorySchema: Schema<ICategory> = new Schema({
   // Archived is derived from this timestamp rather than a status enum, so
   // existing isPublished queries keep working and nothing needs migrating.
   archivedAt: { type: Date, index: true },
-  archivedBy: { type: String, trim: true },
-  createdBy: { type: AuditActorSchema, default: undefined },
-  updatedBy: { type: AuditActorSchema, default: undefined },
+  // Staff names and mail addresses. Whole records reach public pages, so these
+  // stay out of every read; a staff screen that shows them selects them by name.
+  archivedBy: { type: String, trim: true, select: false },
+  createdBy: { type: AuditActorSchema, default: undefined, select: false },
+  updatedBy: { type: AuditActorSchema, default: undefined, select: false },
 }, {
   timestamps: true,
   // Production receiver indexes are installed only by the reviewed migration.

@@ -1,5 +1,6 @@
 // lib/models/Tour.ts
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { AuditActorSchema } from '@/lib/models/schemas/AuditActorSchema';
 import mongoose, { Document, Schema, Model } from 'mongoose';
 import './Review';
 import { URL_TYPES, UrlType } from '@/lib/content/contentUrl';
@@ -919,17 +920,11 @@ const TourSchema: Schema<ITour> = new Schema({
   archivedAt: { type: Date, index: true },
   // Snapshot rather than a live ref: team members get removed, and the record
   // of who touched a tour must survive that.
-  createdBy: {
-    id: { type: String, trim: true },
-    name: { type: String, trim: true },
-    email: { type: String, trim: true },
-  },
-  updatedBy: {
-    id: { type: String, trim: true },
-    name: { type: String, trim: true },
-    email: { type: String, trim: true },
-  },
-  archivedBy: { type: String, trim: true, maxlength: 255 },
+  // Staff names and mail addresses. Whole records reach public pages, so these
+  // stay out of every read; a staff screen that shows them selects them by name.
+  createdBy: { type: AuditActorSchema, default: undefined, select: false },
+  updatedBy: { type: AuditActorSchema, default: undefined, select: false },
+  archivedBy: { type: String, trim: true, maxlength: 255, select: false },
 
   // Meta
   rating: { 

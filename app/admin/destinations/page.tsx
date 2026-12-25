@@ -36,6 +36,7 @@ async function getDestinations(): Promise<IDestination[]> {
   // helper can't always collapse them because tenant variants get
   // different slugs (alexandria-de, etc.).
   const destinations = await Destination.find({ ...DEFAULT_TENANT_FILTER })
+    .select('+createdBy +updatedBy')
     .sort({ name: 1 })
     .lean<LeanDestination[]>();
 
