@@ -103,7 +103,7 @@ beforeAll(async () => {
   await dbConnect();
   await Promise.all([Booking.init(), Tour.init(), User.init()]);
 }, 60_000);
-afterAll(async () => { await mongoose.disconnect(); await server?.stop(); process.env = env; });
+afterAll(async () => { await mongoose.disconnect(); await server?.stop(); process.env = env; }, 60_000);
 
 beforeEach(async () => {
   await Promise.all((await mongoose.connection.db!.collections()).map((collection) => collection.deleteMany({})));

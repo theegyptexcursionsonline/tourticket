@@ -92,7 +92,7 @@ afterAll(async () => {
   await mongoose.disconnect();
   await server?.stop();
   process.env = env;
-});
+}, 60_000);
 beforeEach(async () => {
   // Clears the rows and keeps the unique indexes the money paths rely on.
   await Promise.all((await mongoose.connection.db!.collections()).map((collection) => collection.deleteMany({})));

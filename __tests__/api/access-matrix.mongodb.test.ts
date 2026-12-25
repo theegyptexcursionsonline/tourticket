@@ -144,7 +144,7 @@ afterAll(async () => {
   await mongoose.disconnect();
   await server?.stop();
   process.env = env;
-});
+}, 60_000);
 
 const failures = async (list: typeof routes, check: (route: typeof routes[number]) => Promise<string | null>) => {
   const wrong: string[] = [];

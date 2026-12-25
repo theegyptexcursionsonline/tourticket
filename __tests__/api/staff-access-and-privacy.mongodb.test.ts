@@ -76,7 +76,7 @@ afterAll(async () => {
   await mongoose.disconnect();
   await server?.stop();
   process.env = env;
-});
+}, 60_000);
 
 describe('team access cannot be raised above your own', () => {
   const lead = () => person('operations', { permissions: ['manageUsers', 'manageBookings'] });
