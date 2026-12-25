@@ -15,6 +15,8 @@
  * Read-only: this module never writes to the tenants collection.
  */
 
+import { publishedAddress, publishedNumber } from './publishedContact';
+
 export const DEFAULT_TENANT_ID = 'default';
 
 export interface PaidTenant {
@@ -123,8 +125,8 @@ export async function loadPaidTenant(tenantId: string): Promise<PaidTenant> {
       ...base,
       timeZone: typeof (doc.localization as { defaultTimezone?: unknown } | undefined)?.defaultTimezone === 'string' ? (doc.localization as { defaultTimezone: string }).defaultTimezone : undefined,
       name: typeof doc.name === 'string' ? doc.name : undefined,
-      contactEmail: (doc.contact as { email?: string } | undefined)?.email,
-      contactPhone: (doc.contact as { phone?: string } | undefined)?.phone,
+      contactEmail: publishedAddress((doc.contact as { email?: unknown } | undefined)?.email),
+      contactPhone: publishedNumber((doc.contact as { phone?: unknown } | undefined)?.phone),
       logo: (doc.branding as { logo?: string } | undefined)?.logo,
       primaryColor: (doc.branding as { primaryColor?: string } | undefined)?.primaryColor,
     };
@@ -140,6 +142,11 @@ export async function loadPaidTenant(tenantId: string): Promise<PaidTenant> {
  * Empty for the default brand, which keeps the platform defaults. For a named
  * brand every key it actually has is set, so the customer is never addressed
  * under another company's name, logo or support address.
+ *
+ * A contact detail the brand does not have is set to an empty string rather
+ * than left out: a missing key would fall back to this storefront's own number
+ * or address. Guests can always answer the mail itself (see `teamMailbox`). A
+ * brand whose record could not be read keeps the platform's identity whole.
  */
 export function paidTenantEmailBranding(tenant: PaidTenant): Record<string, string> {
   if (tenant.isDefault) return {};
@@ -147,7 +154,10 @@ export function paidTenantEmailBranding(tenant: PaidTenant): Record<string, stri
     ...(tenant.name ? { companyName: tenant.name } : {}),
     ...(tenant.logo ? { companyLogo: tenant.logo } : {}),
     ...(tenant.primaryColor ? { primaryColor: tenant.primaryColor } : {}),
-    ...(tenant.contactEmail ? { contactEmail: tenant.contactEmail, supportEmail: tenant.contactEmail } : {}),
-    ...(tenant.contactPhone ? { contactPhone: tenant.contactPhone } : {}),
+    ...(tenant.name ? {
+      contactEmail: tenant.contactEmail || '',
+      supportEmail: tenant.contactEmail || '',
+      contactPhone: tenant.contactPhone || '',
+    } : {}),
   };
 }

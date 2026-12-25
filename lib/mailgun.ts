@@ -25,6 +25,16 @@ function getMailgunClient() {
 const getDomain = () => process.env.MAILGUN_DOMAIN || '';
 const getFromEmail = () => process.env.MAILGUN_FROM_EMAIL || 'booking@egypt-excursionsonline.com';
 
+/**
+ * The inbox the team works from: the contact form is delivered here, and an
+ * answer to any mail the site sends goes here too, whatever the sender address
+ * is. Our mails ask people to reply, so the reply has to reach a person.
+ */
+export function teamMailbox(): string | undefined {
+  const address = process.env.ADMIN_NOTIFICATION_EMAIL;
+  return isValidEmailAddress(address) ? address.trim() : undefined;
+}
+
 interface InlineAttachment {
   filename: string;
   data: Buffer;
@@ -51,6 +61,7 @@ interface EmailOptions {
   fromName?: string;
   cc?: string;
   bcc?: string;
+  /** Where an answer goes. The team's inbox unless the caller names another. */
   replyTo?: string;
   inlineAttachments?: InlineAttachment[];
   attachments?: Attachment[];
@@ -93,6 +104,8 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
     const FROM_EMAIL = getFromEmail();
     const fromName = sanitizeDisplayName(options.fromName, 'Egypt Excursions Online');
 
+    const replyTo = options.replyTo?.trim() || teamMailbox();
+
     const messageData: MailgunMessageData = {
       from: `${fromName} <${FROM_EMAIL}>`,
       to: [options.to.trim()],
@@ -101,7 +114,7 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
       text: options.text,
       ...(options.cc && { cc: [options.cc.trim()] }),
       ...(options.bcc && { bcc: [options.bcc.trim()] }),
-      ...(options.replyTo && { 'h:Reply-To': options.replyTo.trim() }),
+      ...(replyTo && { 'h:Reply-To': replyTo }),
       'h:X-Mailgun-Tag': options.type, // For analytics
     };
 
@@ -163,8 +176,8 @@ interface ContactFormData {
  * previously produced a send to the literal string "undefined".
  */
 export async function sendContactFormEmail(data: ContactFormData) {
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
-  if (!isValidEmailAddress(adminEmail)) {
+  const adminEmail = teamMailbox();
+  if (!adminEmail) {
     throw new InvalidRecipientError('ADMIN_NOTIFICATION_EMAIL');
   }
   if (!isValidEmailAddress(data.fromEmail)) {

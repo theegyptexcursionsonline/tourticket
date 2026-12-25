@@ -68,6 +68,35 @@ describe('recipient validation', () => {
   });
 });
 
+describe('where an answer goes', () => {
+  const replyTo = () => create.mock.calls[0][1]['h:Reply-To'];
+
+  it('is the inbox the contact form is delivered to, read from the setting', async () => {
+    process.env.ADMIN_NOTIFICATION_EMAIL = ' ops@example.com ';
+    await sendEmail({ ...message, to: 'a@example.com' });
+    expect(replyTo()).toBe('ops@example.com');
+  });
+
+  it('covers mails sent outside the shared sender, such as the password reset', async () => {
+    process.env.ADMIN_NOTIFICATION_EMAIL = 'ops@example.com';
+    await sendPasswordResetEmail('traveller@example.com', 'https://egypt-excursionsonline.com/reset?token=abc');
+    expect(replyTo()).toBe('ops@example.com');
+  });
+
+  it('stays the guest on the team copy of a contact message', async () => {
+    process.env.ADMIN_NOTIFICATION_EMAIL = 'ops@example.com';
+    await sendContactFormEmail({ name: 'Amira', fromEmail: 'traveller@example.com', message: 'Hello' });
+    expect(replyTo()).toBe('traveller@example.com');
+  });
+
+  it.each([undefined, '', 'undefined', 'not-an-address'])('never blocks a mail or sends a broken header when the setting is %p', async (value) => {
+    if (value === undefined) delete process.env.ADMIN_NOTIFICATION_EMAIL;
+    else process.env.ADMIN_NOTIFICATION_EMAIL = value;
+    await sendEmail({ ...message, to: 'a@example.com' });
+    expect(create.mock.calls[0][1]).not.toHaveProperty('h:Reply-To');
+  });
+});
+
 describe('sender identity', () => {
   it('sends under the brand name the caller supplies', async () => {
     await sendEmail({ ...message, to: 'a@example.com', fromName: 'El Gouna Excursions' });

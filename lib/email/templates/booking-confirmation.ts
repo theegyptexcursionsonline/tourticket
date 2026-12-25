@@ -161,7 +161,12 @@ export function bookingConfirmation(data: BookingConfirmationInput): EmailSpec {
       // reach us, so a "Need changes? Reply to this email" sentence above it
       // was the same instruction twice.
       `Booked by ${guestLine}.`,
-    ].join(' '),
+      // Without that line (a brand with no number and no address of its own)
+      // this sentence is the only way to reach us, so it comes back.
+      data.supportEmail || data.contactEmail || data.contactPhone
+        ? ''
+        : 'Need changes? Reply to this email and a real person will answer.',
+    ].filter(Boolean).join(' '),
     reference: data.bookingId,
     footerReason: 'You are receiving this because you booked an experience with us.',
   };

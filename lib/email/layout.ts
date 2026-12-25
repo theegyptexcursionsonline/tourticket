@@ -683,7 +683,7 @@ function referenceShownInFacts(spec: EmailSpec): boolean {
 
 function helpBlock(spec: EmailSpec, dir: EmailDirection): string {
   const { brand } = spec;
-  const mail = safeUrl(`mailto:${brand.supportEmail}`);
+  const mail = brand.supportEmail ? safeUrl(`mailto:${brand.supportEmail}`) : null;
   const lines: string[] = [];
   if (spec.helpText) lines.push(escapeHtml(spec.helpText));
   const contacts: string[] = [];

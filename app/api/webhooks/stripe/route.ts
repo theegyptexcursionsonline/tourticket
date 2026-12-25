@@ -439,7 +439,7 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
             bookingId: existingBooking.bookingReference,
             bookingOption: existingBooking.selectedBookingOption?.title,
             meetingPoint: tour.meetingPoint || "Meeting point will be confirmed 24 hours before tour",
-            contactNumber: paidTenant.contactPhone || "+20 11 42255624",
+            contactNumber: paidTenant.isDefault ? "+20 11 42255624" : paidTenant.contactPhone,
             tourImage: tour.image,
             baseUrl,
             hotelPickupDetails: hotelPickupDetails || undefined,
@@ -904,7 +904,7 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
       // The brand's own number where it has one — the sibling path at the
       // already-booked branch has always done this; this one had the
       // platform's number hardcoded on a branded confirmation.
-      contactNumber: paidTenant.contactPhone || "+20 11 42255624",
+      contactNumber: paidTenant.isDefault ? "+20 11 42255624" : paidTenant.contactPhone,
       tourImage: mainBooking.tour?.image,
       baseUrl,
       // Hotel pickup info
