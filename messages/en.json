@@ -84,6 +84,9 @@
   "price": {
     "from": "from",
     "perPerson": "per person",
+    "perCouple": "per couple",
+    "perFamily": "per family",
+    "perGroup": "per group",
     "free": "Free",
     "off": "off",
     "save": "Save",

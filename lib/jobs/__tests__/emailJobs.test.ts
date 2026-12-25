@@ -180,8 +180,8 @@ describe('sendTripCompletionEmails', () => {
   it('recommends real catalogue entries, not hardcoded tours', async () => {
     const { loadWelcomeTourRecommendations } = jest.requireMock('@/lib/auth/welcomeRecommendations');
     loadWelcomeTourRecommendations.mockResolvedValueOnce([
-      { title: 'Alexandria Day Trip', slug: 'alexandria-day-trip', discountPrice: 82, images: ['https://cdn.example/a.jpg'] },
-      { title: 'No Price Tour', slug: 'no-price', discountPrice: 0, images: [] },
+      { title: 'Alexandria Day Trip', slug: 'alexandria-day-trip', fromPrice: 'From $82', images: ['https://cdn.example/a.jpg'] },
+      { title: 'No Price Tour', slug: 'no-price', fromPrice: null, images: [] },
     ]);
     findReturns([bookingRow()]);
     updateOne.mockResolvedValue({ modifiedCount: 1 });

@@ -25,7 +25,8 @@ import type { CartItem } from '@/types';
 import { getErrorMessage } from './componentTypes';
 import { CANCELLATION_POLICY_SUMMARY } from '@/lib/bookings/cancellationPolicy';
 import { loadCurrentBookingOptions } from '@/lib/bookings/liveBookingOptions';
-import { bookableTripPrice, effectiveOptionPrice, effectiveTourPrice, isRealPrice, percentageOff } from '@/lib/pricing/effectivePrice';
+import { PRICE_UNIT_KEYS } from '@/lib/pricing/priceUnitKeys';
+import { bookableTripPrice, customerPriceUnit, effectiveOptionPrice, effectiveTourPrice, isRealPrice, percentageOff } from '@/lib/pricing/effectivePrice';
 import { effectiveSlotGuestPrices, guestPricedSubtotal } from '@/lib/revenue/guestPrices';
 import { ADD_ON_QUANTITY_VERSION, isPerPersonAddOn } from '@/lib/checkout/addOnPricing';
 import { groupAvailableAddOns, isAddOnAvailableForOption, normalizedBookingOptionKeys } from '@/lib/bookings/addOnAvailability';
@@ -1714,6 +1715,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
   const tourBasePricing = useMemo(() => effectiveTourPrice(tour), [tour]);
   // Headline per-person price: what one guest can actually book (same as the trip page and cards).
   const headlinePricing = useMemo(() => bookableTripPrice(tour as Parameters<typeof bookableTripPrice>[0]), [tour]);
+  const headlineUnit = useMemo(() => customerPriceUnit(tour as Parameters<typeof customerPriceUnit>[0]), [tour]);
   const { addToCart } = useCart();
   const locale = useLocale();
   const rtl = isRTL(locale);
@@ -2924,7 +2926,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
                     {t('tourPage.percentOff', { discount: percentageOff(headlinePricing.originalPrice, headlinePricing.price) })}
                   </span>
                 )}
-                <span className="text-xs text-gray-500">{t('booking.perPersonShort')}</span>
+                <span className="text-xs text-gray-500">{t(headlineUnit === 'person' ? 'booking.perPersonShort' : `price.${PRICE_UNIT_KEYS[headlineUnit]}`)}</span>
               </div>
               ) : (
                 <span className="text-xl font-bold text-slate-700" data-price-state="on-request">{t('price.onRequest')}</span>

@@ -3,6 +3,8 @@
 // never pull in a model or any other server module.
 
 /** Every value the Blog model accepts for `category`; each has a name in every language. */
+import { listingFromPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
+
 export const BLOG_CATEGORIES = [
   'travel-tips',
   'destination-guides',
@@ -92,10 +94,7 @@ export function countValues(count: number): { count: number; n: string } {
   return { count, n: String(count) };
 }
 
-/** The real price of a linked tour, or null when the tour carries none. */
-export function tourDisplayPrice(tour: { discountPrice?: unknown; price?: unknown } | null | undefined): number | null {
-  for (const candidate of [tour?.discountPrice, tour?.price]) {
-    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0) return candidate;
-  }
-  return null;
+/** The price a linked tour's own page shows, or null when the tour carries none. */
+export function tourDisplayPrice(tour: CustomerPricedTour | null | undefined): number | null {
+  return listingFromPrice(tour);
 }

@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
       const tourRecommendations = recommendedTours.map((tour) => ({
         title: tour.title,
         image: tour.images?.[0] || `${baseUrl}/pyramid.png`,
-        price: tour.discountPrice ? `From $${tour.discountPrice}` : 'From $99',
+        price: tour.fromPrice ?? 'Price on request',
         link: `${baseUrl}${contentPath('tour', tour.slug, (tour as { urlType?: string }).urlType)}`
       }));
 

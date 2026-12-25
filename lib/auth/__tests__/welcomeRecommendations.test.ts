@@ -9,6 +9,7 @@ jest.mock('@/lib/models/Tour', () => ({
   default: { find: (...args: unknown[]) => mockFind(...args) },
 }));
 
+import { CUSTOMER_PRICE_FIELDS } from '@/lib/pricing/effectivePrice';
 import { loadWelcomeTourRecommendations } from '@/lib/auth/welcomeRecommendations';
 
 describe('welcome tour recommendations', () => {
@@ -35,7 +36,7 @@ describe('welcome tour recommendations', () => {
       isPublished: true,
       archivedAt: null,
     }));
-    expect(mockSelect).toHaveBeenCalledWith('title slug images discountPrice urlType');
+    expect(mockSelect).toHaveBeenCalledWith(`title slug images urlType ${CUSTOMER_PRICE_FIELDS}`);
     expect(mockSort).toHaveBeenCalledWith({ updatedAt: -1, _id: -1 });
     expect(mockLimit).toHaveBeenCalledWith(3);
   });

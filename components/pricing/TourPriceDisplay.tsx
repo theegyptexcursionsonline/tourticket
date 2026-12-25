@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
-import { bookableTripPrice, percentageOff, type PricedBookingOption, type PricedTour } from '@/lib/pricing/effectivePrice';
+import { PRICE_UNIT_KEYS } from '@/lib/pricing/priceUnitKeys';
+import { bookableTripPrice, customerPriceUnit, percentageOff, type PricedBookingOption, type PricedTour } from '@/lib/pricing/effectivePrice';
 
 interface TourPriceDisplayProps {
   tour: PricedTour & { bookingOptions?: PricedBookingOption[] | null };
@@ -16,7 +17,7 @@ const alignmentClasses = {
   right: 'items-end text-right',
 } as const;
 
-/** One truthful per-person price for the hero, sidebar and drawer. */
+/** One truthful price, with what it pays for, for the hero, sidebar and drawer. */
 export default function TourPriceDisplay({
   tour,
   formatPrice,
@@ -38,6 +39,7 @@ export default function TourPriceDisplay({
     );
   }
 
+  const unit = customerPriceUnit(tour);
   const discount = percentageOff(pricing.originalPrice, pricing.price);
 
   return (
@@ -53,7 +55,7 @@ export default function TourPriceDisplay({
         </div>
       )}
       <span className={priceClassName}>{formatPrice(pricing.price)}</span>
-      {showPerPerson && <span className="text-sm text-slate-500">{t('tourPage.perPerson')}</span>}
+      {showPerPerson && <span className="text-sm text-slate-500">{t(unit === 'person' ? 'tourPage.perPerson' : `price.${PRICE_UNIT_KEYS[unit]}`)}</span>}
     </div>
   );
 }

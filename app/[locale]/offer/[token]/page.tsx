@@ -7,6 +7,7 @@ import { discountTenantFilter } from '@/lib/discounts/tenantScope';
 import TourModel from '@/lib/models/Tour';
 import DestinationModel from '@/lib/models/Destination';
 import { PUBLIC_REVIEW_FILTER, publicReviewerName } from '@/lib/reviews/publicReviews';
+import { CUSTOMER_PRICE_FIELDS, listingFromPrice } from '@/lib/pricing/effectivePrice';
 import ReviewModel from '@/lib/models/Review';
 import {
   cityFromParam,
@@ -135,7 +136,7 @@ export default async function OfferPage({
   const tourQuery: Record<string, unknown> = { isPublished: true, ...TENANT_FILTER };
   if (destinationIds) tourQuery.destination = { $in: destinationIds };
   const tours = await TourModel.find(tourQuery)
-    .select('title slug description shortDescription price discountPrice duration image isFeatured destination highlights')
+    .select(`title slug description shortDescription ${CUSTOMER_PRICE_FIELDS} duration image isFeatured destination highlights`)
     .limit(200)
     .lean();
 
@@ -175,7 +176,7 @@ export default async function OfferPage({
 
   const sellable = tours
     .map((tour: any): OfferTour | null => {
-      const listPrice = Number(tour.discountPrice ?? tour.price ?? 0);
+      const listPrice = listingFromPrice(tour) ?? 0;
       if (!Number.isFinite(listPrice) || listPrice < MIN_CREDIBLE_PRICE) return null;
       if (!tour.slug || !tour.title) return null;
       const pricing = tourDisplayPricing(listPrice, discount);

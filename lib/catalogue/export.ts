@@ -9,10 +9,17 @@
 // - published, non-archived, default-tenant tours only (a draft or another
 //   tenant's tour must never reach an assistant);
 // - no operational or personal data (no createdBy/updatedBy, no availability
-//   slots, no revenue pricing) — public page content only;
+//   slots, no revenue pricing) — public page content only; option prices are
+//   read to work out the price the page shows, and are not published;
 // - field order is FIXED, so an unchanged tour always hashes to the same value.
 
 import { createHash } from 'crypto';
+import {
+  CUSTOMER_PRICE_FIELDS,
+  customerPriceUnit,
+  listingFromPrice,
+  type CustomerPricedTour,
+} from '@/lib/pricing/effectivePrice';
 
 export const CATALOGUE_EXPORT_CONTRACT = '2026-09-03.catalogue-export-v1';
 export const CATALOGUE_EXPORT_MAX_LIMIT = 100;
@@ -43,6 +50,10 @@ export type CatalogueTourInput = {
   mealInfo?: string;
   price?: number;
   discountPrice?: number;
+  originalPrice?: number;
+  discountPercent?: number;
+  pricingSummary?: CustomerPricedTour['pricingSummary'];
+  bookingOptions?: CustomerPricedTour['bookingOptions'];
   currency?: string;
   destination?: Taxonomy;
   category?: Taxonomy | Taxonomy[];
@@ -69,7 +80,7 @@ export const CATALOGUE_TOUR_PROJECTION = [
   'title', 'slug', 'description', 'longDescription', 'duration', 'location', 'meetingPoint',
   'languages', 'ageRestriction', 'cancellationPolicy', 'highlights', 'whatsIncluded',
   'whatsNotIncluded', 'includes', 'whatToBring', 'needToKnow', 'notSuitableFor',
-  'transportationDetails', 'mealInfo', 'price', 'discountPrice', 'currency', 'destination',
+  'transportationDetails', 'mealInfo', CUSTOMER_PRICE_FIELDS, 'currency', 'destination',
   'category', 'faq', 'itinerary', 'image', 'updatedAt',
 ].join(' ');
 
@@ -123,9 +134,9 @@ export function buildCatalogueDoc(tour: CatalogueTourInput, baseUrl: string): Ca
   const url = `${base}/${slug}`;
   const destination = taxonomyName(tour.destination);
   const category = taxonomyName(tour.category);
-  const price = typeof tour.discountPrice === 'number' && tour.discountPrice > 0
-    ? tour.discountPrice
-    : typeof tour.price === 'number' ? tour.price : null;
+  // The figure and unit the trip page shows. The stored base price is not it:
+  // on 70 of 217 live tours no option sold at that price.
+  const price = listingFromPrice(tour);
 
   const lines: string[] = [
     `# ${title}`,
@@ -134,7 +145,7 @@ export function buildCatalogueDoc(tour: CatalogueTourInput, baseUrl: string): Ca
     destination ? `Destination: ${destination}` : '',
     category ? `Category: ${category}` : '',
     clean(tour.duration, 120) ? `Duration: ${clean(tour.duration, 120)}` : '',
-    price != null ? `Price from: ${price} ${clean(tour.currency, 10) || 'USD'} per adult` : '',
+    price != null ? `Price from: ${price} ${clean(tour.currency, 10) || 'USD'} per ${customerPriceUnit(tour)}` : '',
     clean(tour.location, 200) ? `Location: ${clean(tour.location, 200)}` : '',
     clean(tour.meetingPoint, 400) ? `Meeting point: ${clean(tour.meetingPoint, 400)}` : '',
     list(tour.languages, 12).length ? `Languages: ${list(tour.languages, 12).join(', ')}` : '',

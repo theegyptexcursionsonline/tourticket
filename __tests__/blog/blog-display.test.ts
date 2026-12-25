@@ -56,9 +56,11 @@ describe('figures that are shown only when they are real', () => {
     }
   });
 
-  it('shows the discounted price, else the price, else no price at all', () => {
+  it('shows the price the tour page shows, else no price at all', () => {
     expect(tourDisplayPrice({ discountPrice: 35, price: 50 })).toBe(35);
-    expect(tourDisplayPrice({ discountPrice: 0, price: 50 })).toBe(50);
+    // The options decide, not the stored base price, exactly as on the tour page.
+    expect(tourDisplayPrice({ discountPrice: 35, bookingOptions: [{ price: 61.5, type: 'Per Person' }] })).toBe(61.5);
+    expect(tourDisplayPrice({ discountPrice: 0, price: 50 })).toBeNull();
     expect(tourDisplayPrice({ price: 50 })).toBe(50);
     for (const tour of [{}, { discountPrice: 0, price: 0 }, { price: '49' }, null, undefined]) {
       expect(tourDisplayPrice(tour as never)).toBeNull();

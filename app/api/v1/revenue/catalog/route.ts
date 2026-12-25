@@ -5,7 +5,7 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { authenticateRevenueRequest } from '@/lib/revenue/machineResponse';
 import { STANDARD_OPTION_KEY } from '@/lib/revenue/pricingResolver';
 import { explicitCatalogueGuestPrices } from '@/lib/revenue/guestPrices';
-import { effectiveOptionPrice } from '@/lib/pricing/effectivePrice';
+import { effectiveOptionPrice, effectiveTourPrice } from '@/lib/pricing/effectivePrice';
 import { pricingCatalogueVersion } from '@/lib/revenue/pricingVersion';
 import { pricingProjectionStatus } from '@/lib/revenue/pricingSummary';
 
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
         viator: 'not_connected',
       },
       options: [
-        (() => { const guest = explicitCatalogueGuestPrices(Number(tour.discountPrice), tour.revenueGuestPrices); return { key: STANDARD_OPTION_KEY, label: 'Standard Experience', guestPrices: guest.prices, guestPricesVerified: guest.verified }; })(),
+        (() => { const guest = explicitCatalogueGuestPrices(effectiveTourPrice(tour).price, tour.revenueGuestPrices); return { key: STANDARD_OPTION_KEY, label: 'Standard Experience', guestPrices: guest.prices, guestPricesVerified: guest.verified }; })(),
         ...(tour.bookingOptions || []).map((option: IBookingOption) => ({
           key: option.pricingKey, label: option.label, type: option.type,
           // RevenuePilot must see the price checkout actually charges, so the

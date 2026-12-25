@@ -179,6 +179,57 @@ export function lowestPerPersonPrice(
   return best;
 }
 
+/** What one shown price pays for. */
+export type PriceUnit = 'person' | 'couple' | 'family' | 'group';
+
+const optionUnit = (option: PricedBookingOption): PriceUnit => {
+  if (isPerPersonOption(option)) return 'person';
+  if (/couple/i.test(option.type as string)) return 'couple';
+  if (/family/i.test(option.type as string)) return 'family';
+  return 'group';
+};
+
+/** The cheapest option sold as a whole couple, family or group; null when none is priced. */
+function lowestWholeUnitPrice(
+  tour: (PricedTour & { bookingOptions?: PricedBookingOption[] | null }) | null | undefined,
+): { price: number; originalPrice: number; discountApplied: boolean; unit: PriceUnit } | null {
+  let best: { price: number; originalPrice: number; discountApplied: boolean; unit: PriceUnit } | null = null;
+  for (const option of Array.isArray(tour?.bookingOptions) ? tour!.bookingOptions! : []) {
+    if (isPerPersonOption(option)) continue;
+    const slots = Array.isArray(option.timeSlots) && option.timeSlots.length > 0 ? option.timeSlots : [undefined];
+    for (const slot of slots) {
+      const quote = effectiveOptionPrice(tour, option, slot);
+      if (isRealPrice(quote.price) && (!best || quote.price < best.price)) best = { ...quote, unit: optionUnit(option) };
+    }
+  }
+  return best;
+}
+
+/**
+ * What the customer "from" price (customerFromPrice) pays for. A trip sold only
+ * per group must not be advertised "per person": one live buggy trip read
+ * "$66.28 per person" for a whole group (26 Dec 2026).
+ */
+export function customerPriceUnit(
+  tour: (PricedTour & { bookingOptions?: PricedBookingOption[] | null }) | null | undefined,
+): PriceUnit {
+  if (lowestPerPersonPrice(tour)) return 'person';
+  return lowestWholeUnitPrice(tour)?.unit ?? 'person';
+}
+
+/** The same price in English words, for mails: "From $66.28 per group". Null when there is no real price. */
+export function fromPriceText(tour: CustomerPricedTour | null | undefined): string | null {
+  const price = listingFromPrice(tour);
+  if (price === null) return null;
+  const unit = customerPriceUnit(tour);
+  return `From $${moneyText(price)}${unit === 'person' ? '' : ` per ${unit}`}`;
+}
+
+/** 45 stays "45"; 43.7 becomes "43.70". */
+export function moneyText(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+}
+
 export interface PricingSummaryLike {
   /** Server projection: lowest catalogue price, or a lower price set for upcoming dates. */
   fromPrice?: number | null;
@@ -231,8 +282,12 @@ export function customerFromPrice(
   let catalogue: { price: number; originalPrice: number; discountApplied: boolean } | null;
   if (hasOptions) {
     catalogue = lowestPerPersonPrice(tour);
+    if (!catalogue) {
+      const whole = lowestWholeUnitPrice(tour);
+      if (whole) catalogue = { price: whole.price, originalPrice: whole.originalPrice, discountApplied: whole.discountApplied };
+    }
     if (!catalogue && isRealPrice(tour.pricingSummary?.fromPrice)) {
-      // Only whole-group options are priced: the summary holds their lowest.
+      // No option in this payload is priced; the server summary still holds one.
       const summary = tour.pricingSummary!.fromPrice as number;
       catalogue = { price: summary, originalPrice: summary, discountApplied: false };
     }
@@ -305,6 +360,22 @@ export function displayedTripPrice(
 export const OPTION_PRICE_FIELDS = [
   'bookingOptions.price', 'bookingOptions.type', 'bookingOptions.applyTourDiscount', 'bookingOptions.timeSlots.price',
 ] as const;
+
+/** Every stored field customerFromPrice and customerPriceUnit read: select these, never a price alone. */
+export const CUSTOMER_PRICE_FIELDS = [
+  'price', 'discountPrice', 'originalPrice', 'discountPercent', 'pricingSummary', ...OPTION_PRICE_FIELDS,
+].join(' ');
+
+/**
+ * For public lists: the price a customer sees, in place of the stored base
+ * price and the fields it was worked out from.
+ */
+export function withCustomerPrice<T extends CustomerPricedTour>(tour: T) {
+  const { bookingOptions, pricingSummary, originalPrice, discountPercent, ...rest } = tour;
+  const priced = { ...tour, bookingOptions, pricingSummary, originalPrice, discountPercent };
+  const price = listingFromPrice(priced);
+  return { ...rest, price, discountPrice: price, priceUnit: price === null ? null : customerPriceUnit(priced) };
+}
 
 export function compactPriceOptions(options: unknown): PricedBookingOption[] | undefined {
   if (!Array.isArray(options)) return undefined;

@@ -4,10 +4,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose, { type QueryFilter } from 'mongoose';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { rankLiveSearchResults } from '@/lib/search/liveSearchRanking';
+import { CUSTOMER_PRICE_FIELDS, withCustomerPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 
 /** What a search result shows; a whole tour record is thirty times larger and holds internal fields. */
-const RESULT_FIELDS = 'title slug urlType parentPage image rating reviews reviewCount destination location tags duration price discountPrice tenantId';
+const RESULT_FIELDS = 'title slug urlType parentPage image rating reviews reviewCount destination location tags duration tenantId';
+const QUERY_FIELDS = `${RESULT_FIELDS} ${CUSTOMER_PRICE_FIELDS}`;
 
 // Helper function for flexible live search
 function createLiveSearchConditions(searchQuery: string) {
@@ -90,14 +92,14 @@ export async function GET(req: NextRequest) {
             }
 
             const tours = await Tour.find(query)
-                .select(`${RESULT_FIELDS} category`)
+                .select(`${QUERY_FIELDS} category`)
                 .populate('category', 'name')
                 .populate('destination', 'name slug')
                 .sort(sortOption)
                 .limit(50)
                 .lean();
 
-            return NextResponse.json({ success: true, data: tours });
+            return NextResponse.json({ success: true, data: tours.map((tour) => withCustomerPrice(tour as CustomerPricedTour)) });
         }
 
         // Enhanced live search with flexible matching
@@ -114,13 +116,13 @@ export async function GET(req: NextRequest) {
             ...PUBLIC_CONTENT_FILTER,
             $and: [searchConditions, DEFAULT_TENANT_FILTER],
         })
-            .select(RESULT_FIELDS)
+            .select(QUERY_FIELDS)
             .populate('destination', 'name slug')
             .sort({ rating: -1, bookings: -1 }) // Prioritize high-rated popular tours
             .limit(30)
             .lean();
 
-        return NextResponse.json({ success: true, data: rankLiveSearchResults(tours, searchQuery).slice(0, 10) });
+        return NextResponse.json({ success: true, data: rankLiveSearchResults(tours, searchQuery).slice(0, 10).map((tour) => withCustomerPrice(tour as CustomerPricedTour)) });
 
     } catch (error) {
         console.error(error);

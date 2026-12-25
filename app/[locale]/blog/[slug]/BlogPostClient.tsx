@@ -30,6 +30,8 @@ import { tourContentPath } from '@/lib/content/contentUrl';
 import type { Destination } from '@/types';
 import { AuthorCard, type AuthorProfile } from './AuthorCard';
 import { BlogNewsletterForm } from './BlogNewsletterForm';
+import { customerPriceUnit, moneyText, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
+import { PRICE_UNIT_KEYS } from '@/lib/pricing/priceUnitKeys';
 import { blogCategoryLabel, blogReadMinutes, countValues, tourDisplayPrice } from '@/lib/blog/blogDisplay';
 
 
@@ -211,6 +213,8 @@ function ShareAndLike({ blog }: { blog: BlogPost }) {
 /* ---------- Small Tour Card used in sidebar CTA ---------- */
 function MiniTourCard({ tour }: { tour: TourPreview }) {
   const t = useTranslations('blog.article');
+  const unitWords = useTranslations('price');
+  const unit = customerPriceUnit(tour as CustomerPricedTour);
   // Only what the tour really carries: no stand-in length and no stand-in price.
   const price = tourDisplayPrice(tour);
   return (
@@ -227,8 +231,8 @@ function MiniTourCard({ tour }: { tour: TourPreview }) {
         {tour?.duration ? <div className="text-xs text-slate-500 mt-1">{tour.duration}</div> : null}
         {price !== null ? (
           <div className="mt-2 flex items-center justify-between">
-            <div className="text-sm font-medium text-amber-600">${price}</div>
-            <div className="text-xs text-slate-500">{t('perPerson')}</div>
+            <div className="text-sm font-medium text-amber-600">${moneyText(price)}</div>
+            <div className="text-xs text-slate-500">{unit === 'person' ? t('perPerson') : unitWords(PRICE_UNIT_KEYS[unit])}</div>
           </div>
         ) : null}
       </div>
@@ -516,7 +520,7 @@ export default function BlogPostClient({ blog, relatedPosts, relevantTours = [] 
                           {tour.duration || price !== null ? (
                             <div className="mt-1 flex items-center justify-between">
                               <span className="text-xs text-slate-500">{tour.duration || null}</span>
-                              {price !== null ? <span className="text-sm font-semibold text-amber-600">${price}</span> : null}
+                              {price !== null ? <span className="text-sm font-semibold text-amber-600">${moneyText(price)}</span> : null}
                             </div>
                           ) : null}
                         </div>

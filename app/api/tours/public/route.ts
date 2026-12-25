@@ -3,6 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
 import { NextResponse } from 'next/server';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { CUSTOMER_PRICE_FIELDS, withCustomerPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 
 export async function GET() {
@@ -23,18 +24,14 @@ export async function GET() {
           DEFAULT_TENANT_FILTER,
         ],
       },
-      { 
-        destination: 1, 
-        title: 1, 
-        price: 1, 
-        duration: 1,
-        _id: 1 
-      }
-    ).populate('destination', 'name slug');
+    )
+      .select(`destination title duration ${CUSTOMER_PRICE_FIELDS}`)
+      .populate('destination', 'name slug')
+      .lean();
     
     const response = NextResponse.json({
       success: true,
-      data: tours
+      data: tours.map((tour) => withCustomerPrice(tour as unknown as CustomerPricedTour))
     });
 
     // NO CACHING - Real-time data from admin panel

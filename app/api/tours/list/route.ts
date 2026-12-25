@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { CUSTOMER_PRICE_FIELDS, withCustomerPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 
 interface PopulatedTaxonomy {
@@ -18,7 +19,7 @@ export async function GET() {
     const tours = await Tour.find({ ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
       .populate('destination', 'name slug')
       .populate('category', 'name slug')
-      .select('title slug urlType parentPage description price discountPrice duration difficulty isPublished isFeatured image')
+      .select(`title slug urlType parentPage description ${CUSTOMER_PRICE_FIELDS} duration difficulty isPublished isFeatured image`)
       .lean()
       .sort({ createdAt: -1 });
 
@@ -27,6 +28,7 @@ export async function GET() {
       const destination = tour.destination as unknown as PopulatedTaxonomy | null;
       const categoryValue = Array.isArray(tour.category) ? tour.category[0] : tour.category;
       const category = categoryValue as unknown as PopulatedTaxonomy | null;
+      const { price, discountPrice, priceUnit } = withCustomerPrice(tour as unknown as CustomerPricedTour);
       return ({
       id: tour._id.toString(),
       title: tour.title,
@@ -34,8 +36,9 @@ export async function GET() {
       urlType: tour.urlType,
       parentPage: tour.parentPage,
       description: tour.description,
-      price: tour.price,
-      discountPrice: tour.discountPrice,
+      price,
+      discountPrice,
+      priceUnit,
       duration: tour.duration,
       difficulty: tour.difficulty,
       isPublished: tour.isPublished,

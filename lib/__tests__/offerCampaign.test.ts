@@ -117,7 +117,7 @@ describe('bundle listings contract (client 14/08)', () => {
   });
 
   it('sources benefit bullets from real tour highlights only', () => {
-    expect(page).toMatch(/\.select\('[^']*highlights[^']*'\)/);
+    expect(page).toMatch(/\.select\(`[^`]*highlights[^`]*`\)/);
     expect(client).toContain('benefits && tour.highlights.length > 0');
   });
 

@@ -190,11 +190,11 @@ export async function sendTripCompletionEmails(): Promise<EmailJobResult> {
   // used to go out here; both prices were wrong and both links were stale.
   const recommendedTours = await loadWelcomeTourRecommendations(2)
     .then((tours) => tours
-      .filter((tour) => tour.slug && Number(tour.discountPrice) > 0)
+      .filter((tour) => tour.slug && tour.fromPrice)
       .map((tour) => ({
         title: tour.title,
         image: tour.images?.[0] || '',
-        price: `From $${tour.discountPrice}`,
+        price: tour.fromPrice as string,
         link: `${baseUrl}${contentPath('tour', tour.slug, (tour as { urlType?: string }).urlType)}`,
       })))
     .catch((error) => {

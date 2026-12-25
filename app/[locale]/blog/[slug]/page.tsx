@@ -14,6 +14,7 @@ import { localizeHtmlLinks } from '@/lib/i18n/localizeHtmlLinks';
 import { localizedDocumentMetadata } from '@/lib/i18n/seoAlternates';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import { localizeBlogSummary } from '@/lib/blog/blogCards';
+import { CUSTOMER_PRICE_FIELDS } from '@/lib/pricing/effectivePrice';
 import { formatBlogDate } from '@/lib/blog/blogDisplay';
 import { getTranslations } from 'next-intl/server';
 import ContextualDiscoveryLinks from '@/components/seo/ContextualDiscoveryLinks';
@@ -128,7 +129,7 @@ async function getBlogPost(slug: string) {
   const relevantTours = blogTags.length
     ? await TourModel.find({ ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER, tags: { $in: blogTags } })
         .limit(6)
-        .select('title slug urlType parentPage destination image images price discountPrice duration location translations')
+        .select(`title slug urlType parentPage destination image images ${CUSTOMER_PRICE_FIELDS} duration location translations`)
         .populate('destination', 'slug')
         .lean()
     : [];

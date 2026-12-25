@@ -84,6 +84,9 @@
   "price": {
     "from": "من",
     "perPerson": "للشخص",
+    "perCouple": "لكل زوجين",
+    "perFamily": "لكل عائلة",
+    "perGroup": "لكل مجموعة",
     "free": "مجاني",
     "off": "خصم",
     "save": "وفّر",

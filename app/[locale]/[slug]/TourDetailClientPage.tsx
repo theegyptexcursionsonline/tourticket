@@ -48,7 +48,7 @@ import {
   itineraryStoredDirectionsUrl,
 } from '@/lib/tours/itineraryMap';
 import { meetingPointEmbedUrl, meetingPointMapUrl } from '@/lib/tours/meetingPointMap';
-import { bookableTripPrice, effectiveTourPrice, isRealPrice, listingFromPrice } from '@/lib/pricing/effectivePrice';
+import { bookableTripPrice, customerPriceUnit, effectiveTourPrice, isRealPrice, listingFromPrice } from '@/lib/pricing/effectivePrice';
 import ListingPrice from '@/components/pricing/ListingPrice';
 import { provableRating, ratingLabel, reviewCountLabel, tourCardRating } from '@/lib/tours/ratingDisplay';
 import { askHostedAISearch } from '@/lib/hostedAISearch';
@@ -1770,6 +1770,7 @@ export default function TourPageClient({ tour, relatedTours, initialReviews = []
 
       <StickyBookButton
         price={bookableTripPrice(tour as Parameters<typeof bookableTripPrice>[0])?.price ?? null}
+        unit={customerPriceUnit(tour as Parameters<typeof customerPriceUnit>[0])}
         currency={'$'}
         onClick={openBookingSidebar}
         hidden={isBookingSidebarOpen}

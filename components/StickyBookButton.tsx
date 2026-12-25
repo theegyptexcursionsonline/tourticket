@@ -1,11 +1,15 @@
 "use client";
 
+import { PRICE_UNIT_KEYS } from '@/lib/pricing/priceUnitKeys';
+import type { PriceUnit } from '@/lib/pricing/effectivePrice';
 import { useTranslations } from 'next-intl';
 import { useSettings } from '@/hooks/useSettings';
 
 interface StickyBookButtonProps {
   /** Lowest bookable per-person price; null when the tour has no real price. */
   price: number | null;
+  /** What the price pays for; per person unless the trip is sold only by the couple, family or group. */
+  unit?: PriceUnit;
   currency: string;
   onClick: () => void;
   hidden?: boolean;
@@ -14,7 +18,7 @@ interface StickyBookButtonProps {
 // Phone booking bar. It shows from the first screen (the trip page booking card
 // sits far below the photos and story on phones), and a spacer of the same
 // height keeps the end of the page from being covered by it.
-const StickyBookButton: React.FC<StickyBookButtonProps> = ({ price, onClick, hidden = false }) => {
+const StickyBookButton: React.FC<StickyBookButtonProps> = ({ price, unit = 'person', onClick, hidden = false }) => {
   const { formatPrice } = useSettings();
   const t = useTranslations();
 
@@ -59,7 +63,7 @@ const StickyBookButton: React.FC<StickyBookButtonProps> = ({ price, onClick, hid
           {price !== null && Number.isFinite(price) && price > 0 ? (
             <div>
               <span className="font-bold text-lg text-slate-800">{formatPrice(price)}</span>
-              <span className="text-sm text-slate-500"> {t('booking.perPersonShort')}</span>
+              <span className="text-sm text-slate-500"> {t(unit === 'person' ? 'booking.perPersonShort' : `price.${PRICE_UNIT_KEYS[unit]}`)}</span>
             </div>
           ) : (
             <div data-price-state="on-request">
