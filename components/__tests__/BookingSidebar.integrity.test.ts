@@ -55,7 +55,7 @@ describe('BookingSidebar states only what the data proves', () => {
 
   it('does not tell the customer an unavailable date is available', () => {
     expect(source).not.toContain("toast('Tour available on this date.'");
-    expect(source).toContain('This tour does not run on the selected date.');
+    expect(source).toContain("toast(t('booking.noDeparturesThisDate')");
   });
 });
 

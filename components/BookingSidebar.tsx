@@ -18,11 +18,10 @@ import { useSettings } from '@/hooks/useSettings';
 import { futureDepartureSlots, isFutureDeparture } from '@/lib/revenue/departureSchedule';
 import { toDateOnlyString } from '@/utils/date';
 import { useLocale } from 'next-intl';
-import { formatDuration, formatLanguageList, formatLanguageName } from '@/lib/i18n/displayValues';
+import { formatDuration, formatLanguageList } from '@/lib/i18n/displayValues';
 import { calendarMonthTitle, calendarWeekdayNames } from '@/lib/i18n/bookingDates';
 import { isRTL } from '@/i18n/config';
 import type { CartItem } from '@/types';
-import { getErrorMessage } from './componentTypes';
 import { CANCELLATION_POLICY_SUMMARY } from '@/lib/bookings/cancellationPolicy';
 import { loadCurrentBookingOptions } from '@/lib/bookings/liveBookingOptions';
 import { PRICE_UNIT_KEYS } from '@/lib/pricing/priceUnitKeys';
@@ -30,14 +29,13 @@ import { bookableTripPrice, customerPriceUnit, effectiveOptionPrice, effectiveTo
 import { effectiveSlotGuestPrices, guestPricedSubtotal } from '@/lib/revenue/guestPrices';
 import { ADD_ON_QUANTITY_VERSION, isPerPersonAddOn } from '@/lib/checkout/addOnPricing';
 import { groupAvailableAddOns, isAddOnAvailableForOption, normalizedBookingOptionKeys } from '@/lib/bookings/addOnAvailability';
-import { bookingOptionUnitLabel, difficultyLabel } from '@/lib/bookings/bookingOptionLabels';
+import { difficultyLabel } from '@/lib/bookings/bookingOptionLabels';
+import { capacityMessage, unitCountMessage, unitLabelKey } from '@/lib/bookings/unitMessages';
 import {
   capacityAvailability,
-  capacityBlockedMessage,
   effectiveUnitSize,
   isUnitPricedType,
   unitCount,
-  unitCountLabel,
   unitPricingForOption,
 } from '@/lib/bookings/unitPricing';
 import { provableRating, ratingLabel } from '@/lib/tours/ratingDisplay';
@@ -185,11 +183,6 @@ interface AvailabilityData {
   timeSlots: TimeSlot[];
   addOns: AddOnTour[];
   tourOptions: TourOption[];
-  weatherInfo?: {
-    condition: string;
-    temperature: string;
-    icon: string;
-  };
   specialOffers?: SpecialOffer[];
 }
 
@@ -717,6 +710,15 @@ export function optionCardFigures(
   return { basePrice, cardGuestPrices, units, subtotal, originalSubtotal };
 }
 
+/** "2 Adults, 1 Child", in the visitor's language. */
+function partyWords(adults: number, children: number, infants: number, t: (key: string) => string, locale: string): string {
+  return [
+    `${adults} ${adults === 1 ? t('booking.adult') : t('booking.adults')}`,
+    children > 0 ? `${children} ${children === 1 ? t('booking.child') : t('booking.children')}` : null,
+    infants > 0 ? `${infants} ${infants === 1 ? t('booking.infant') : t('booking.infants')}` : null,
+  ].filter(Boolean).join(isRTL(locale) ? '، ' : ', ');
+}
+
 /** The small "From" line above a price that is the lowest of several. */
 export const FromPriceLabel: React.FC<{ className?: string }> = ({ className = '' }) => {
   const t = useTranslations();
@@ -753,7 +755,9 @@ export const BookingFooterTotal: React.FC<{ total: number; totalSavings: number;
   );
 };
 
-// MODIFIED: TourOptionCard now uses real tour data
+/** A message already in the visitor's words; any other error is told in general terms. */
+class CustomerNotice extends Error {}
+
 export const TourOptionCard: React.FC<{
   option: TourOption;
   onSelect: (timeSlot: TimeSlot) => void;
@@ -839,11 +843,13 @@ export const TourOptionCard: React.FC<{
   // and again past its maximum (client rule).
   const capacity = capacityAvailability(option, totalParticipants);
   const capacityBlocked = !capacity.available;
+  const blockedMessage = capacityMessage(capacity);
 
   // Use real tour data instead of hardcoded values
   const provenRating = provableRating(tour.rating, tour.reviews);
   const totalBookings = tour.bookings || tour.reviews || 0;
-  const maxParticipants = tour.maxGroupSize || 15;
+  // Shown only when a limit is really set (it fell back to an invented 15).
+  const maxParticipants = option.maxCapacity || tour.maxGroupSize || null;
   const hasAvailableSlots = option.timeSlots.some((timeSlot) => timeSlot.available > 0);
   // One departure stays an inline chip; several move into a dropdown so a
   // long timetable cannot bury the other options.
@@ -921,10 +927,12 @@ export const TourOptionCard: React.FC<{
                 <span className="text-xs font-medium text-gray-700">{totalBookings.toLocaleString()} booked</span>
               </div>
             )}
-            <div className="flex items-center gap-1 bg-gray-100 px-2 py-0.5 rounded-full">
-              <User size={11} className="text-purple-500" />
-              <span className="text-xs font-medium text-gray-700">{t('tourCard.max')} {maxParticipants}</span>
-            </div>
+            {maxParticipants !== null && (
+              <div className="flex items-center gap-1 bg-gray-100 px-2 py-0.5 rounded-full">
+                <User size={11} className="text-purple-500" />
+                <span className="text-xs font-medium text-gray-700">{t('tourCard.max')} {maxParticipants}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -959,15 +967,17 @@ export const TourOptionCard: React.FC<{
             <span className="font-medium">{formatDuration(option.duration, locale)}</span>
           </div>
         ) : null}
-        <div className="flex items-center gap-1.5">
-          <Languages size={13} className="text-green-500" />
-          <span className="font-medium">{formatLanguageList(option.languages.slice(0, 2), locale)}</span>
-          {option.languages.length > 2 && (
-            <span className="text-[10px] bg-gray-200 px-1 py-0.5 rounded-full">
-              +{option.languages.length - 2}
-            </span>
-          )}
-        </div>
+        {option.languages.length > 0 && (
+          <div className="flex items-center gap-1.5">
+            <Languages size={13} className="text-green-500" />
+            <span className="font-medium">{formatLanguageList(option.languages.slice(0, 2), locale)}</span>
+            {option.languages.length > 2 && (
+              <span className="text-[10px] bg-gray-200 px-1 py-0.5 rounded-full">
+                +{option.languages.length - 2}
+              </span>
+            )}
+          </div>
+        )}
         {option.difficulty && (
           <div className="flex items-center gap-1.5">
             <TrendingUp size={13} className="text-orange-500" />
@@ -1053,11 +1063,7 @@ export const TourOptionCard: React.FC<{
       <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl px-3 py-2 mb-2 border border-gray-200">
         <div className="flex justify-between items-center text-xs mb-1">
           <span className="text-gray-700 font-medium">
-            {[
-              `${adults} ${adults === 1 ? t('booking.adult') : t('booking.adults')}`,
-              childCount > 0 ? `${childCount} ${childCount === 1 ? t('booking.child') : t('booking.children')}` : null,
-              infantCount > 0 ? `${infantCount} ${infantCount === 1 ? t('booking.infant') : t('booking.infants')}` : null,
-            ].filter(Boolean).join(isRTL(locale) ? '، ' : ', ')}
+            {partyWords(adults, childCount, infantCount, t, locale)}
           </span>
           {savings > 0 && (
             <span className="text-green-600 font-bold bg-green-100 px-1.5 py-0.5 rounded-full text-[10px]">
@@ -1067,9 +1073,9 @@ export const TourOptionCard: React.FC<{
         </div>
         <div className="flex justify-between items-end gap-2">
           {isUnitPriced ? (
-            <span className="text-gray-600 text-xs capitalize">
-              {bookingOptionUnitLabel(option.type)}: {formatPrice(basePrice)}
-              {units !== null && ` · ${unitCountLabel(option.type, units)}`}
+            <span className="text-gray-600 text-xs first-letter:uppercase">
+              {t(unitLabelKey(option.type))}: {formatPrice(basePrice)}
+              {units !== null && ` · ${t(...unitCountMessage(option.type, units))}`}
             </span>
           ) : (
             // Per-person options quote both rates, and both follow the
@@ -1108,9 +1114,9 @@ export const TourOptionCard: React.FC<{
           </div>
         )}
 
-        {capacityBlocked && (
+        {capacityBlocked && blockedMessage && (
           <div className="mb-2 rounded-xl border border-gray-200 bg-gray-100 px-3 py-2 text-xs text-gray-700">
-            <div className="font-semibold">{capacityBlockedMessage(capacity)}</div>
+            <div className="font-semibold">{t(...blockedMessage)}</div>
             <div className="mt-0.5 text-gray-500">
               {t('booking.adjustParticipants')}
             </div>
@@ -1483,7 +1489,7 @@ const BookingSummaryCard: React.FC<{
   bookingData: BookingData;
   tour: Tour | null;
   availability: AvailabilityData | null;
-  onEditClick: (section: 'date' | 'guests' | 'language') => void;
+  onEditClick: (section: 'date' | 'guests') => void;
 }> = ({ bookingData, tour, availability, onEditClick }) => {
   const t = useTranslations();
   const locale = useLocale();
@@ -1505,6 +1511,10 @@ const BookingSummaryCard: React.FC<{
     if (bookingData.infants > 0) parts.push(`${bookingData.infants} ${bookingData.infants > 1 ? t('booking.infants') : t('booking.infant')}`);
     return `${total} ${total > 1 ? t('booking.participants') : t('booking.participant')} (${parts.join(', ')})`;
   };
+
+  const guideLanguages = findSelectedBookingOption(availability?.tourOptions, bookingData.selectedTimeSlot)?.languages
+    || tour?.languages
+    || [];
 
   // Get tour display data with proper fallbacks
   const tourDisplayData = tour ? {
@@ -1547,8 +1557,10 @@ const BookingSummaryCard: React.FC<{
             </div>
           </div>
           <motion.button
+            type="button"
+            aria-label={t('booking.changeDate')}
             onClick={() => onEditClick('date')}
-            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all opacity-0 group-hover:opacity-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-all sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
           >
@@ -1575,8 +1587,10 @@ const BookingSummaryCard: React.FC<{
             </div>
           </div>
           <motion.button
+            type="button"
+            aria-label={t('booking.changeGuests')}
             onClick={() => onEditClick('guests')}
-            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all opacity-0 group-hover:opacity-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-all sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
           >
@@ -1584,33 +1598,24 @@ const BookingSummaryCard: React.FC<{
           </motion.button>
         </motion.div>
 
-        {/* Language */}
-        <motion.div 
-          className="flex items-start justify-between p-4 bg-white rounded-2xl border border-slate-200 hover:shadow-md transition-all group"
-          whileHover={{ scale: 1.01 }}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-              <Languages size={20} className="text-green-600" />
-            </div>
-            <div>
-              <div className="font-semibold text-slate-800 text-sm sm:text-base">
-                {formatLanguageName(bookingData.selectedLanguage || 'English', locale)}
+        {/* Languages the chosen option is really guided in. There is nothing to pick, so no edit button. */}
+        {guideLanguages.length > 0 && (
+          <div className="flex items-start justify-between p-4 bg-white rounded-2xl border border-slate-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                <Languages size={20} className="text-green-600" />
               </div>
-              <div className="text-xs sm:text-sm text-slate-500">
-                {t('tour.languages')}
+              <div>
+                <div className="font-semibold text-slate-800 text-sm sm:text-base">
+                  {formatLanguageList(guideLanguages, locale)}
+                </div>
+                <div className="text-xs sm:text-sm text-slate-500">
+                  {t('tour.languages')}
+                </div>
               </div>
             </div>
           </div>
-          <motion.button
-            onClick={() => onEditClick('language')}
-            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all opacity-0 group-hover:opacity-100"
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <Edit size={16} />
-          </motion.button>
-        </motion.div>
+        )}
 
         {/* Selected Tour Option */}
         {(() => {
@@ -1635,8 +1640,12 @@ const BookingSummaryCard: React.FC<{
                     </div>
                     <div className="text-xs sm:text-sm text-slate-500 flex items-center gap-2">
                       <span>{formatDuration(selectedOption.duration, locale)}</span>
-                      <span>•</span>
-                      <span>{formatLanguageList(selectedOption.languages.slice(0, 2), locale)}</span>
+                      {selectedOption.languages.length > 0 && (
+                        <>
+                          <span>•</span>
+                          <span>{formatLanguageList(selectedOption.languages.slice(0, 2), locale)}</span>
+                        </>
+                      )}
                       {selectedOption.badge && (
                         <>
                           <span>•</span>
@@ -1647,8 +1656,10 @@ const BookingSummaryCard: React.FC<{
                   </div>
                 </div>
                 <motion.button
-                  onClick={() => onEditClick('date')}
-                  className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all opacity-0 group-hover:opacity-100"
+                  type="button"
+            aria-label={t('booking.changeDate')}
+            onClick={() => onEditClick('date')}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-all sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
                 >
@@ -1712,7 +1723,6 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
   useModalBehavior(dialogRef, isOpen, onClose);
   const router = useRouter();
   const { formatPrice } = useSettings();
-  const tourBasePricing = useMemo(() => effectiveTourPrice(tour), [tour]);
   // Headline per-person price: what one guest can actually book (same as the trip page and cards).
   const headlinePricing = useMemo(() => bookableTripPrice(tour as Parameters<typeof bookableTripPrice>[0]), [tour]);
   const headlineUnit = useMemo(() => customerPriceUnit(tour as Parameters<typeof customerPriceUnit>[0]), [tour]);
@@ -1918,7 +1928,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       tags: tour.tags || [],
       cancellationPolicy: CANCELLATION_POLICY_SUMMARY,
       operatedBy: tour.operatedBy || 'Tour Operator',
-      meetingPoint: tour.meetingPoint || 'Central meeting point',
+      meetingPoint: tour.meetingPoint,
       languages: tour.languages || ['English'],
     };
   }, [tour]);
@@ -1977,7 +1987,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       const selectedStopSale = stopSaleDates[selectedDateKey];
 
       if (selectedStopSale?.status === 'full') {
-        throw new Error(t('booking.dateClosed'));
+        throw new CustomerNotice(t('booking.dateClosed'));
       }
 
       // Pricing keys can change while this ISR page is still cached. Always
@@ -1985,7 +1995,9 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       // choices so a stale page can never submit an obsolete pricing key.
       const bookingOptions = await loadCurrentBookingOptions<BookingOption>(
         tourId,
-        tour.bookingOptions || []
+        tour.bookingOptions || [],
+        fetch,
+        locale,
       );
 
       let tourOptions: TourOption[];
@@ -2037,7 +2049,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
             // request 2026-08-21); never an invented "3 hours".
             duration: option.duration || tourDisplayData?.duration || '',
             languages: option.languages || tourDisplayData?.languages || ['English'],
-            description: option.description || 'Experience our tour',
+            description: option.description || '',
             timeSlots: bindTimeSlotsToOption(optionId, futureDepartureSlots(selectedDateKey, pricedTimeSlots, new Date(), tour.bookingCutoffMinutes)).map((slot: TimeSlot) => ({
               ...slot,
               available: isStopSaleBlocked ? 0 : slot.available,
@@ -2045,7 +2057,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
             priceUnavailable: pricedTimeSlots.length === 0,
             highlights: option.highlights || tourDisplayData?.highlights?.slice(0, 3) || [],
             included: option.included || tourDisplayData?.includes?.slice(0, 3) || [],
-            groupSize: option.groupSize || `Max ${tourDisplayData?.maxGroupSize || 15} people`,
+            groupSize: option.groupSize || '',
             difficulty: option.difficulty || undefined,
             badge: option.badge || undefined,
             discount: option.discount || percentageOff(
@@ -2086,7 +2098,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
               : (tourDisplayData?.originalPrice || standardPrice),
             duration: tourDisplayData?.duration || '',
             languages: tourDisplayData?.languages || ['English'],
-            description: 'Perfect introduction to the destination with expert guide',
+            description: '',
             timeSlots: bindTimeSlotsToOption(fallbackOptionId, futureDepartureSlots(selectedDateKey, baseTimeSlots, new Date(), tour.bookingCutoffMinutes)).map((slot) => ({
               ...slot,
               available: isStopSaleBlocked ? 0 : slot.available,
@@ -2138,11 +2150,6 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
         timeSlots: [],
         addOns: addOnsToUse,
         tourOptions: tourOptions,
-        weatherInfo: {
-          condition: 'Sunny',
-          temperature: '25°C',
-          icon: '☀️'
-        },
         specialOffers: []
       };
 
@@ -2150,13 +2157,13 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       setCurrentStep(2);
       setAnimationKey(prev => prev + 1);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unable to check availability.';
+      const errorMessage = err instanceof CustomerNotice ? err.message : t('booking.availabilityCheckFailed');
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
-  }, [generateTimeSlotsFromAvailability, stopSaleDates, tour, tourDisplayData, t]);
+  }, [generateTimeSlotsFromAvailability, stopSaleDates, tour, tourDisplayData, t, locale]);
 
   // Enhanced price calculations with savings
   const { subtotal, addOnsTotal, total, totalSavings, tourPriceLabel, totalIsFrom } = useMemo(() => {
@@ -2190,8 +2197,12 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
                          selectedOption?.originalPrice ||
                          bookingData.selectedTimeSlot.price;
     } else if (tourDisplayData) {
-      basePrice = tourBasePricing.price;
-      originalBasePrice = tourBasePricing.originalPrice;
+      // Until the options are known, the heading price: the stored base price is
+      // a figure no option may sell at. A whole-group price is not a price per
+      // guest, so there the footer asks for an option instead.
+      const start = headlineUnit === 'person' ? headlinePricing : null;
+      basePrice = start?.price ?? 0;
+      originalBasePrice = start?.originalPrice ?? 0;
       // Before a departure is chosen the running total is an estimate. Basing
       // it on the tour's per-guest price contradicts the option cards when the
       // options are whole-unit priced — the footer read a per-head total beside
@@ -2216,9 +2227,10 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
           return [{ candidate, quoted, price, unitPriced, isFrom: quote.isFrom, figures }];
         })
         .sort((a, b) => a.price - b.price)[0];
-      if (!estimate && tourOptionsForEstimate.length > 0 && tourOptionsForEstimate.every((candidate) => optionEstimatePrice(candidate) === null)) {
-        // Nothing on this tour can be booked online: no figure to estimate, so
-        // the footer asks for an option instead of quoting the tour base price.
+      if (!estimate && tourOptionsForEstimate.length > 0) {
+        // No option is priced, or none takes a party of this size: no figure to
+        // estimate, so the footer asks for an option (a trip whose cheapest
+        // option costs $66.28 read $139.00 here for one guest).
         basePrice = 0;
         originalBasePrice = 0;
       }
@@ -2290,10 +2302,10 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       // option: the footer reads "From". A picked start time is exact.
       totalIsFrom: !bookingData.selectedTimeSlot && estimateIsFrom,
       tourPriceLabel: chargedUnits !== null
-        ? unitCountLabel(unitTypeForTotals, chargedUnits)
-        : `${bookingData.adults} Adults${bookingData.children > 0 ? `, ${bookingData.children} Children` : ''}`,
+        ? t(...unitCountMessage(unitTypeForTotals, chargedUnits))
+        : partyWords(bookingData.adults, bookingData.children, bookingData.infants, t, locale),
     };
-  }, [bookingData, availability, tourDisplayData, tourBasePricing.originalPrice, tourBasePricing.price]);
+  }, [bookingData, availability, tourDisplayData, headlinePricing, headlineUnit, t, locale]);
 
   const selectedBookingOption = useMemo(() => findSelectedBookingOption(
     availability?.tourOptions,
@@ -2382,7 +2394,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
 
     if (bookingData.selectedTimeSlot && (!bookingData.selectedDate || !isFutureDeparture(
       toDateOnlyString(bookingData.selectedDate), bookingData.selectedTimeSlot.time, new Date(), tour.bookingCutoffMinutes))) {
-      toast.error('Bookings for this departure are closed. Choose another time or date.');
+      toast.error(t('booking.departureClosed'));
       setCurrentStep(1);
       return;
     }
@@ -2416,21 +2428,21 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
   const handleCheckAvailability = useCallback(async () => {
     if (!bookingData.selectedDate) {
       setError(t('booking.selectDateFirst'));
-      toast.error('Date selection required', { icon: '📅' });
+      toast.error(t('booking.selectDateFirst'), { icon: '📅' });
       return;
     }
 
     const totalGuests = bookingData.adults + bookingData.children + bookingData.infants;
     if (totalGuests === 0) {
       setError(t('booking.selectGuestRequired'));
-      toast.error('Guest selection required', { icon: '👥' });
+      toast.error(t('booking.selectGuestRequired'), { icon: '👥' });
       return;
     }
 
     const maxSize = tourDisplayData?.maxGroupSize || 20;
     if (totalGuests > maxSize) {
       setError(t('booking.groupTooLarge', { max: maxSize }));
-      toast.error(`Group too large (max ${maxSize} guests)`, { icon: '⚠️' });
+      toast.error(t('booking.groupTooLarge', { max: maxSize }), { icon: '⚠️' });
       return;
     }
 
@@ -2443,7 +2455,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
 
     if (latestStopSaleStatus === 'full') {
       setError(t('booking.dateClosed'));
-      toast.error('This date is no longer available. Please choose another date.', { icon: '⛔' });
+      toast.error(t('booking.dateClosed'), { icon: '⛔' });
       return;
     }
 
@@ -2475,7 +2487,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
     } else if (!dayAvailability) {
       // Absent from the availability map means this tour does not run that day.
       // The message used to say the opposite.
-      toast('This tour does not run on the selected date.', {
+      toast(t('booking.noDeparturesThisDate'), {
         id: 'availability-toast',
         icon: '📅'
       });
@@ -2484,7 +2496,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
 
   const handleTimeSlotSelect = useCallback(async (timeSlot: TimeSlot) => {
     if (!bookingData.selectedDate || !isFutureDeparture(toDateOnlyString(bookingData.selectedDate), timeSlot.time, new Date(), tour.bookingCutoffMinutes)) {
-      toast.error('Bookings for this departure are closed. Choose another time or date.');
+      toast.error(t('booking.departureClosed'));
       return;
     }
     if (timeSlot.available === 0) {
@@ -2497,7 +2509,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       const selectedOption = findSelectedBookingOption(availability?.tourOptions, timeSlot);
       const tourId = tour._id || tour.id;
       if (selectedOption && selectedOption.id !== 'standard-default' && !selectedOption.pricingKey) {
-        throw new Error(t('booking.optionNotReady'));
+        throw new CustomerNotice(t('booking.optionNotReady'));
       }
       if (tourId && bookingData.selectedDate) {
         const query = new URLSearchParams({
@@ -2507,7 +2519,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
         });
         const response = await fetch(`/api/tours/${tourId}/quote?${query}`, { cache: 'no-store' });
         const payload = await response.json();
-        if (!response.ok) throw new Error(payload?.error?.message || 'Unable to confirm the live price.');
+        if (!response.ok) throw new Error(payload?.error?.code || 'quote_unavailable');
         effectiveSlot = {
           ...timeSlot,
           price: payload.quote.prices.adult,
@@ -2519,7 +2531,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
         };
       }
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Unable to confirm the live price.'));
+      toast.error(error instanceof CustomerNotice ? error.message : t('booking.livePriceUnavailable'));
       return;
     }
 
@@ -2593,7 +2605,8 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
             next.adults + next.children + next.infants,
           );
           if (!capacity.available) {
-            capacityNotice = capacityBlockedMessage(capacity);
+            const blocked = capacityMessage(capacity);
+            capacityNotice = blocked ? t(...blocked) : null;
             return { ...next, selectedTimeSlot: null };
           }
         }
@@ -2602,9 +2615,9 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       return next;
     });
     if (capacityNotice) {
-      toast(`${capacityNotice} — the selected option was cleared.`, { icon: 'ℹ️' });
+      toast(t('booking.selectionCleared', { notice: capacityNotice }), { icon: 'ℹ️' });
     }
-  }, [tourDisplayData?.maxGroupSize]);
+  }, [tourDisplayData?.maxGroupSize, t]);
 
   const getParticipantsText = useCallback(() => {
     const totalGuests = bookingData.adults + bookingData.children + bookingData.infants;
@@ -2787,7 +2800,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
   }, [locale]);
 
   // Handle editing from final step
-  const handleEditClick = useCallback((section: 'date' | 'guests' | 'language') => {
+  const handleEditClick = useCallback((section: 'date' | 'guests') => {
     switch (section) {
       case 'date':
         setShowDatePicker(true);
@@ -2796,9 +2809,6 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
       case 'guests':
         setShowParticipantsDropdown(true);
         setCurrentStep(1);
-        break;
-      case 'language':
-        toast('Language selection coming soon!');
         break;
     }
     setAnimationKey(prev => prev + 1);
@@ -3247,16 +3257,16 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
             <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200 shadow-lg">
               <h3 className="font-bold text-gray-800 text-lg mb-4 flex items-center gap-2">
                 <Calculator size={20} className="text-green-600" />
-                Price Breakdown
+                {t('booking.priceBreakdown')}
               </h3>
               <div className="space-y-2">
                 <div className="flex justify-between text-gray-600">
-                  <span>Tour Price ({tourPriceLabel})</span>
+                  <span>{t('booking.tourPrice')} ({tourPriceLabel})</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
                 {addOnsTotal > 0 && (
                   <div className="flex justify-between text-gray-600">
-                    <span>Add-ons ({Object.keys(bookingData.selectedAddOns).length})</span>
+                    <span>{t('booking.addOns')} ({Object.keys(bookingData.selectedAddOns).length})</span>
                     <span>{formatPrice(addOnsTotal)}</span>
                   </div>
                 )}

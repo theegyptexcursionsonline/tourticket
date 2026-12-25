@@ -113,8 +113,8 @@ const CustomerTypeSelector = ({
           whileTap={{ scale: 0.99 }}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
-              <div className={`w-4 h-4 rounded-full border-2 ${
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+              <div className={`h-4 w-4 shrink-0 rounded-full border-2 ${
                 customerType === 'guest' 
                   ? 'border-red-500 bg-red-500' 
                   : 'border-slate-300'
@@ -141,7 +141,7 @@ const CustomerTypeSelector = ({
           whileTap={{ scale: 0.99 }}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
               <LogIn size={20} className="text-blue-500 flex-shrink-0" />
               <div className="min-w-0">
                 <div className="font-semibold text-sm sm:text-base text-slate-800">{t('checkout.signInTitle')}</div>
@@ -161,7 +161,7 @@ const CustomerTypeSelector = ({
           whileTap={{ scale: 0.99 }}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
               <UserPlus size={20} className="text-green-500 flex-shrink-0" />
               <div className="min-w-0">
                 <div className="font-semibold text-sm sm:text-base text-slate-800">{t('checkout.createTitle')}</div>

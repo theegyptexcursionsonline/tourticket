@@ -82,6 +82,11 @@
     "tryAgain": "Try again"
   },
   "price": {
+    "perBooking": "per booking",
+    "unitsCouple": "{count, plural, one {{n} couple} other {{n} couples}}",
+    "unitsFamily": "{count, plural, one {{n} family} other {{n} families}}",
+    "unitsGroup": "{count, plural, one {{n} group} other {{n} groups}}",
+    "unitsOther": "{count, plural, one {{n} booking} other {{n} bookings}}",
     "from": "from",
     "perPerson": "per person",
     "perCouple": "per couple",
@@ -94,6 +99,14 @@
     "onRequest": "Price on request"
   },
   "booking": {
+    "changeDate": "Change date or time",
+    "changeGuests": "Change number of guests",
+    "requiresAtLeast": "{count, plural, one {Requires at least {n} participant} other {Requires at least {n} participants}}",
+    "availableUpTo": "{count, plural, one {Available for up to {n} participant} other {Available for up to {n} participants}}",
+    "selectionCleared": "{notice}. Your selected option was cleared.",
+    "departureClosed": "Bookings for this departure are closed. Choose another time or date.",
+    "availabilityCheckFailed": "We could not check availability. Please try again.",
+    "livePriceUnavailable": "We could not confirm the current price. Please try again or choose another time.",
     "adults": "Adults",
     "children": "Children",
     "infants": "Infants",

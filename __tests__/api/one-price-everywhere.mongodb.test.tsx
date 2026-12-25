@@ -26,6 +26,7 @@ import { GET as headerSearch } from '@/app/api/search/live/route';
 import { GET as search } from '@/app/api/search/tours/route';
 import { GET as list } from '@/app/api/tours/list/route';
 import { GET as signedCatalogue } from '@/app/api/v1/revenue/catalog/route';
+import { GET as tourOptions } from '@/app/api/tours/[tourId]/options/route';
 import { resolveEffectivePrice } from '@/lib/revenue/pricingResolver';
 import { GET as publicList } from '@/app/api/tours/public/route';
 
@@ -153,6 +154,24 @@ it('the signed catalogue quotes the standard price the price-write guard works o
   expect(row.options[0].guestPrices.adult).toBe(90);
   expect(row.options[0].guestPrices.adult).toBe(guard.cataloguePrices.adult);
   expect(row.sourceVersion).toBe(guard.sourceVersion);
+  await Tour.collection.deleteOne({ _id });
+});
+
+it('option names follow the language; keys, prices, times and limits do not move', async () => {
+  const _id = new mongoose.Types.ObjectId();
+  await Tour.collection.insertOne({ _id, title: 'Reef', slug: 'reef-options', tenantId: 'default', isPublished: true, discountPrice: 1,
+    bookingOptions: [{ pricingKey: 'k1', type: 'Per Group', label: 'Whole boat', price: 90, maxCapacity: 8, timeSlots: [{ time: '08:00', capacity: 4 }] }, { pricingKey: 'k2', type: 'Per Person', label: 'Shared', price: 30, timeSlots: [{ time: '09:00', price: 25 }] }],
+    translations: { ar: { bookingOptions: [{ label: 'القارب بالكامل' }, { label: 'رحلة مشتركة' }] } } } as never);
+  type Option = { title: string; description: string; highlights: string[]; difficulty: string; groupSize: string };
+  const ask = async (query: string) => body(await tourOptions(request(`/api/tours/${_id}/options${query}`), { params: Promise.resolve({ tourId: String(_id) }) })) as Promise<Option[]>;
+  const [plain, arabic, unknown] = [await ask(''), await ask('?locale=ar'), await ask('?locale=xx')];
+  expect(plain.map(({ title }) => title)).toEqual(['Whole boat', 'Shared']);
+  expect(arabic.map(({ title }) => title)).toEqual(['القارب بالكامل', 'رحلة مشتركة']);
+  expect(unknown).toEqual(plain);
+  const facts = (rows: Option[]) => rows.map(({ title: _title, ...rest }) => rest);
+  expect(facts(arabic)).toEqual(facts(plain));
+  // Nothing authored, nothing invented.
+  expect(plain[1]).toMatchObject({ description: '', highlights: [], difficulty: '', groupSize: '' });
   await Tour.collection.deleteOne({ _id });
 });
 

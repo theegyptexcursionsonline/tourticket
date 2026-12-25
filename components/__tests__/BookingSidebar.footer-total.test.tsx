@@ -107,4 +107,18 @@ describe('booking drawer footer before an option is chosen', () => {
     expect(footer).toHaveTextContent('booking.chooseOptionForTotal');
     expect(footer).not.toHaveTextContent('$');
   });
+
+  it('a group option that needs more guests: asks for an option, never the stored base price', async () => {
+    // Makadi buggy trip, 26 Dec 2026: every option is per group for 4 or more; one guest read $139.00.
+    const group = { id: 'group', pricingKey: 'group', label: 'Buggy', type: 'Per Group', minCapacity: 4, price: 66.28, timeSlots: [{ time: '23:30', price: 66.28 }] };
+    await openOptions([group], 139);
+    const footer = screen.getByTestId('booking-footer-total');
+    expect(footer).toHaveAttribute('data-total-state', 'choose-option');
+    expect(footer).not.toHaveTextContent('139');
+  });
+
+  it('estimates from the option, not from a stored base price no option sells at', async () => {
+    await openOptions([priced], 16);
+    expect(screen.getByTestId('booking-footer-total')).toHaveTextContent('$60.00');
+  });
 });

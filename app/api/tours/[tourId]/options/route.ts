@@ -6,6 +6,8 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { effectiveSlotGuestPrices, explicitCatalogueGuestPrices } from '@/lib/revenue/guestPrices';
 import { effectiveOptionPrice, effectiveTourPrice, percentageOff } from '@/lib/pricing/effectivePrice';
 import { authoritativeBasePrice } from '@/lib/pricing/authoritativePrice';
+import { localizeTour } from '@/lib/i18n/localizeTour';
+import { defaultLocale, locales } from '@/i18n/config';
 import { effectiveMaxCapacity, effectiveMinCapacity } from '@/lib/bookings/unitPricing';
 
 // Helper function to check if string is a valid MongoDB ObjectId
@@ -39,6 +41,13 @@ export async function GET(
       return NextResponse.json({ message: 'Tour not found' }, { status: 404 });
     }
 
+    // Names and descriptions in the visitor's language, as the trip page shows
+    // them. Every key, price, time and limit still comes from the stored tour,
+    // and the booking record takes the stored name by key.
+    const asked = new URL(request.url).searchParams.get('locale');
+    const locale = asked && (locales as readonly string[]).includes(asked) ? asked : defaultLocale;
+    const shown = localizeTour(tour as unknown as Record<string, unknown>, locale) as unknown as typeof tour;
+
     // Every booking surface must offer the catalogue's real departure times.
     // Fabricated time slots let an operator select a departure that checkout
     // will (correctly) reject, so derive this list from authoritative
@@ -55,6 +64,7 @@ export async function GET(
     if (tour.bookingOptions && tour.bookingOptions.length > 0) {
       // Use real booking options from database
       tourOptions = tour.bookingOptions.map((option, index: number) => {
+        const words = shown.bookingOptions?.[index] ?? option;
         // Same helper the server charges with, so the quoted option price and
         // the charged price cannot drift apart.
         const pricing = effectiveOptionPrice(tour, option);
@@ -99,7 +109,7 @@ export async function GET(
         return {
           id: option._id?.toString() || `option-${index}`,
           pricingKey: option.pricingKey || null,
-          title: option.label || `${tour.title} - ${option.type}`,
+          title: words.label || option.label || `${shown.title} - ${option.type}`,
           type: option.type || 'Per Person',
           // Effective capacity gates (type defaults applied) so the booking
           // surface can disable the option and step prices in whole units.
@@ -112,14 +122,15 @@ export async function GET(
             : (option.originalPrice || tour.originalPrice),
           // Empty stays empty — the booking surface hides the chip rather
           // than quoting a duration nobody configured.
-          duration: option.duration || tour.duration || '',
+          duration: words.duration || shown.duration || '',
           languages: option.languages || tour.languages || ['English'],
-          description: option.description || tour.description || 'Complete tour experience',
+          description: words.description || shown.description || '',
           timeSlots: optionSlots,
-          highlights: option.highlights || tour.highlights?.slice(0, 3) || ['Expert guide included'],
-          groupSize: option.groupSize || `Max ${tour.maxGroupSize || 15} people`,
-          difficulty: option.difficulty || tour.difficulty || 'Easy',
-          badge: option.badge || (option.isRecommended ? 'Recommended' : undefined),
+          // Only what was authored: no stand-in guide, group size or difficulty.
+          highlights: words.highlights || shown.highlights?.slice(0, 3) || [],
+          groupSize: option.groupSize || '',
+          difficulty: option.difficulty || tour.difficulty || '',
+          badge: words.badge || (option.isRecommended ? 'Recommended' : undefined),
           discount: pricing.discountApplied
             ? percentageOff(pricing.originalPrice, pricing.price)
             : option.discount,
@@ -133,16 +144,16 @@ export async function GET(
         {
           id: 'standard-default',
           pricingKey: 'standard',
-          title: `${tour.title} - Standard Experience`,
+          title: `${shown.title}`,
           type: 'Per Person',
           minCapacity: null,
           maxCapacity: null,
           price: tourPricing.price,
           guestPrices: explicitCatalogueGuestPrices(tourPricing.price, tour.revenueGuestPrices).prices,
           originalPrice: tourPricing.discountApplied ? tourPricing.originalPrice : tour.originalPrice,
-          duration: tour.duration || '',
+          duration: shown.duration || '',
           languages: tour.languages || ['English'],
-          description: tour.description || 'Complete tour experience with all essential features and expert guidance.',
+          description: shown.description || '',
           // The standard no-option path honours a universal slot price, so
           // quote each slot exactly the way checkout will charge it.
           timeSlots: availabilitySlots.map((slot, index: number) => {
@@ -163,12 +174,11 @@ export async function GET(
               isPopular: false,
             };
           }),
-          highlights: tour.highlights?.slice(0, 3) || ['Expert guide included', 'Small group experience', 'Photo opportunities'],
-          groupSize: `Max ${tour.maxGroupSize || 15} people`,
-          difficulty: 'Easy',
-          badge: 'Most Popular',
+          highlights: shown.highlights?.slice(0, 3) || [],
+          groupSize: '',
+          difficulty: tour.difficulty || '',
           discount: percentageOff(tourPricing.originalPrice, tourPricing.price) || undefined,
-          isRecommended: true,
+          isRecommended: false,
         }
       ];
     }

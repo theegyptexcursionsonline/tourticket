@@ -82,6 +82,11 @@
     "tryAgain": "حاول مرة أخرى"
   },
   "price": {
+    "perBooking": "لكل حجز",
+    "unitsCouple": "{count, plural, one {ثنائي واحد} two {ثنائيان} few {{n} ثنائيات} other {{n} ثنائيًا}}",
+    "unitsFamily": "{count, plural, one {عائلة واحدة} two {عائلتان} few {{n} عائلات} other {{n} عائلة}}",
+    "unitsGroup": "{count, plural, one {مجموعة واحدة} two {مجموعتان} few {{n} مجموعات} other {{n} مجموعة}}",
+    "unitsOther": "{count, plural, one {حجز واحد} two {حجزان} few {{n} حجوزات} other {{n} حجزًا}}",
     "from": "من",
     "perPerson": "للشخص",
     "perCouple": "لكل زوجين",
@@ -94,6 +99,14 @@
     "onRequest": "السعر عند الطلب"
   },
   "booking": {
+    "changeDate": "تغيير التاريخ أو الوقت",
+    "changeGuests": "تغيير عدد الضيوف",
+    "requiresAtLeast": "{count, plural, one {يتطلب مشاركًا واحدًا على الأقل} two {يتطلب مشاركَين على الأقل} few {يتطلب {n} مشاركين على الأقل} other {يتطلب {n} مشاركًا على الأقل}}",
+    "availableUpTo": "{count, plural, one {متاح لمشارك واحد فقط} two {متاح لمشاركَين كحد أقصى} few {متاح حتى {n} مشاركين} other {متاح حتى {n} مشاركًا}}",
+    "selectionCleared": "{notice}. تم إلغاء الخيار الذي اخترته.",
+    "departureClosed": "الحجز لهذا الموعد مغلق. اختر وقتًا أو تاريخًا آخر.",
+    "availabilityCheckFailed": "تعذر التحقق من التوفر. يرجى المحاولة مرة أخرى.",
+    "livePriceUnavailable": "تعذر تأكيد السعر الحالي. يرجى المحاولة مرة أخرى أو اختيار وقت آخر.",
     "adults": "بالغون",
     "children": "أطفال",
     "infants": "رضع",

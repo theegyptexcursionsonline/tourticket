@@ -82,6 +82,11 @@
     "tryAgain": "Intentar de nuevo"
   },
   "price": {
+    "perBooking": "por reserva",
+    "unitsCouple": "{count, plural, one {{n} pareja} other {{n} parejas}}",
+    "unitsFamily": "{count, plural, one {{n} familia} other {{n} familias}}",
+    "unitsGroup": "{count, plural, one {{n} grupo} other {{n} grupos}}",
+    "unitsOther": "{count, plural, one {{n} reserva} other {{n} reservas}}",
     "from": "desde",
     "perPerson": "por persona",
     "perCouple": "por pareja",
@@ -94,6 +99,14 @@
     "onRequest": "Precio a consultar"
   },
   "booking": {
+    "changeDate": "Cambiar la fecha o la hora",
+    "changeGuests": "Cambiar el número de personas",
+    "requiresAtLeast": "{count, plural, one {Se requiere al menos {n} participante} other {Se requieren al menos {n} participantes}}",
+    "availableUpTo": "{count, plural, one {Disponible para {n} participante como máximo} other {Disponible para {n} participantes como máximo}}",
+    "selectionCleared": "{notice}. Se ha quitado la opción elegida.",
+    "departureClosed": "Las reservas para esta salida están cerradas. Elige otra hora u otra fecha.",
+    "availabilityCheckFailed": "No se pudo comprobar la disponibilidad. Inténtalo de nuevo.",
+    "livePriceUnavailable": "No se pudo confirmar el precio actual. Inténtalo de nuevo o elige otra hora.",
     "adults": "Adultos",
     "children": "Niños",
     "infants": "Bebés",

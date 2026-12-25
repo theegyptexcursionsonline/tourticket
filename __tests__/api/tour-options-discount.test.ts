@@ -68,7 +68,7 @@ const discountedTour = {
   ],
 };
 
-const request = {} as Request;
+const request = { url: 'https://site.test/api/tours/tour/options' } as unknown as Request;
 const context = { params: Promise.resolve({ tourId: TOUR_ID }) };
 
 describe('GET /api/tours/[tourId]/options quotes exactly what checkout charges', () => {

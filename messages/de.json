@@ -82,6 +82,11 @@
     "tryAgain": "Erneut versuchen"
   },
   "price": {
+    "perBooking": "pro Buchung",
+    "unitsCouple": "{count, plural, one {{n} Paar} other {{n} Paare}}",
+    "unitsFamily": "{count, plural, one {{n} Familie} other {{n} Familien}}",
+    "unitsGroup": "{count, plural, one {{n} Gruppe} other {{n} Gruppen}}",
+    "unitsOther": "{count, plural, one {{n} Buchung} other {{n} Buchungen}}",
     "from": "ab",
     "perPerson": "pro Person",
     "perCouple": "pro Paar",
@@ -94,6 +99,14 @@
     "onRequest": "Preis auf Anfrage"
   },
   "booking": {
+    "changeDate": "Datum oder Uhrzeit ändern",
+    "changeGuests": "Anzahl der Gäste ändern",
+    "requiresAtLeast": "{count, plural, other {Mindestens {n} Teilnehmer erforderlich}}",
+    "availableUpTo": "{count, plural, other {Für bis zu {n} Teilnehmer verfügbar}}",
+    "selectionCleared": "{notice}. Ihre gewählte Option wurde entfernt.",
+    "departureClosed": "Für diese Abfahrt sind keine Buchungen mehr möglich. Bitte wählen Sie eine andere Uhrzeit oder ein anderes Datum.",
+    "availabilityCheckFailed": "Die Verfügbarkeit konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+    "livePriceUnavailable": "Der aktuelle Preis konnte nicht bestätigt werden. Bitte versuchen Sie es erneut oder wählen Sie eine andere Uhrzeit.",
     "adults": "Erwachsene",
     "children": "Kinder",
     "infants": "Kleinkinder",

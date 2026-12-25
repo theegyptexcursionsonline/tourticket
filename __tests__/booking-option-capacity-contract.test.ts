@@ -66,7 +66,7 @@ describe('booking surface honours capacity gates and unit charging', () => {
   it('gates option cards on capacityAvailability and blocks slot selection', () => {
     expect(sidebar).toContain('capacityAvailability(option, totalParticipants)');
     expect(sidebar).toContain('disabled={isSoldOut || capacityBlocked}');
-    expect(sidebar).toContain('capacityBlockedMessage(capacity)');
+    expect(sidebar).toContain('capacityMessage(capacity)');
   });
 
   it('steps unit-priced subtotals in whole units instead of per participant', () => {
@@ -170,6 +170,6 @@ describe('option card quotes adult and child rates that follow the departure', (
 
   it('keeps the unit wording on per couple/family/group options', () => {
     expect(sidebar).toContain('{isUnitPriced ? (');
-    expect(sidebar).toContain('bookingOptionUnitLabel(option.type)');
+    expect(sidebar).toContain('t(unitLabelKey(option.type))');
   });
 });
