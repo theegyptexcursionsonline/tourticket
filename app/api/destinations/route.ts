@@ -86,7 +86,6 @@ export async function GET(request: NextRequest) {
       {
         success: false,
         error: 'Failed to fetch destinations',
-        details: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }
     );

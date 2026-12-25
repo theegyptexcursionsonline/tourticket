@@ -6,6 +6,7 @@ import Discount from '@/lib/models/Discount';
 import { discountTenantFilter } from '@/lib/discounts/tenantScope';
 import TourModel from '@/lib/models/Tour';
 import DestinationModel from '@/lib/models/Destination';
+import { PUBLIC_REVIEW_FILTER, publicReviewerName } from '@/lib/reviews/publicReviews';
 import ReviewModel from '@/lib/models/Review';
 import {
   cityFromParam,
@@ -142,10 +143,10 @@ export default async function OfferPage({
   const tourIds = tours.map((tour: any) => tour._id);
   const [reviewAgg, quoteDocs] = await Promise.all([
     ReviewModel.aggregate([
-      { $match: { tour: { $in: tourIds } } },
+      { $match: { tour: { $in: tourIds }, ...PUBLIC_REVIEW_FILTER } },
       { $group: { _id: '$tour', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
     ]),
-    ReviewModel.find({ tour: { $in: tourIds }, rating: 5, comment: { $exists: true, $ne: '' } })
+    ReviewModel.find({ tour: { $in: tourIds }, ...PUBLIC_REVIEW_FILTER, rating: 5, comment: { $exists: true, $ne: '' } })
       .sort({ createdAt: -1 })
       .limit(QUOTE_COUNT * 8)
       .select('userName rating comment tour')
@@ -164,7 +165,7 @@ export default async function OfferPage({
       return true;
     })
     .map((review) => ({
-      name: String(review.userName || 'Verified traveller'),
+      name: publicReviewerName(review.userName),
       rating: Number(review.rating),
       text: String(review.comment || '').replace(/\s+/g, ' ').trim().slice(0, 220),
       tourTitle: titleById.get(String(review.tour)) || null,

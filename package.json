@@ -51,6 +51,7 @@
     "audit:prod": "node scripts/audit-prod.cjs"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
     "@ai-sdk/react": "^4.0.23",
     "@algolia/client-search": "^5.55.2",
     "@intercom/messenger-js-sdk": "^0.0.18",

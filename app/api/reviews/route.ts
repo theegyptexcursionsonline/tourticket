@@ -1,5 +1,6 @@
 import { isRecordId } from '@/lib/utils/recordId';
 import dbConnect from '@/lib/dbConnect';
+import { PUBLIC_REVIEW_FIELDS, PUBLIC_REVIEW_FILTER, toPublicReview } from '@/lib/reviews/publicReviews';
 import Review from '@/lib/models/Review';
 import { NextResponse } from 'next/server';
 
@@ -21,11 +22,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, message: 'A valid tour ID is required' }, { status: 400 });
   }
   try {
-    const reviews = await Review.find({ tour: tourId })
-      .select('rating title comment userName verified helpful createdAt')
+    const reviews = await Review.find({ tour: tourId, ...PUBLIC_REVIEW_FILTER })
+      .select(PUBLIC_REVIEW_FIELDS)
       .sort({ createdAt: -1 })
       .lean();
-    return NextResponse.json({ success: true, data: reviews });
+    return NextResponse.json({ success: true, data: reviews.map(toPublicReview) });
     } catch {
     return NextResponse.json({ success: false, error: 'Failed to fetch reviews' }, { status: 500 });
   }

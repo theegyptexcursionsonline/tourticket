@@ -75,6 +75,8 @@ export interface IUser extends Document {
   isActive: boolean;
   deactivatedAt?: Date;
   deactivatedBy?: string;
+  /** Sessions signed in before this moment no longer work (password changed, account switched off). */
+  sessionsValidFrom?: Date;
   lastLoginAt?: Date;
   adminLoginAttempts: number;
   adminLockUntil?: Date;
@@ -187,6 +189,7 @@ const UserSchema: Schema<IUser> = new Schema({
   },
   deactivatedAt: { type: Date },
   deactivatedBy: { type: String, trim: true, maxlength: 255 },
+  sessionsValidFrom: { type: Date },
   lastLoginAt: {
     type: Date,
   },

@@ -3,6 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import { verifyToken } from '@/lib/jwt';
 import User, { type IUser } from '@/lib/models/user';
 import { PLATFORM_SESSION_SENTINEL } from '@/lib/auth/customerSessionToken';
+import { sessionPredatesCutoff } from '@/lib/auth/sessionValidity';
 import { getDefaultPermissions } from '@/lib/constants/adminPermissions';
 
 export type CustomerAuthenticationResult =
@@ -53,6 +54,7 @@ async function userForToken(token: string): Promise<IUser | null> {
   await dbConnect();
   const user = await User.findOne({ _id: subject, isActive: true });
   if (!user || user.role !== 'customer') return null;
+  if (sessionPredatesCutoff(payload.iat, user.sessionsValidFrom)) return null;
   return user as IUser;
 }
 

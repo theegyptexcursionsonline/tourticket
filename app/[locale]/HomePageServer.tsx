@@ -6,6 +6,7 @@ import Tour from '@/lib/models/Tour';
 import Category from '@/lib/models/Category';
 import AttractionPage from '@/lib/models/AttractionPage';
 import HeroSettings from '@/lib/models/HeroSettings';
+import { VISIBLE_OFFER_FILTER } from '@/lib/offers/offerScope';
 import SpecialOffer from '@/lib/models/SpecialOffer';
 import Header from '@/components/Header';
 import HeroSectionStable from '@/components/HeroSectionStable';
@@ -125,7 +126,7 @@ async function getHomePageData(locale: string) {
         .lean(),
 
       // Hero settings
-      HeroSettings.findOne({ isActive: true })
+      HeroSettings.findOne({ isActive: true, ...DEFAULT_TENANT_FILTER })
         .select('backgroundImages currentActiveImage title searchSuggestions floatingTags trustIndicators overlaySettings animationSettings metaTitle metaDescription')
         .lean(),
 
@@ -143,6 +144,7 @@ async function getHomePageData(locale: string) {
         isFeatured: true,
         startDate: { $lte: new Date() },
         endDate: { $gte: new Date() },
+        ...VISIBLE_OFFER_FILTER,
       })
         .select('name featuredBadgeText type discountValue applicableTours priority')
         .sort({ priority: -1 })

@@ -1,3 +1,4 @@
+import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import dbConnect from '@/lib/dbConnect';
@@ -95,6 +96,7 @@ export async function POST(request: NextRequest) {
       {
         $set: {
           password: passwordHash,
+          sessionsValidFrom: sessionsValidFromNow(),
           isGuestProfile: false,
           authProvider: 'jwt',
           emailVerified: true,

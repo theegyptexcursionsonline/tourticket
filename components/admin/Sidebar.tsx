@@ -35,7 +35,7 @@ import {
 import { useAdminAuth } from "@/contexts/AdminAuthContext";
 
 // ✅ Updated navItems with Hero Settings added
-const navItems = [
+export const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, permissions: ["manageDashboard"] },
   { href: "/admin/hero-settings", label: "Hero Settings", icon: ImageIcon, permissions: ["manageContent"] },
   { href: "/admin/bookings", label: "Bookings", icon: FileText, permissions: ["manageBookings"] },
@@ -383,7 +383,7 @@ const AdminSidebar = () => {
                   Egypt Excursions Online
                 </p>
                 <p className="text-xs text-slate-500 truncate">
-                  © 2025 All rights reserved
+                  © {new Date().getFullYear()} All rights reserved
                 </p>
               </div>
             </div>

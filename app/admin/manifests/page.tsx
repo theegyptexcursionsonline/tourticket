@@ -8,9 +8,8 @@ import {
   ListPlus,
   Printer,
   User,
-  Mail,
+  Phone,
   Users,
-  Clock,
   Download,
   Calendar,
   MapPin,
@@ -19,6 +18,7 @@ import {
   Loader2,
   FileText
 } from 'lucide-react';
+import type { ManifestRow } from '@/lib/admin/manifest';
 import { parseLocalDate, toDateOnlyString } from '@/utils/date';
 
 // --- Type Definitions ---
@@ -27,22 +27,12 @@ interface Tour {
   title: string;
 }
 
-interface ManifestBooking {
-  _id: string;
-  user: {
-    name: string;
-    email: string;
-  };
-  time: string;
-  guests: number;
-}
-
 interface ManifestData {
   tour: {
     title: string;
   };
   date: string;
-  bookings: ManifestBooking[];
+  bookings: ManifestRow[];
 }
 
 const formatManifestDate = (dateString: string): string => {
@@ -96,6 +86,7 @@ const ManifestsPage = () => {
         }
       } catch (err) {
         console.error("Error fetching tours:", err);
+        setError('The tour list could not be loaded. Refresh the page to try again.');
       }
     };
     fetchTours();
@@ -232,7 +223,7 @@ const ManifestsPage = () => {
 
         {/* Manifest Display Section */}
         {manifestData && (
-          <div className="bg-gradient-to-br from-white to-slate-50 backdrop-blur-sm border border-slate-200/60 rounded-2xl shadow-xl shadow-slate-200/40 overflow-hidden">
+          <div data-manifest-sheet className="bg-gradient-to-br from-white to-slate-50 backdrop-blur-sm border border-slate-200/60 rounded-2xl shadow-xl shadow-slate-200/40 overflow-hidden">
             {/* Manifest Header */}
             <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-8">
               <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -247,7 +238,7 @@ const ManifestsPage = () => {
                 </div>
                 <button
                   onClick={() => window.print()}
-                  className="flex items-center gap-2 px-6 py-3 bg-white text-blue-600 font-semibold rounded-xl hover:bg-blue-50 transition-all duration-200 shadow-lg"
+                  className="print:hidden flex items-center gap-2 px-6 py-3 bg-white text-blue-600 font-semibold rounded-xl hover:bg-blue-50 transition-all duration-200 shadow-lg"
                 >
                   <Printer className="h-5 w-5" />
                   <span>Print Manifest</span>
@@ -284,7 +275,7 @@ const ManifestsPage = () => {
             </div>
 
             {/* Passenger List Table */}
-            <div className="p-8">
+            <div className="p-4 sm:p-8">
               <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
                 <User className="h-5 w-5 text-blue-500" />
                 Passenger List
@@ -301,99 +292,114 @@ const ManifestsPage = () => {
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <>
+                {/* On a phone each booking is a card: the number to call and the pickup without scrolling sideways. */}
+                <ul className="space-y-3 md:hidden print:hidden">
+                  {manifestData.bookings.map((booking) => (
+                    <li key={booking.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900">{booking.name}</div>
+                          <div className="text-xs text-slate-500">{booking.reference}</div>
+                        </div>
+                        <div className="shrink-0 font-bold text-slate-900">{booking.time || 'Not set'}</div>
+                      </div>
+                      {!booking.confirmed && (
+                        <span className="mt-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                          Not confirmed yet
+                        </span>
+                      )}
+                      <div className="mt-2"><span className="font-semibold text-slate-900">{booking.guests} {booking.guests === 1 ? 'guest' : 'guests'}</span>{booking.party && ` (${booking.party})`}</div>
+                      <div className="mt-1">Pickup: {booking.pickup || 'not given'}</div>
+                      {booking.option && <div className="mt-1 text-xs text-slate-500">{booking.option}</div>}
+                      {booking.requests && <div className="mt-1 font-semibold text-slate-800">Request: {booking.requests}</div>}
+                      {booking.phone && (
+                        <a href={`tel:${booking.phone.replace(/[^+\d]/g, '')}`} className="mt-3 flex min-h-[2.75rem] items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 font-semibold text-blue-700">
+                          <Phone className="h-4 w-4" aria-hidden="true" />
+                          <span dir="ltr">{booking.phone}</span>
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden overflow-x-auto rounded-xl border border-slate-200 md:block print:block">
                   <table className="min-w-full divide-y divide-slate-200">
                     <thead>
                       <tr className="bg-gradient-to-r from-slate-100 to-slate-50">
-                        <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                          Lead Guest
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                          Contact Email
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                          Time
-                        </th>
-                        <th className="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">
-                          Guests
-                        </th>
-                        <th className="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">
-                          Check-in
-                        </th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Time</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Lead guest</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Phone</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Guests</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Pickup and notes</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Check-in</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-slate-100">
-                      {manifestData.bookings.map((booking, index) => (
-                        <tr
-                          key={booking._id}
-                          className={`group hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-indigo-50/30 transition-all duration-200 ${
-                            index % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'
-                          }`}
-                        >
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              <div className="flex items-center justify-center w-10 h-10 bg-blue-100 rounded-lg">
-                                <User className="h-5 w-5 text-blue-600" />
-                              </div>
-                              <span className="text-sm font-semibold text-slate-900">
-                                {booking.user.name}
+                      {manifestData.bookings.map((booking) => (
+                        <tr key={booking.id} className="align-top">
+                          <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-slate-900">
+                            {booking.time || 'Not set'}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-700 min-w-[11rem]">
+                            <div className="font-semibold text-slate-900">{booking.name}</div>
+                            {!booking.confirmed && (
+                              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
+                                Not confirmed yet
                               </span>
-                            </div>
+                            )}
+                            <div className="break-all text-xs text-slate-500 mt-1">{booking.email}</div>
+                            <div className="text-xs text-slate-500">{booking.reference}</div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              <Mail className="h-4 w-4 text-slate-400" />
-                              <span className="text-sm text-slate-600">
-                                {booking.user.email}
-                              </span>
-                            </div>
+                          <td className="px-4 py-3 whitespace-nowrap text-sm">
+                            {booking.phone ? (
+                              <a href={`tel:${booking.phone.replace(/[^+\d]/g, '')}`} className="inline-flex items-center gap-1.5 min-h-[2.75rem] text-blue-700 hover:underline">
+                                <Phone className="h-4 w-4 print:hidden" aria-hidden="true" />
+                                <span dir="ltr">{booking.phone}</span>
+                              </a>
+                            ) : (
+                              <span className="text-slate-500">Not given</span>
+                            )}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              <Clock className="h-4 w-4 text-slate-400" />
-                              <span className="text-sm font-medium text-slate-700">
-                                {booking.time}
-                              </span>
-                            </div>
+                          <td className="px-4 py-3 text-sm text-slate-700 min-w-[7rem]">
+                            <span className="font-bold text-slate-900">{booking.guests}</span>
+                            {booking.party && <div className="text-xs text-slate-500">{booking.party}</div>}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-center">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
-                              <Users className="h-4 w-4" />
-                              <span className="text-sm font-bold">{booking.guests}</span>
-                            </div>
+                          <td className="px-4 py-3 text-sm text-slate-700 min-w-[14rem]">
+                            <div>{booking.pickup || 'No pickup given'}</div>
+                            {booking.option && <div className="text-xs text-slate-500 mt-1">{booking.option}</div>}
+                            {booking.requests && <div className="text-xs font-semibold text-slate-800 mt-1">Request: {booking.requests}</div>}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex justify-center">
-                              <div className="w-20 h-10 border-2 border-dashed border-slate-300 rounded-lg"></div>
-                            </div>
+                          <td className="px-4 py-3">
+                            <div className="w-16 h-9 border-2 border-dashed border-slate-300 rounded-lg" />
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </div>
           </div>
         )}
       </div>
 
-      {/* Print Styles */}
+      {/* Printing gives the guide the sheet alone, without the menu and the form. */}
       <style jsx global>{`
         @media print {
-          body * {
-            visibility: hidden;
+          @page { size: landscape; margin: 10mm; }
+          body * { visibility: hidden; }
+          [data-manifest-sheet], [data-manifest-sheet] * {
+            visibility: visible;
+            color: #000 !important;
+            background: #fff !important;
+            box-shadow: none !important;
           }
-          .bg-gradient-to-br,
-          .bg-gradient-to-r {
-            background: white !important;
-          }
-          ${manifestData ? `
-            .print\\:visible,
-            .print\\:visible * {
-              visibility: visible;
-            }
-          ` : ''}
+          [data-manifest-sheet] { position: absolute; inset: 0 0 auto 0; border: 0; }
+          [data-manifest-sheet] .overflow-x-auto { overflow: visible; }
+          [data-manifest-sheet] tr { break-inside: avoid; }
+          [data-manifest-sheet] > div { padding: 8px 0 !important; }
+          [data-manifest-sheet] .overflow-x-auto { border: 0; }
         }
       `}</style>
     </div>

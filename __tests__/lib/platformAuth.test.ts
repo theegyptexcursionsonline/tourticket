@@ -25,6 +25,12 @@ describe('platformSession', () => {
     await expect(platformSession()).resolves.toBeNull();
   });
 
+  it('returns null when the server says nobody is signed in', async () => {
+    fetchMock.mockResolvedValue(mockResponse(200, { success: true, signedIn: false, user: null }));
+
+    await expect(platformSession()).resolves.toBeNull();
+  });
+
   it('returns a valid customer session', async () => {
     const user = { id: 'customer-1', email: 'qa@example.com', role: 'customer' };
     fetchMock.mockResolvedValue(mockResponse(200, { success: true, user }));

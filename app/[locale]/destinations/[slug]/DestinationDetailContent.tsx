@@ -6,6 +6,7 @@ import { Metadata } from 'next';
 import dbConnect from '@/lib/dbConnect';
 import DestinationModel from '@/lib/models/Destination';
 import TourModel from '@/lib/models/Tour';
+import { PUBLIC_REVIEW_FILTER } from '@/lib/reviews/publicReviews';
 import ReviewModel from '@/lib/models/Review';
 import DestinationPageClient from './DestinationPageClient';
 import DestinationSchema from '@/components/schema/DestinationSchema';
@@ -196,7 +197,7 @@ async function loadDestinationPageData(slug: string, locale: string) {
   const tourIds = selectedDestinationTours.map((tour) => String(tour._id));
   const reviews = await ReviewModel.find({
     tour: { $in: tourIds },
-    verified: true
+    ...PUBLIC_REVIEW_FILTER,
   })
     .select('rating title comment userName verified createdAt')
     .sort({ createdAt: -1 })

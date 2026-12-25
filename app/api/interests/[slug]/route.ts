@@ -5,8 +5,8 @@ import dbConnect from '@/lib/dbConnect';
 import Category from '@/lib/models/Category';
 import Tour from '@/lib/models/Tour';
 import Destination from '@/lib/models/Destination';
+import { PUBLIC_REVIEW_FIELDS, PUBLIC_REVIEW_FILTER, toPublicReview } from '@/lib/reviews/publicReviews';
 import Review from '@/lib/models/Review';
-import User from '@/lib/models/user';
 import { escapeRegex } from '@/lib/utils/escapeRegex';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
@@ -147,20 +147,14 @@ export async function GET(
     if (tourIds.length > 0) {
       // Run review queries in parallel
       [reviews, reviewStats] = await Promise.all([
-        Review.find({
-          tour: { $in: tourIds }
-        })
-        .populate({
-          path: 'user',
-          model: User,
-          select: 'firstName lastName picture'
-        })
+        Review.find({ tour: { $in: tourIds }, ...PUBLIC_REVIEW_FILTER })
+        .select(PUBLIC_REVIEW_FIELDS)
         .sort({ createdAt: -1 })
         .limit(20) // Reduced limit
         .lean() as unknown as Promise<InterestReview[]>,
 
         Review.aggregate<ReviewStat>([
-          { $match: { tour: { $in: tourIds } } },
+          { $match: { tour: { $in: tourIds }, ...PUBLIC_REVIEW_FILTER } },
           {
             $group: {
               _id: '$tour',
@@ -198,13 +192,7 @@ export async function GET(
     }
 
     // Transform reviews
-    const transformedReviews = reviews.map(review => ({
-      ...review,
-      userName: review.user
-        ? `${review.user.firstName} ${review.user.lastName}`.trim()
-        : review.userName || 'Anonymous',
-      userAvatar: review.user?.picture || null
-    }));
+    const transformedReviews = reviews.map(toPublicReview);
 
     const interestData = {
       name: interestName,
@@ -235,8 +223,7 @@ export async function GET(
         totalReviews: transformedReviews.length,
         averageRating: tours.length > 0 
           ? (tours.reduce((acc, tour) => acc + (tour.rating || 0), 0) / tours.length).toFixed(1)
-          : '4.8',
-        happyCustomers: Math.floor(Math.random() * 5000) + 1000
+          : null
       }
     };
 
@@ -248,8 +235,7 @@ export async function GET(
     console.error('Error fetching interest data:', error);
     return NextResponse.json({
       success: false,
-      error: 'Failed to fetch interest data',
-      details: error instanceof Error ? error.message : 'Unknown error'
+      error: 'Failed to fetch interest data'
     }, { status: 500 });
   }
 }

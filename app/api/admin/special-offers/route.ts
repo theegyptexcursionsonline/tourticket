@@ -2,11 +2,21 @@
 import { withAdminAudit } from '@/lib/admin/adminAudit';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
+import { OWN_OFFER_FILTER, SHARED_OFFER_MESSAGE, VISIBLE_OFFER_FILTER } from '@/lib/offers/offerScope';
+import { isRecordId } from '@/lib/utils/recordId';
 import SpecialOffer from '@/lib/models/SpecialOffer';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { revalidateStorefrontContent } from '@/lib/storefront/revalidateTourStorefront';
 
 export const dynamic = 'force-dynamic';
+
+/** Missing, another site's, or shared by every site: say which without revealing another site's. */
+async function offerNotChanged(id: string) {
+  const shared = await SpecialOffer.exists({ _id: id, tenantId: 'all' });
+  return shared
+    ? NextResponse.json({ success: false, error: SHARED_OFFER_MESSAGE }, { status: 403 })
+    : NextResponse.json({ success: false, error: 'Offer not found' }, { status: 404 });
+}
 
 // GET - Fetch all special offers
 export async function GET(request: NextRequest) {
@@ -21,7 +31,7 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get('type');
 
     // Build query
-    const query: Record<string, unknown> = {};
+    const query: Record<string, unknown> = { ...VISIBLE_OFFER_FILTER };
 
     if (isActive !== null && isActive !== '') {
       query.isActive = isActive === 'true';
@@ -227,11 +237,12 @@ async function PUTHandler(request: NextRequest) {
     await dbConnect();
 
     const body = await request.json();
-    const { _id, ...updateData } = body;
+    const { _id, tenantId: _site, usedCount: _used, ...updateData } = body;
+    void [_site, _used];
 
-    if (!_id) {
+    if (!isRecordId(_id)) {
       return NextResponse.json(
-        { success: false, error: 'Offer ID is required' },
+        { success: false, error: 'A valid offer ID is required' },
         { status: 400 }
       );
     }
@@ -298,8 +309,8 @@ async function PUTHandler(request: NextRequest) {
       }
     }
 
-    const offer = await SpecialOffer.findByIdAndUpdate(
-      _id,
+    const offer = await SpecialOffer.findOneAndUpdate(
+      { _id, ...OWN_OFFER_FILTER },
       { $set: updateData },
       { returnDocument: 'after', runValidators: true }
     )
@@ -307,10 +318,7 @@ async function PUTHandler(request: NextRequest) {
       .populate('tourOptionSelections.tourId', 'title slug bookingOptions');
 
     if (!offer) {
-      return NextResponse.json(
-        { success: false, error: 'Offer not found' },
-        { status: 404 }
-      );
+      return offerNotChanged(_id);
     }
 
     revalidateStorefrontContent();
@@ -341,20 +349,17 @@ async function DELETEHandler(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
-    if (!id) {
+    if (!isRecordId(id)) {
       return NextResponse.json(
-        { success: false, error: 'Offer ID is required' },
+        { success: false, error: 'A valid offer ID is required' },
         { status: 400 }
       );
     }
 
-    const offer = await SpecialOffer.findByIdAndDelete(id);
+    const offer = await SpecialOffer.findOneAndDelete({ _id: id, ...OWN_OFFER_FILTER });
 
     if (!offer) {
-      return NextResponse.json(
-        { success: false, error: 'Offer not found' },
-        { status: 404 }
-      );
+      return offerNotChanged(id);
     }
 
     revalidateStorefrontContent();

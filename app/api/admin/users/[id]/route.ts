@@ -4,6 +4,8 @@ import dbConnect from '@/lib/dbConnect';
 import User from '@/lib/models/user';
 import Booking from '@/lib/models/Booking';
 import mongoose from 'mongoose';
+import { ABOVE_AUTHORITY_MESSAGE, isWithinAuthority } from '@/lib/admin/teamAuthority';
+import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
 import { requireAdminAuth } from '@/lib/auth/adminAuth';
 
 async function DELETEHandler(
@@ -44,6 +46,9 @@ async function DELETEHandler(
         error: 'User not found'
       }, { status: 404 });
     }
+    if (!isWithinAuthority(auth, user)) {
+      return NextResponse.json({ success: false, error: ABOVE_AUTHORITY_MESSAGE }, { status: 403 });
+    }
     if (!user.isActive) {
       return NextResponse.json({
         success: true,
@@ -68,6 +73,7 @@ async function DELETEHandler(
           isActive: false,
           deactivatedAt,
           deactivatedBy: auth.userId,
+          sessionsValidFrom: sessionsValidFromNow(),
           cart: [],
           wishlist: [],
         },

@@ -91,8 +91,8 @@ export default function SupportRequestsClient() {
             the booking, then mark it resolved.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <select aria-label="Show requests" value={filter} onChange={(e) => setFilter(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm sm:flex-none">
             <option value="">Open (received + in progress)</option>
             <option value="received">Received</option>
             <option value="in_progress">In progress</option>

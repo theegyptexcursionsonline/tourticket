@@ -13,6 +13,16 @@ import { authenticateCustomerSession, formatCustomerForClient } from '@/lib/auth
  * nothing about the account.
  */
 export async function GET(request: NextRequest) {
+  // Most visitors have never signed in. That is an answer, not a refusal: a 401
+  // here put an error in every visitor's browser console on every page. A
+  // session that is presented and not valid is still refused below.
+  if (!request.headers.get('authorization') && !request.cookies.get('authToken')?.value) {
+    return NextResponse.json(
+      { success: true, signedIn: false, user: null },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
   try {
     const authentication = await authenticateCustomerSession(request);
     if (!authentication.success) {

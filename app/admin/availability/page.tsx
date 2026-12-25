@@ -279,8 +279,8 @@ const AvailabilityPage = () => {
         </div>
 
         {/* Tour selector */}
-        <div className="flex items-center gap-3">
-          <div className="relative min-w-[320px] flex-1 lg:min-w-[420px]">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[320px] sm:flex-1 lg:min-w-[420px]">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
             <input
               type="text"
@@ -307,6 +307,7 @@ const AvailabilityPage = () => {
           <button
             onClick={fetchAvailability}
             disabled={isLoading}
+            aria-label="Refresh availability"
             className="p-2 border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors"
           >
             <RefreshCw className={`w-5 h-5 text-slate-600 ${isLoading ? 'animate-spin' : ''}`} />

@@ -3,6 +3,8 @@ import { isRecordId } from '@/lib/utils/recordId';
 import dbConnect from '@/lib/dbConnect';
 import { syncTourReviewStatsSafely } from '@/lib/reviews/tourReviewStats';
 import Booking, { type BookingStatus } from '@/lib/models/Booking';
+import { PUBLIC_REVIEW_FIELDS, PUBLIC_REVIEW_FILTER, toPublicReview } from '@/lib/reviews/publicReviews';
+import { ANONYMOUS_REVIEWER, publicReviewerName } from '@/lib/reviews/publicReviews';
 import Review from '@/lib/models/Review';
 import Tour from '@/lib/models/Tour';
 import { NextResponse, NextRequest } from 'next/server';
@@ -100,7 +102,7 @@ export async function POST(
       tenantId: tour.tenantId || 'default',
       tour: new mongoose.Types.ObjectId(tourId),
       user: new mongoose.Types.ObjectId(userId),
-      userName: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email,
+      userName: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || ANONYMOUS_REVIEWER,
       userEmail: user.email,
       rating: Number(rating),
       title: title?.trim() || undefined,
@@ -135,7 +137,7 @@ export async function POST(
         createdAt: populatedReview.createdAt,
         user: {
           _id: populatedReview.user?._id,
-          name: populatedReview.userName,
+          name: publicReviewerName(populatedReview.userName),
         }
       }
     }, { status: 201 });
@@ -187,28 +189,14 @@ export async function GET(
 
     const reviews = await Review.find({
       tour: tourId,
-      ...DEFAULT_TENANT_FILTER,
+      ...PUBLIC_REVIEW_FILTER,
     })
-      .populate({
-        path: 'user',
-        model: 'User',
-        select: 'firstName lastName'
-      })
+      .select(PUBLIC_REVIEW_FIELDS)
       .sort({ createdAt: -1 })
       .lean();
 
     // Transform the data for frontend consumption
-    const transformedReviews = reviews.map((review) => ({
-      _id: review._id,
-      rating: review.rating,
-      title: review.title,
-      comment: review.comment,
-      createdAt: review.createdAt,
-      user: {
-        _id: (review.user as unknown as PopulatedReviewUser | undefined)?._id,
-        name: review.userName,
-      }
-    }));
+    const transformedReviews = reviews.map(toPublicReview);
 
     return NextResponse.json({
       success: true,

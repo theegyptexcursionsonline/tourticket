@@ -17,7 +17,13 @@ export async function GET(request: NextRequest) {
     await dbConnect();
     const requestedLimit = Number(new URL(request.url).searchParams.get('limit') || 50);
     const limit = Math.max(1, Math.min(100, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 50));
-    const pending = await Booking.find({ tenantId: 'default', refundState: 'pending' })
+    const pending = await Booking.find({
+      tenantId: 'default',
+      refundState: 'pending',
+      // The app's own service made these requests and finishes them itself.
+      // Repeating one from here could pay a customer twice.
+      refundProviderIdempotencyKey: { $not: /^eeo-app-cancel:/ },
+    })
       .select('_id refundKind refundActor refundReason refundRequestKey refundRequestedAmount refundProviderId')
       .sort({ updatedAt: 1 })
       .limit(limit)

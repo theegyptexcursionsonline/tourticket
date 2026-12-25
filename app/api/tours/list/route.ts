@@ -68,7 +68,7 @@ export async function GET() {
     console.error('Error fetching tours list:', error);
     return NextResponse.json({
       success: false,
-      error: (error as Error).message || 'Failed to fetch tours',
+      error: 'Failed to fetch tours',
     }, { status: 500 });
   }
 }

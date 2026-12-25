@@ -8,6 +8,7 @@ import {
   applyPendingAdminGrant,
 } from '@/lib/admin/teamMembership';
 import { registerAdminAuditActor, registerAdminAuditDetail, withAdminAudit } from '@/lib/admin/adminAudit';
+import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
 import type { AdminPermission, AdminRole } from '@/lib/constants/adminPermissions';
 
 async function POSTHandler(request: NextRequest) {
@@ -95,6 +96,7 @@ async function POSTHandler(request: NextRequest) {
     }
     if (requiresPasswordSetup) {
       set.password = await bcrypt.hash(password as string, 10);
+      set.sessionsValidFrom = sessionsValidFromNow();
     }
 
     // The token is consumed in the same conditional write that grants access.

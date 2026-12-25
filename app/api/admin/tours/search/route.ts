@@ -1,5 +1,6 @@
 // app/api/admin/tours/search/route.ts
 import dbConnect from '@/lib/dbConnect';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import Tour from '@/lib/models/Tour';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
@@ -26,9 +27,9 @@ export async function GET(request: NextRequest) {
 
     // Find tours that match the slug. Using find() instead of findOne()
     // to match the structure your front-end expects ([data])
-    const tours = await Tour.find({ slug: slug })
+    const tours = await Tour.find({ slug, ...DEFAULT_TENANT_FILTER })
       .populate('destination')
-      .populate('categories');
+      .populate('category');
 
     // If no tour is found, you can decide to return an empty array or a 404
     if (!tours || tours.length === 0) {
@@ -42,9 +43,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, data: tours });
     
   } catch (error) {
-    // Handle any other errors
+    console.error('Tour search failed:', error);
     return NextResponse.json(
-      { success: false, error: (error as Error).message },
+      { success: false, error: 'Tour search failed' },
       { status: 500 }
     );
   }

@@ -29,6 +29,12 @@ jest.mock('@/lib/auth/customerSession', () => ({
 
 import { GET } from '@/app/api/auth/platform-session/route';
 
+const request = (cookie?: string, authorization?: string) => ({
+  headers: { get: (name: string) => (name === 'authorization' ? authorization ?? null : null) },
+  cookies: { get: (name: string) => (name === 'authToken' && cookie ? { value: cookie } : undefined) },
+}) as never;
+const withSession = request('a-session');
+
 beforeEach(() => {
   jest.clearAllMocks();
 });
@@ -41,11 +47,25 @@ describe('GET /api/auth/platform-session', () => {
       statusCode: 401,
     });
 
-    const response = await GET({} as never);
+    const response = await GET(withSession);
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ success: false, error: 'Not signed in' });
     expect(mockFormat).not.toHaveBeenCalled();
+  });
+
+  it('tells a visitor with no session that nobody is signed in, without an error', async () => {
+    const response = await GET(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, signedIn: false, user: null });
+    expect(mockAuthenticate).not.toHaveBeenCalled();
+  });
+
+  it('still refuses a presented token that is not valid', async () => {
+    mockAuthenticate.mockResolvedValue({ success: false, error: 'x', statusCode: 401 });
+
+    expect((await GET(request(undefined, 'Bearer nonsense'))).status).toBe(401);
   });
 
   it('returns only the shared client-safe customer shape', async () => {
@@ -54,7 +74,7 @@ describe('GET /api/auth/platform-session', () => {
     mockAuthenticate.mockResolvedValue({ success: true, user: storedUser });
     mockFormat.mockReturnValue(clientUser);
 
-    const response = await GET({} as never);
+    const response = await GET(withSession);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ success: true, user: clientUser });
@@ -65,7 +85,7 @@ describe('GET /api/auth/platform-session', () => {
   it('reports a session-store failure as unavailable, not signed out', async () => {
     mockAuthenticate.mockRejectedValue(new Error('connection lost'));
 
-    const response = await GET({} as never);
+    const response = await GET(withSession);
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({

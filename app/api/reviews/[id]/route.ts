@@ -1,6 +1,9 @@
 import { isRecordId } from '@/lib/utils/recordId';
 import dbConnect from '@/lib/dbConnect';
 import { syncTourReviewStatsSafely } from '@/lib/reviews/tourReviewStats';
+import { PUBLIC_REVIEW_FIELDS, PUBLIC_REVIEW_FILTER, toPublicReview } from '@/lib/reviews/publicReviews';
+import { publicReviewerName } from '@/lib/reviews/publicReviews';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import Review from '@/lib/models/Review';
 import { NextResponse, NextRequest } from 'next/server';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
@@ -26,15 +29,19 @@ export async function GET(request: Request, { params }: { params: Promise<Params
   try {
     const { id } = await params;
     
-    const review = await Review.findById(id)
-      .select('rating title comment userName verified helpful createdAt user')
-      .populate('user', 'firstName lastName name picture');
+    if (!isRecordId(id)) {
+      return NextResponse.json({ success: false, message: 'A valid review ID is required' }, { status: 400 });
+    }
+
+    const review = await Review.findOne({ _id: id, ...PUBLIC_REVIEW_FILTER })
+      .select(PUBLIC_REVIEW_FIELDS)
+      .lean();
     if (!review) {
       return NextResponse.json({ success: false, message: 'Review not found' }, { status: 404 });
     }
-    return NextResponse.json({ success: true, data: review });
+    return NextResponse.json({ success: true, data: toPublicReview(review) });
     } catch {
-    return NextResponse.json({ success: false, error: 'Failed to fetch review' }, { status: 400 });
+    return NextResponse.json({ success: false, error: 'Failed to fetch review' }, { status: 500 });
   }
 }
 
@@ -62,7 +69,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<Pa
       return NextResponse.json({ error: 'A valid review ID is required' }, { status: 400 });
     }
 
-    const review = await Review.findById(id);
+    const review = await Review.findOne({ _id: id, ...DEFAULT_TENANT_FILTER });
     if (!review) {
       return NextResponse.json({ error: 'Review not found' }, { status: 404 });
     }
@@ -99,7 +106,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<Pa
       createdAt: updatedReview.createdAt,
       user: {
         _id: updatedReview.user._id,
-        name: updatedReview.userName,
+        name: publicReviewerName(updatedReview.userName),
         picture: updatedReview.user.picture
       }
     };
@@ -128,7 +135,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ error: 'A valid review ID is required' }, { status: 400 });
     }
 
-    const review = await Review.findById(id);
+    const review = await Review.findOne({ _id: id, ...DEFAULT_TENANT_FILTER });
     if (!review) {
       return NextResponse.json({ error: 'Review not found' }, { status: 404 });
     }

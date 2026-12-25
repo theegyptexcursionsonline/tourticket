@@ -243,7 +243,7 @@ const UsersPage = () => {
   return (
     <div className="p-6 bg-slate-50 min-h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div className="flex items-center">
           <div className="p-2 bg-slate-100 rounded-lg mr-4">
             <Users className="h-8 w-8 text-slate-600" />

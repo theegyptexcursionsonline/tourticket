@@ -6,6 +6,8 @@ import { ShieldCheck } from 'lucide-react';
 import Sidebar from '@/components/admin/Sidebar';
 import Header from '@/components/admin/Header';
 import { SettingsProvider } from '@/contexts/SettingsContext';
+import AccessDenied from '@/components/admin/AccessDenied';
+import { adminSectionPermissions } from '@/lib/admin/sectionPermissions';
 import Login from '@/components/admin/Login';
 import MandatoryTwoFactorShell from '@/components/admin/MandatoryTwoFactorShell';
 import { AdminAuthProvider, useAdminAuth } from '@/contexts/AdminAuthContext';
@@ -13,13 +15,16 @@ import AppToaster from '@/components/ui/AppToaster';
 
 // 2. Create a component for the protected content
 const ProtectedAdminContent = ({ children }: { children: React.ReactNode }) => {
+  const { hasPermission } = useAdminAuth();
+  const needed = adminSectionPermissions(usePathname());
+  const allowed = needed.every((permission) => hasPermission(permission));
   return (
     <div className="flex h-screen bg-gray-100 overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Header />
         <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-4 sm:p-6 md:p-8">
-          {children}
+          {allowed ? children : <AccessDenied requiredPermissions={needed} />}
         </main>
       </div>
     </div>

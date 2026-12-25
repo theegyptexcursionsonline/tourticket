@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import User from '@/lib/models/user';
 import bcrypt from 'bcryptjs';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
+import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
+import { signToken } from '@/lib/jwt';
+import { getDefaultPermissions } from '@/lib/constants/adminPermissions';
 import { EmailService } from '@/lib/email/emailService';
 
 export async function POST(request: NextRequest) {
@@ -27,6 +30,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Current password and new password are required' }, { status: 400 });
     }
 
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length > 1_024) {
+      return NextResponse.json({ error: 'Invalid data provided' }, { status: 400 });
+    }
+
     if (newPassword.length < 8) {
       return NextResponse.json({ error: 'New password must be at least 8 characters long' }, { status: 400 });
     }
@@ -49,7 +56,8 @@ export async function POST(request: NextRequest) {
     // Update password in database
     await User.findByIdAndUpdate(
       userId,
-      { password: hashedNewPassword },
+      // Whoever else is signed in with the old password is signed out.
+      { password: hashedNewPassword, sessionsValidFrom: sessionsValidFromNow() },
       { runValidators: true }
     );
 
@@ -73,10 +81,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      message: 'Password changed successfully'
+    // This device keeps working: it gets a session issued after the cut-off.
+    const permissions = user.permissions?.length ? user.permissions : getDefaultPermissions(user.role);
+    const token = await signToken(
+      {
+        sub: userId,
+        email: user.email,
+        given_name: user.firstName,
+        family_name: user.lastName,
+        role: user.role,
+        permissions,
+        scope: 'customer',
+      },
+      { expiresIn: '7d' },
+    );
+    const response = NextResponse.json({ success: true, message: 'Password changed successfully' });
+    response.cookies.set('authToken', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 7,
+      path: '/',
     });
+    return response;
 
   } catch (error) {
     console.error('Password change error:', error);

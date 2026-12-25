@@ -1,6 +1,7 @@
 // app/api/hero-settings/route.ts (Public endpoint for frontend)
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import HeroSettings from '@/lib/models/HeroSettings';
 
 export async function GET() {
@@ -9,7 +10,7 @@ export async function GET() {
     
     // Find active settings and only return necessary fields for frontend
     const settings = await HeroSettings.findOne(
-      { isActive: true },
+      { isActive: true, ...DEFAULT_TENANT_FILTER },
       {
         backgroundImages: 1,
         currentActiveImage: 1,

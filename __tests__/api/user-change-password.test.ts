@@ -2,6 +2,7 @@ jest.mock('next/server', () => {
   class MockNextResponse {
     status: number;
     private readonly body: unknown;
+    readonly cookies = { set: jest.fn() };
 
     constructor(body: unknown, init?: { status?: number }) {
       this.body = body;
@@ -38,6 +39,9 @@ jest.mock('@/lib/models/user', () => ({
 
 const mockCompare = jest.fn();
 const mockHash = jest.fn();
+const mockSignToken = jest.fn();
+jest.mock('@/lib/jwt', () => ({ signToken: (...args: unknown[]) => mockSignToken(...args) }));
+
 jest.mock('bcryptjs', () => ({
   __esModule: true,
   default: {
@@ -64,6 +68,7 @@ beforeEach(() => {
   mockCompare.mockResolvedValue(true);
   mockHash.mockResolvedValue('new-password-hash');
   mockFindByIdAndUpdate.mockResolvedValue({ _id: userId });
+  mockSignToken.mockResolvedValue('fresh-session');
 });
 
 describe('POST /api/user/change-password', () => {
@@ -109,8 +114,12 @@ describe('POST /api/user/change-password', () => {
     expect(mockHash).toHaveBeenCalledWith('new-password', 12);
     expect(mockFindByIdAndUpdate).toHaveBeenCalledWith(
       userId,
-      { password: 'new-password-hash' },
+      { password: 'new-password-hash', sessionsValidFrom: expect.any(Date) },
       { runValidators: true },
     );
+    // Other devices are signed out; this one gets a new customer session.
+    expect(mockSignToken).toHaveBeenCalledWith(expect.objectContaining({ sub: userId, scope: 'customer' }), { expiresIn: '7d' });
+    const { cookies } = response as unknown as { cookies: { set: jest.Mock } };
+    expect(cookies.set).toHaveBeenCalledWith('authToken', 'fresh-session', expect.objectContaining({ httpOnly: true, sameSite: 'lax', path: '/' }));
   });
 });

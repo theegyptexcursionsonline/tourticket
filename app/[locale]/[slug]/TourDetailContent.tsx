@@ -5,6 +5,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
+import { PUBLIC_REVIEW_FIELDS, PUBLIC_REVIEW_FILTER, toPublicReview } from '@/lib/reviews/publicReviews';
 import Review from '@/lib/models/Review';
 import Header2 from '@/components/Header2';
 import Footer from '@/components/Footer';
@@ -89,14 +90,15 @@ export async function getTourBySlug(slug: string, locale: string): Promise<{ tou
       return null;
     }
 
-    const reviews = await Review.find({ tour: tour._id })
-      .populate('user', 'firstName lastName picture')
+    const reviews = await Review.find({ tour: tour._id, ...PUBLIC_REVIEW_FILTER })
+      .select(PUBLIC_REVIEW_FIELDS)
       .sort({ createdAt: -1 })
       .lean();
 
     return {
       tour: JSON.parse(JSON.stringify(tour)),
-      reviews: JSON.parse(JSON.stringify(reviews)) as ReviewData[]
+      // Sent to the browser: public fields only, never the reviewer's address.
+      reviews: JSON.parse(JSON.stringify(reviews.map(toPublicReview))) as ReviewData[]
     };
   } catch (error) {
     console.error(`[TourDetail] Error loading tour "${slug}":`, error);

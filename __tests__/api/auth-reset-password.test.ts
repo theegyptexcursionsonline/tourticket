@@ -124,6 +124,7 @@ describe('POST /api/auth/reset-password', () => {
           emailVerified: true,
           adminLoginAttempts: 0,
           requirePasswordChange: false,
+          sessionsValidFrom: expect.any(Date),
         },
         $unset: {
           passwordResetTokenHash: '',

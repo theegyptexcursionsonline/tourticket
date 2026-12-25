@@ -14,20 +14,22 @@ export async function GET(request: NextRequest) {
   try {
     const users = await User.find({}).select('name firstName lastName email createdAt authProvider phone isActive deactivatedAt').sort({ createdAt: -1 }).lean();
 
-    const usersWithBookingCounts = await Promise.all(
-      users.map(async (user) => {
-        const bookingCount = await Booking.countDocuments({ user: user._id });
-        return {
-          ...user,
-          bookingCount,
-        };
-      }),
-    );
+    // One grouped read; this used to be one query per person.
+    const counts = await Booking.aggregate<{ _id: unknown; count: number }>([
+      { $match: { user: { $in: users.map((user) => user._id) } } },
+      { $group: { _id: '$user', count: { $sum: 1 } } },
+    ]);
+    const countByUser = new Map(counts.map((row) => [String(row._id), row.count]));
+    const usersWithBookingCounts = users.map((user) => ({
+      ...user,
+      bookingCount: countByUser.get(String(user._id)) ?? 0,
+    }));
 
     return NextResponse.json(usersWithBookingCounts);
   } catch (error) {
+    console.error('Failed to fetch users:', error);
     return NextResponse.json(
-      { message: 'Failed to fetch users', error: (error as Error).message },
+      { message: 'Failed to fetch users' },
       { status: 500 },
     );
   }

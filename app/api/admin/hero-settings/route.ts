@@ -2,6 +2,7 @@
 import { withAdminAudit } from '@/lib/admin/adminAudit';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import HeroSettings from '@/lib/models/HeroSettings';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { revalidateStorefrontContent } from '@/lib/storefront/revalidateTourStorefront';
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   try {
     await dbConnect();
     
-    let settings = await HeroSettings.findOne({ isActive: true });
+    let settings = await HeroSettings.findOne({ isActive: true, ...DEFAULT_TENANT_FILTER });
 
     // Migrate local paths to Cloudinary URLs
     const heroCloudinary: Record<string, string> = {
@@ -64,6 +65,7 @@ export async function GET(request: NextRequest) {
         currentActiveImage: 'https://res.cloudinary.com/dm3sxllch/image/upload/v1772219765/eeo/hero/hero2.jpg',
         title: {
           main: 'Explore Egypt\'s Pyramids & Nile',
+          highlight: 'Incredible',
         },
         searchSuggestions: [
           "Where are you going?",
@@ -128,12 +130,18 @@ async function PUTHandler(request: NextRequest) {
 
   try {
     await dbConnect();
-    const body = await request.json();
-    
+    const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some((key) => key.startsWith('$'))) {
+      return NextResponse.json({ success: false, error: 'Invalid request body' }, { status: 400 });
+    }
+    // Which record this is, and whose, is never the editor's to say.
+    const { _id, __v, tenantId, isActive, createdAt, updatedAt, ...changes } = body;
+    void [_id, __v, tenantId, isActive, createdAt, updatedAt];
+
     const settings = await HeroSettings.findOneAndUpdate(
-      { isActive: true },
-      body,
-      { returnDocument: 'after', upsert: true, runValidators: true }
+      { isActive: true, ...DEFAULT_TENANT_FILTER },
+      { $set: changes },
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
 
     revalidateStorefrontContent();

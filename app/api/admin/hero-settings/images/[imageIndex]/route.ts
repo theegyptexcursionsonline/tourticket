@@ -2,6 +2,7 @@
 import { withAdminAudit } from '@/lib/admin/adminAudit';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import HeroSettings from '@/lib/models/HeroSettings';
 import { verifyAdmin } from '@/lib/auth/verifyAdmin';
 import { revalidateStorefrontContent } from '@/lib/storefront/revalidateTourStorefront';
@@ -18,7 +19,7 @@ async function DELETEHandler(
     await dbConnect();
     
     const { imageIndex: imageIndexStr } = await params;
-    const heroSettings = await HeroSettings.findOne({ isActive: true });
+    const heroSettings = await HeroSettings.findOne({ isActive: true, ...DEFAULT_TENANT_FILTER });
     
     if (!heroSettings) {
       return NextResponse.json(

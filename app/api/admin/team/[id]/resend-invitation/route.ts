@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import dbConnect from '@/lib/dbConnect';
 import User from '@/lib/models/user';
 import { requireAdminAuth } from '@/lib/auth/adminAuth';
+import { ABOVE_AUTHORITY_MESSAGE, isWithinAuthority } from '@/lib/admin/teamAuthority';
 import mongoose from 'mongoose';
 import { EmailService } from '@/lib/email/emailService';
 
@@ -44,6 +45,10 @@ async function POSTHandler(
       { success: false, error: 'Team member not found' },
       { status: 404 },
     );
+  }
+
+  if (!isWithinAuthority(auth, { role: user.pendingAdminRole, permissions: user.pendingAdminPermissions })) {
+    return NextResponse.json({ success: false, error: ABOVE_AUTHORITY_MESSAGE }, { status: 403 });
   }
 
   const previousToken = user.invitationToken;

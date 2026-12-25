@@ -8,6 +8,7 @@ import {
   AdminRole,
   getDefaultPermissions,
 } from '@/lib/constants/adminPermissions';
+import { sessionPredatesCutoff } from '@/lib/auth/sessionValidity';
 import { canAccessMainAdminPortal } from '@/lib/auth/adminPortalScope';
 import {
   ADMIN_ENROLLMENT_SCOPE,
@@ -166,7 +167,7 @@ export async function requireAdminAuth(
       isActive: true,
       role: { $ne: 'customer' },
     })
-      .select('email firstName lastName role permissions adminPortalScopes twoFactorEnabled twoFactorRecoveryPending')
+      .select('email firstName lastName role permissions adminPortalScopes twoFactorEnabled twoFactorRecoveryPending sessionsValidFrom')
       .lean();
   } catch (error) {
     console.error(
@@ -176,7 +177,7 @@ export async function requireAdminAuth(
     return serviceUnavailableResponse();
   }
 
-  if (!currentUser) {
+  if (!currentUser || sessionPredatesCutoff(payload.iat, currentUser.sessionsValidFrom)) {
     return unauthorizedResponse();
   }
 

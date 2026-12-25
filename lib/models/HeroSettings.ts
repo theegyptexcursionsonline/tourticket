@@ -1,7 +1,10 @@
 // lib/models/HeroSettings.ts
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import mongoose, { Document, Schema, Model } from 'mongoose';
 
 export interface IHeroSettings extends Document {
+  /** Every site keeps its own record in this shared collection. */
+  tenantId?: string;
   // Background Images
   backgroundImages: {
     desktop: string;
@@ -66,6 +69,7 @@ export interface IHeroSettings extends Document {
 }
 
 const HeroSettingsSchema: Schema<IHeroSettings> = new Schema({
+  tenantId: { type: String, default: 'default', trim: true },
   backgroundImages: [{
     desktop: {
       type: String,
@@ -277,11 +281,12 @@ HeroSettingsSchema.pre('save', function() {
   
 });
 
-// Ensure only one settings document is active at a time
+// One active record per site. Without the site in this filter, saving a new
+// record here would switch off the home banner of every other site.
 HeroSettingsSchema.pre('save', async function() {
   if (this.isActive && this.isNew) {
     await (this.constructor as Model<IHeroSettings>).updateMany(
-      { _id: { $ne: this._id } },
+      { _id: { $ne: this._id }, ...(this.tenantId && this.tenantId !== 'default' ? { tenantId: this.tenantId } : DEFAULT_TENANT_FILTER) },
       { $set: { isActive: false } }
     );
   }

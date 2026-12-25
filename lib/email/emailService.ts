@@ -2,6 +2,7 @@
 import { renderEmailTemplate } from './render';
 import { sendEmail, isValidEmailAddress, InvalidRecipientError } from '../mailgun';
 import { generateBookingVerificationURL } from '@/lib/utils/qrcode';
+import { parseMoneyText } from '@/lib/utils/parseMoneyText';
 import { generateReceiptPdf, ReceiptPayload } from '@/lib/utils/generateReceiptPdf';
 import type {
   EmailType,
@@ -90,11 +91,7 @@ export class EmailService {
       const parseMoney = (value: unknown): number | undefined => {
         if (typeof value === 'number' && Number.isFinite(value)) return value;
         if (typeof value !== 'string') return undefined;
-        // Normalize EU decimals (comma) and strip currency symbols/whitespace
-        const normalized = value.replace(/\s/g, '').replace(/,/g, '.');
-        const cleaned = normalized.replace(/[^0-9.-]/g, '');
-        const parsed = Number(cleaned);
-        return Number.isFinite(parsed) ? parsed : undefined;
+        return parseMoneyText(value);
       };
 
       // Build receipt payload matching the checkout page format exactly

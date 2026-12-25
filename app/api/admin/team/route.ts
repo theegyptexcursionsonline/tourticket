@@ -12,6 +12,7 @@ import {
   AdminRole,
   getDefaultPermissions,
 } from '@/lib/constants/adminPermissions';
+import { GRANT_ABOVE_AUTHORITY_MESSAGE, isWithinAuthority } from '@/lib/admin/teamAuthority';
 import { EmailService } from '@/lib/email/emailService';
 import { isValidWorkEmail } from '@/lib/validation/email';
 import {
@@ -190,6 +191,9 @@ async function POSTHandler(request: NextRequest) {
     }
     const normalizedRole = normalizeRole(role);
     const effectivePermissions = normalizePermissions(permissions, normalizedRole);
+    if (!isWithinAuthority(auth, { role: normalizedRole, permissions: effectivePermissions })) {
+      return NextResponse.json({ success: false, error: GRANT_ABOVE_AUTHORITY_MESSAGE }, { status: 403 });
+    }
 
     // Generate invitation token
     const invitationToken = crypto.randomBytes(32).toString('hex');

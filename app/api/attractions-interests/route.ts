@@ -29,7 +29,6 @@ export async function GET() {
       {
         success: false,
         error: 'Failed to fetch attractions and interests',
-        details: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }
     );

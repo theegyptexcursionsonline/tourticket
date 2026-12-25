@@ -12,6 +12,12 @@ import {
   AdminRole,
   getDefaultPermissions,
 } from '@/lib/constants/adminPermissions';
+import {
+  ABOVE_AUTHORITY_MESSAGE,
+  GRANT_ABOVE_AUTHORITY_MESSAGE,
+  isWithinAuthority,
+} from '@/lib/admin/teamAuthority';
+import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
 import { EmailService } from '@/lib/email/emailService';
 import {
   clearPendingAdminGrant,
@@ -33,13 +39,6 @@ const sanitize = (user: AdminUserSource) => ({
   lastLoginAt: user.lastLoginAt,
   createdAt: user.createdAt,
 });
-
-const normalizeRole = (role: unknown): AdminRole => {
-  if (typeof role === 'string' && ADMIN_ROLES.includes(role as AdminRole)) {
-    return role as AdminRole;
-  }
-  return 'operations';
-};
 
 const normalizePermissions = (
   requested: unknown,
@@ -88,7 +87,27 @@ async function PATCHHandler(
     );
   }
 
-  const updates = await request.json();
+  const updates = await request.json().catch(() => null) as Record<string, unknown> | null;
+  if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+    return NextResponse.json({ success: false, error: 'Invalid request body.' }, { status: 400 });
+  }
+  if (updates.role !== undefined
+    && (typeof updates.role !== 'string' || updates.role === 'customer' || !ADMIN_ROLES.includes(updates.role as AdminRole))) {
+    return NextResponse.json(
+      { success: false, error: 'Choose a team role. To take someone off the team, remove them.' },
+      { status: 400 },
+    );
+  }
+  // An empty list would fall back to the role's full default set, so taking
+  // away the last permission used to hand several back.
+  if (updates.permissions !== undefined
+    && (!Array.isArray(updates.permissions)
+      || !updates.permissions.some((permission) => ADMIN_PERMISSIONS.includes(permission as AdminPermission)))) {
+    return NextResponse.json(
+      { success: false, error: 'Keep at least one permission, or deactivate or remove this person.' },
+      { status: 400 },
+    );
+  }
   
   // NOTE: Using findById + save pattern for email notification logic.
   // While this has a theoretical race condition risk, it's acceptable for this use case
@@ -109,31 +128,64 @@ async function PATCHHandler(
     );
   }
 
-  if (updates.firstName) user.firstName = updates.firstName;
-  if (updates.lastName) user.lastName = updates.lastName;
+  if (!isWithinAuthority(auth, user)) {
+    return NextResponse.json({ success: false, error: ABOVE_AUTHORITY_MESSAGE }, { status: 403 });
+  }
+
+  const nextRole = (updates.role as AdminRole | undefined) ?? user.role;
+  const nextPermissions = updates.permissions
+    ? normalizePermissions(updates.permissions, nextRole)
+    : nextRole !== user.role
+      ? getDefaultPermissions(nextRole)
+      : [...(user.permissions || [])];
+  if (!isWithinAuthority(auth, { role: nextRole, permissions: nextPermissions })) {
+    return NextResponse.json({ success: false, error: GRANT_ABOVE_AUTHORITY_MESSAGE }, { status: 403 });
+  }
+
+  const isSelf = String(user._id) === String(auth.userId);
+  if (isSelf && updates.isActive === false) {
+    return NextResponse.json(
+      { success: false, error: 'You cannot deactivate your own account.' },
+      { status: 400 },
+    );
+  }
+  // Without an active owner nobody could restore access.
+  if (user.role === 'super_admin' && user.isActive && (nextRole !== 'super_admin' || updates.isActive === false)) {
+    const remainingOwners = await User.countDocuments({
+      _id: { $ne: user._id },
+      role: 'super_admin',
+      isActive: true,
+    });
+    if (remainingOwners === 0) {
+      return NextResponse.json(
+        { success: false, error: 'This is the last owner account. Promote another owner first.' },
+        { status: 409 },
+      );
+    }
+  }
+
+  if (typeof updates.firstName === 'string' && updates.firstName.trim()) user.firstName = updates.firstName.trim();
+  if (typeof updates.lastName === 'string' && updates.lastName.trim()) user.lastName = updates.lastName.trim();
   const previousActive = user.isActive;
   const previousPermissions = [...(user.permissions || [])];
   
   if (typeof updates.isActive === 'boolean') {
     user.isActive = updates.isActive;
+    if (!updates.isActive) user.sessionsValidFrom = sessionsValidFromNow();
   }
 
-  if (updates.role) {
-    user.role = normalizeRole(updates.role);
-  }
-
-  if (updates.permissions) {
-    user.permissions = normalizePermissions(updates.permissions, user.role);
-  }
+  user.role = nextRole;
+  user.permissions = nextPermissions;
 
   if (updates.password) {
-    if (updates.password.length < 8) {
+    if (typeof updates.password !== 'string' || updates.password.length < 8) {
       return NextResponse.json(
         { success: false, error: 'Password must be at least 8 characters.' },
         { status: 400 },
       );
     }
     user.password = await bcrypt.hash(updates.password, 10);
+    user.sessionsValidFrom = sessionsValidFromNow();
   }
 
   await user.save();
@@ -213,6 +265,11 @@ async function DELETEHandler(
       { success: false, error: 'You cannot remove your own admin access.' },
       { status: 400 },
     );
+  }
+
+  if (!isWithinAuthority(auth, user)
+    || (hasPendingMainInvite && !isWithinAuthority(auth, { role: user.pendingAdminRole, permissions: user.pendingAdminPermissions }))) {
+    return NextResponse.json({ success: false, error: ABOVE_AUTHORITY_MESSAGE }, { status: 403 });
   }
 
   // Withdrawing a pending offer must not touch any existing account, role,

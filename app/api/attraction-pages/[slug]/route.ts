@@ -3,8 +3,8 @@ import type { Types } from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import AttractionPage from '@/lib/models/AttractionPage';
 import Category from '@/lib/models/Category';
+import { PUBLIC_REVIEW_FIELDS, PUBLIC_REVIEW_FILTER, toPublicReview } from '@/lib/reviews/publicReviews';
 import Review from '@/lib/models/Review';
-import User from '@/lib/models/user';
 import {
   ATTRACTION_PAGE_LOCALIZED_FIELDS,
   resolveAttractionPageTours,
@@ -105,21 +105,15 @@ export async function GET(
     let reviewStats: ReviewStat[] = [];
 
     if (tourIds.length > 0) {
-      reviews = await Review.find({
-        tour: { $in: tourIds }
-      })
-      .populate({
-        path: 'user',
-        model: User,
-        select: 'firstName lastName picture'
-      })
+      reviews = await Review.find({ tour: { $in: tourIds }, ...PUBLIC_REVIEW_FILTER })
+        .select(PUBLIC_REVIEW_FIELDS)
       .sort({ createdAt: -1 })
       .limit(50)
       .lean() as unknown as ReviewView[];
 
       // Calculate review counts and average ratings for each tour
       reviewStats = await Review.aggregate<ReviewStat>([
-        { $match: { tour: { $in: tourIds } } },
+        { $match: { tour: { $in: tourIds }, ...PUBLIC_REVIEW_FILTER } },
         { 
           $group: { 
             _id: '$tour', 
@@ -142,17 +136,11 @@ export async function GET(
     tours = tours.map(tour => ({
       ...tour,
       reviewCount: reviewStatsMap[tour._id.toString()]?.count || 0,
-      rating: reviewStatsMap[tour._id.toString()]?.avgRating || tour.rating || 4.5
+      rating: reviewStatsMap[tour._id.toString()]?.avgRating || tour.rating || undefined
     }));
 
     // Transform reviews to include user names
-    const transformedReviews = reviews.map(review => ({
-      ...review,
-      userName: review.user 
-        ? `${review.user.firstName} ${review.user.lastName}`.trim()
-        : review.userName || 'Anonymous',
-      userAvatar: review.user?.picture || null
-    }));
+    const transformedReviews = reviews.map(toPublicReview);
 
     const responseData = {
       ...localizeEntityFields(
@@ -176,8 +164,7 @@ export async function GET(
     console.error('Error fetching attraction page:', error);
     return NextResponse.json({ 
       success: false, 
-      error: 'Failed to fetch page data',
-      details: error instanceof Error ? error.message : 'Unknown error'
+      error: 'Failed to fetch page data'
     }, { status: 500 });
   }
 }

@@ -104,6 +104,7 @@ export async function platformSession(): Promise<PlatformUser | null> {
     if (response.status === 401) return null;
     if (!response.ok) throw new PlatformSessionUnavailableError();
     const data = await readJson(response);
+    if (data.signedIn === false) return null;
     const user = data.user as PlatformUser | undefined;
     if (!user?.id || !user.email) throw new PlatformSessionUnavailableError();
     return user;
