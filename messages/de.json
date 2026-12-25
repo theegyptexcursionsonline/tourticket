@@ -1451,7 +1451,13 @@
       "refundPending": "Ihre Erstattung wird bearbeitet. Die Buchung bleibt aktiv, bis der Zahlungsanbieter sie bestätigt.",
       "refundManual": "Buchung storniert. Unser Team prüft nun eine mögliche Erstattung für eine Zahlung außerhalb der Website.",
       "refundConfirmed": "Buchung storniert. Eine Erstattung von {amount} ist bestätigt.",
-      "cancelled": "Ihre Buchung wurde storniert."
+      "cancelled": "Ihre Buchung wurde storniert.",
+      "companyTitle": "Wir mussten diese Buchung stornieren",
+      "companyRefunded": "Das tut uns leid. Sie erhalten alles zurück, was Sie bezahlt haben: {amount}, auf Ihr ursprüngliches Zahlungsmittel. Ihre Bank zeigt den Betrag in der Regel innerhalb von 5 Werktagen an.",
+      "companyManual": "Das tut uns leid. Sie erhalten alles zurück, was Sie bezahlt haben: {amount}. Sie haben nicht per Karte auf unserer Website bezahlt, daher meldet sich unser Team wegen der Rückzahlung bei Ihnen.",
+      "companyReturning": "Das tut uns leid. Ihre Zahlung wird vollständig zurückerstattet.",
+      "companyNothing": "Das tut uns leid. Für diese Buchung ist keine Zahlung bei uns eingegangen. Es ist also nichts zu zahlen oder zu erstatten.",
+      "companyReason": "Grund: {reason}"
     },
     "profile": {
       "memberSince": "Mitglied seit {date}",

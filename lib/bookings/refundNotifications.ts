@@ -61,8 +61,16 @@ function describeRefundOutcome(booking: {
   refundState?: string;
   refundKind?: string;
   refundAmount?: number;
+  refundRequestedAmount?: number;
 }) {
   const amount = `$${Number(booking.refundAmount || 0).toFixed(2)}`;
+  if (booking.refundKind === 'company_cancel') {
+    const now = `$${Number(booking.refundRequestedAmount || 0).toFixed(2)}`;
+    if (booking.refundState === 'manual_required') return `We cancelled this booking. Return ${now} to the customer by hand: it was not paid by card on the site.`;
+    return booking.refundState === 'succeeded'
+      ? `We cancelled this booking. ${now} refund confirmed by Stripe: everything the customer paid has gone back.`
+      : 'We cancelled this booking. There was no payment left to return.';
+  }
   if (booking.refundState === 'manual_required') {
     return 'Booking cancelled — the payment was not collected through Stripe, so any refund requires manual processing.';
   }
@@ -166,7 +174,24 @@ export async function sendBookingRefundNotification(bookingId: string): Promise<
 
   try {
     const cancellation = booking.refundKind === 'customer_cancel' || booking.refundKind === 'admin_cancel';
-    if (cancellation) {
+    if (booking.refundKind === 'company_cancel') {
+      const money = (value: unknown) => (Number(value || 0) > 0 ? `$${Number(value).toFixed(2)}` : undefined);
+      await EmailService.sendCancellationConfirmation({
+        ...tenant.branding,
+        customerName,
+        customerEmail: user.email,
+        tourTitle: tour.title,
+        bookingDate: formatDate(booking.date),
+        bookingId: booking.bookingReference || String(booking._id),
+        cancelledBy: 'company',
+        refundAmount: booking.refundState === 'succeeded' ? money(booking.refundRequestedAmount) : undefined,
+        refundProcessingDays: booking.refundState === 'succeeded' ? 5 : undefined,
+        earlierRefundAmount: money(booking.refundPreviousAmount),
+        refundToArrange: booking.refundState === 'manual_required' ? money(booking.refundRequestedAmount) : undefined,
+        cancellationReason: booking.refundReason,
+        baseUrl: process.env.NEXT_PUBLIC_BASE_URL || '',
+      });
+    } else if (cancellation) {
       await EmailService.sendCancellationConfirmation({
         ...tenant.branding,
         customerName,

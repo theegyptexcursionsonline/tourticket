@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import withAuth from '@/components/admin/withAuth';
+import CancelBookingDialog, { type CancellationResult } from '@/components/admin/CancelBookingDialog';
 import {
   ArrowLeft,
   Calendar,
@@ -216,6 +217,9 @@ interface BookingDetails {
   editHistory?: EditHistoryEntry[];
   // Refund tracking
   refundAmount?: number;
+  refundRequestedAmount?: number;
+  refundState?: string;
+  cancelledBy?: 'company' | 'customer';
   refundDate?: string;
   refundReason?: string;
   // Confirmation email tracking ("nothing silent")
@@ -311,6 +315,7 @@ const BookingDetailPage = () => {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   
   // Refund modal state
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showRefundModal, setShowRefundModal] = useState(false);
   const [refundAmount, setRefundAmount] = useState<string>('');
   const [refundReason, setRefundReason] = useState<string>('');
@@ -397,17 +402,17 @@ const BookingDetailPage = () => {
       }
       if (!window.confirm(`Confirm that the ${method} payment was received in full?`)) return;
     }
-    if (newStatus === 'Cancelled' && !window.confirm('Cancel this booking using the protected cancellation workflow?')) return;
+    if (newStatus === 'Cancelled') {
+      setShowCancelDialog(true);
+      return;
+    }
     
     setUpdating(true);
     try {
-      const cancellation = newStatus === 'Cancelled';
-      const response = await fetch(cancellation ? `/api/admin/bookings/${id}/cancel` : `/api/admin/bookings/${id}`, {
-        method: cancellation ? 'POST' : 'PATCH',
+      const response = await fetch(`/api/admin/bookings/${id}`, {
+        method: 'PATCH',
         headers: getAuthHeaders(),
-        body: JSON.stringify(cancellation
-          ? { reason: 'Booking cancelled by administrator' }
-          : { status: newStatus }),
+        body: JSON.stringify({ status: newStatus }),
       });
 
       if (!response.ok) {
@@ -417,20 +422,12 @@ const BookingDetailPage = () => {
 
       const result = await response.json();
       await fetchBooking();
-      if (response.status === 202 || result.refundStatus === 'pending') {
-        toast('Refund is processing. Status will update after Stripe confirms it.', { icon: '⏳' });
-      } else if (result.refundStatus === 'manual_required') {
-        toast.success('Booking cancelled; offline refund requires manual review.');
-      } else {
-        toast.success(`Status updated to ${newStatus}`);
-      }
+      toast.success(`Status updated to ${newStatus}`);
       // "Nothing silent": surface notification email failures to the admin.
-      // PATCH responses report notifications.{customer,operator}; the cancel
-      // workflow reports notificationSent/operatorNotificationSent.
-      if (result?.notifications?.customer === 'failed' || result?.notificationSent === false) {
+      if (result?.notifications?.customer === 'failed') {
         toast.error('The CUSTOMER email failed to send — notify them manually.', { duration: 8000 });
       }
-      if (result?.notifications?.operator === 'failed' || result?.operatorNotificationSent === false) {
+      if (result?.notifications?.operator === 'failed') {
         toast.error('The operator notification email failed to send.', { duration: 8000 });
       }
     } catch (err) {
@@ -439,6 +436,23 @@ const BookingDetailPage = () => {
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleCancelled = async (result: CancellationResult) => {
+    setShowCancelDialog(false);
+    if (result.refundStatus === 'pending') {
+      toast('Refund is processing. The booking will be cancelled once Stripe confirms it.', { icon: '⏳', duration: 8000 });
+    } else {
+      toast.success(result.message || 'Booking cancelled.');
+      // "Nothing silent": surface failed customer/operator notifications.
+      if (result.notificationSent === false) {
+        toast.error('The CUSTOMER email failed to send — notify them manually.', { duration: 8000 });
+      }
+      if (result.operatorNotificationSent === false) {
+        toast.error('The operator notification email failed to send.', { duration: 8000 });
+      }
+    }
+    await fetchBooking();
   };
 
   const handleExport = () => {
@@ -965,7 +979,7 @@ const BookingDetailPage = () => {
                   <button
                     type="button"
                     onClick={() => updateBookingStatus('Cancelled')}
-                    disabled={updating || !['Pending', 'Confirmed'].includes(booking.status)}
+                    disabled={updating || !['Pending', 'Confirmed', 'Partial_Refund'].includes(booking.status)}
                     className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Cancel booking
@@ -980,7 +994,7 @@ const BookingDetailPage = () => {
                   </button>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
-                  Cancellation and refunds use the audited payment workflow; status is updated only after the provider result is recorded.
+                  If we or the operator cancel, the customer gets everything back. If the customer asked, the published scale applies. You see the amount before you confirm.
                 </p>
               </div>
 
@@ -998,6 +1012,30 @@ const BookingDetailPage = () => {
                   Re-sends the notification for this booking&apos;s current outcome — use when an email failed or the customer says they never received it.
                 </p>
               </div>
+
+              {booking.refundState === 'failed' && !['Cancelled', 'Refunded'].includes(booking.status) && (
+                <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  The last refund did not go through, so the booking was not cancelled. You can try again.
+                </p>
+              )}
+              {booking.refundState === 'pending' && (
+                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  A refund is on its way to the payment provider. The status changes when it is confirmed.
+                </p>
+              )}
+              {booking.status === 'Cancelled' && booking.cancelledBy && (
+                <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                  <p className="font-semibold text-slate-900">
+                    {booking.cancelledBy === 'company' ? 'Cancelled by us or the operator' : 'Cancelled by the customer'}
+                  </p>
+                  <p className="mt-1">
+                    {booking.refundState === 'manual_required'
+                      ? `Return by hand: ${getCurrencySymbol(booking.currency)}${safeToFixed(booking.refundRequestedAmount)}`
+                      : `Refunded: ${getCurrencySymbol(booking.currency)}${safeToFixed(booking.refundAmount)}`}
+                  </p>
+                  {booking.refundReason && <p className="mt-1 break-words">Reason: {booking.refundReason}</p>}
+                </div>
+              )}
 
               {/* Refund info if applicable */}
               {(booking.status === 'Refunded' || booking.status === 'Partial_Refund') && booking.refundAmount && (
@@ -1680,6 +1718,16 @@ const BookingDetailPage = () => {
           </div>
         </div>
       </div>
+
+      {showCancelDialog && (
+        <CancelBookingDialog
+          bookingId={id}
+          currencySymbol={getCurrencySymbol(booking.currency)}
+          headers={getAuthHeaders()}
+          onClose={() => setShowCancelDialog(false)}
+          onCancelled={handleCancelled}
+        />
+      )}
 
       {/* Refund Modal */}
       {showRefundModal && (

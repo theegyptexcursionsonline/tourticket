@@ -1251,7 +1251,8 @@ export async function POST(request: Request) {
                 const refundedAmount = Number(refundedCharge.amount_refunded || 0) / 100;
                 const fullyRefunded = refundedAmount >= Number(paymentBookings[0].totalPrice || 0);
                 await Booking.updateOne(
-                  { _id: paymentBookings[0]._id, refundState: { $ne: 'succeeded' } },
+                  // A refund of ours still in flight settles through its own messages.
+                  { _id: paymentBookings[0]._id, refundState: { $nin: ['succeeded', 'pending'] } },
                   {
                     $set: {
                       status: fullyRefunded ? 'Refunded' : 'Partial_Refund',

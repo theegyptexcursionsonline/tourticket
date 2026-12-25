@@ -1451,7 +1451,13 @@
       "refundPending": "Your refund is processing. The booking remains active until the payment provider confirms it.",
       "refundManual": "Booking cancelled. Our team will now review any refund for a payment made offline.",
       "refundConfirmed": "Booking cancelled. A refund of {amount} is confirmed.",
-      "cancelled": "Your booking was cancelled."
+      "cancelled": "Your booking was cancelled.",
+      "companyTitle": "We had to cancel this booking",
+      "companyRefunded": "We are sorry. You get back everything you paid: {amount}, to your original payment method. Your bank usually shows it within 5 business days.",
+      "companyManual": "We are sorry. You get back everything you paid: {amount}. You did not pay by card on our website, so our team will contact you to return it.",
+      "companyReturning": "We are sorry. Your payment is being returned to you in full.",
+      "companyNothing": "We are sorry. We have no payment from you for this booking, so there is nothing left to pay or refund.",
+      "companyReason": "Reason: {reason}"
     },
     "profile": {
       "memberSince": "Member since {date}",

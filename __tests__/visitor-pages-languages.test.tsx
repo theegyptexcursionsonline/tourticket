@@ -85,7 +85,7 @@ describe('wording', () => {
       if (locale === 'ar') expect({ key, arabic: /[؀-ۿ]/.test(text) }).toEqual({ key, arabic: true });
       const t = strictTranslator(locale);
       const tag = (words: React.ReactNode) => words;
-      const values = { count: 3, n: 3, title: 'T', name: 'N', date: 'D', id: 'I', amount: '$1', phone: 'P', units: 'U', query: 'Q', privacy: tag, terms: tag };
+      const values = { count: 3, n: 3, title: 'T', name: 'N', date: 'D', id: 'I', amount: '$1', phone: 'P', units: 'U', query: 'Q', reason: 'R', privacy: tag, terms: tag };
       expect(() => (text.includes('<') ? t.rich(key, values) : t(key, values))).not.toThrow();
     }
   });
@@ -190,6 +190,28 @@ describe('what the pages do', () => {
     global.fetch = jest.fn(async () => answer(null, 500)) as unknown as typeof fetch;
     render(<BookingDetailPage />);
     expect(await screen.findByText('We could not load this booking')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['money back to the card', { refundState: 'succeeded', refundAmount: 129.6 }, 'You get back everything you paid: $129.60, to your original'],
+    ['money to return by hand', { refundState: 'manual_required', refundAmount: 0, refundRequestedAmount: 40 }, 'You get back everything you paid: $40.00. You did not pay by card'],
+    ['nothing paid', { refundState: 'not_required', refundAmount: 0 }, 'nothing left to pay or refund'],
+    ['no refund record yet', {}, 'being returned to you in full'],
+  ])('a booking we cancelled says so: %s', async (_label, fields, words) => {
+    global.fetch = jest.fn(async () => answer({ ...booking, status: 'Cancelled', cancelledBy: 'company', refundReason: 'Boat out of service', ...fields })) as unknown as typeof fetch;
+    render(<BookingDetailPage />);
+    expect(await screen.findByText('We had to cancel this booking')).toBeInTheDocument();
+    expect(document.body.textContent).toContain(words);
+  });
+
+  it('a booking the customer cancelled, or one from before, carries no such note', async () => {
+    for (const cancelledBy of ['customer', undefined]) {
+      global.fetch = jest.fn(async () => answer({ ...booking, status: 'Cancelled', cancelledBy, refundState: 'succeeded', refundAmount: 64.8 })) as unknown as typeof fetch;
+      const { unmount } = render(<BookingDetailPage />);
+      expect((await screen.findAllByText('Cancelled')).length).toBeGreaterThan(0);
+      expect(screen.queryByText('We had to cancel this booking')).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('saving the profile keeps the location and bio written before, and never wipes them unread', async () => {

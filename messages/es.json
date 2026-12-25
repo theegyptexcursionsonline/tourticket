@@ -1451,7 +1451,13 @@
       "refundPending": "Tu reembolso se está procesando. La reserva sigue activa hasta que el proveedor de pago lo confirme.",
       "refundManual": "Reserva cancelada. Nuestro equipo revisará el reembolso de cualquier pago hecho fuera de la web.",
       "refundConfirmed": "Reserva cancelada. Se ha confirmado un reembolso de {amount}.",
-      "cancelled": "Tu reserva se ha cancelado."
+      "cancelled": "Tu reserva se ha cancelado.",
+      "companyTitle": "Hemos tenido que cancelar esta reserva",
+      "companyRefunded": "Lo sentimos. Recuperas todo lo que pagaste: {amount}, en tu método de pago original. Tu banco suele mostrarlo en un plazo de 5 días laborables.",
+      "companyManual": "Lo sentimos. Recuperas todo lo que pagaste: {amount}. No pagaste con tarjeta en nuestra web, así que nuestro equipo te contactará para devolvértelo.",
+      "companyReturning": "Lo sentimos. Te devolvemos tu pago íntegro.",
+      "companyNothing": "Lo sentimos. No hemos recibido ningún pago por esta reserva, así que no hay nada que pagar ni reembolsar.",
+      "companyReason": "Motivo: {reason}"
     },
     "profile": {
       "memberSince": "Miembro desde {date}",

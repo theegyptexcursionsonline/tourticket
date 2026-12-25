@@ -6,10 +6,23 @@ import { roundMoney } from '@/lib/checkout/cartTotals';
 import {
   calculateCancellationPolicy,
 } from '@/lib/bookings/cancellationPolicy';
+import {
+  cardCompanyRefund,
+  COMPANY_CANCELLATION_VERSION,
+  offlineCompanyRefund,
+  type CompanyRefundQuote,
+} from '@/lib/bookings/companyCancellation';
+import { BookingRefundError } from '@/lib/bookings/refundError';
 
+export { BookingRefundError } from '@/lib/bookings/refundError';
 export { calculateCancellationPolicy, CANCELLATION_POLICY_VERSION } from '@/lib/bookings/cancellationPolicy';
 
-export type BookingRefundKind = 'customer_cancel' | 'admin_cancel' | 'admin_full' | 'admin_partial';
+/**
+ * customer_cancel: the customer cancelled on the site. admin_cancel: staff
+ * cancelled because the customer asked. Both follow the published scale.
+ * company_cancel: we or the operator cancelled, so everything paid goes back.
+ */
+export type BookingRefundKind = 'customer_cancel' | 'admin_cancel' | 'company_cancel' | 'admin_full' | 'admin_partial';
 export type BookingRefundState = 'not_required' | 'manual_required' | 'pending' | 'succeeded' | 'failed';
 
 type RefundBooking = {
@@ -25,6 +38,8 @@ type RefundBooking = {
   currency: string;
   paymentId?: string;
   paymentMethod?: string;
+  paymentStatus?: string;
+  amountPaid?: number;
   refundState?: BookingRefundState;
   refundRequestKey?: string;
   refundProviderIdempotencyKey?: string;
@@ -36,14 +51,8 @@ type RefundBooking = {
   refundKind?: BookingRefundKind;
   refundSourceStatus?: BookingStatus;
   refundAmount?: number;
+  refundPreviousAmount?: number;
 };
-
-export class BookingRefundError extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message);
-    this.name = 'BookingRefundError';
-  }
-}
 
 export function sanitizeRefundReason(value: unknown, fallback: string) {
   if (value !== undefined && value !== null && typeof value !== 'string') {
@@ -74,12 +83,13 @@ function finalStatusFor(kind: BookingRefundKind): BookingStatus {
 }
 
 function cancellationKind(kind: BookingRefundKind) {
-  return kind === 'customer_cancel' || kind === 'admin_cancel';
+  return kind === 'customer_cancel' || kind === 'admin_cancel' || kind === 'company_cancel';
 }
 
 function ensureEligibleStatus(booking: RefundBooking, kind: BookingRefundKind) {
   const allowed = cancellationKind(kind)
-    ? ['Confirmed', 'Pending']
+    // A part-refunded booking still runs, so the company can still cancel it.
+    ? kind === 'company_cancel' ? ['Confirmed', 'Pending', 'Partial_Refund'] : ['Confirmed', 'Pending']
     : ['Confirmed', 'Pending', 'Completed', 'Cancelled'];
   if (!allowed.includes(booking.status)) {
     throw new BookingRefundError(409, 'REFUND_STATE_CONFLICT', `Booking status ${booking.status} cannot enter this refund flow.`);
@@ -128,6 +138,7 @@ export function resolvePriorRefund(
   refundKind: string | undefined,
   refundAmount: number,
   requestedKind: BookingRefundKind,
+  sourceStatus?: string,
 ): PriorRefundResolution {
   if (!['succeeded', 'not_required', 'manual_required'].includes(String(refundState))) return 'proceed';
   if (refundKind === requestedKind) return 'replay';
@@ -135,6 +146,16 @@ export function resolvePriorRefund(
     refundState === 'not_required'
     && roundMoney(refundAmount) === 0
     && (requestedKind === 'admin_full' || requestedKind === 'admin_partial')
+  ) {
+    return 'proceed';
+  }
+  // Part of the money went back while the booking kept running; cancelling it
+  // returns the rest. A part refund given after a cancellation is not that.
+  if (
+    requestedKind === 'company_cancel'
+    && refundState === 'succeeded'
+    && (refundKind === undefined || refundKind === 'admin_partial')
+    && sourceStatus !== 'Cancelled'
   ) {
     return 'proceed';
   }
@@ -148,6 +169,8 @@ export interface RequestBookingRefundInput {
   actor: string;
   reason?: unknown;
   requestedAmount?: number;
+  /** The amount staff were shown for a company cancellation; a different one is refused. */
+  expectedAmount?: number;
   requestKey?: string;
   now?: Date;
 }
@@ -157,7 +180,9 @@ export type BookingRefundOutcome = {
   state: BookingRefundState;
   status: BookingStatus;
   requestedAmount: number;
+  /** Everything returned on this booking, earlier part refunds included. */
   actualRefundAmount: number;
+  previousRefundAmount: number;
   refundPercentage?: number;
   departureAtUtc?: string;
   providerRefundId?: string;
@@ -170,7 +195,7 @@ async function loadBooking(input: RequestBookingRefundInput) {
     _id: input.bookingId,
     tenantId: 'default',
     ...(input.ownerId ? { user: input.ownerId } : {}),
-  }).select('_id __v tenantId user date dateString time status totalPrice currency paymentId paymentMethod refundState refundRequestKey refundProviderIdempotencyKey refundProviderId refundPaymentIntentId refundChargeId refundRequestedAmount refundProviderStatus refundKind refundSourceStatus refundAmount').lean<RefundBooking | null>();
+  }).select('_id __v tenantId user date dateString time status totalPrice currency paymentId paymentMethod paymentStatus amountPaid refundPreviousAmount refundState refundRequestKey refundProviderIdempotencyKey refundProviderId refundPaymentIntentId refundChargeId refundRequestedAmount refundProviderStatus refundKind refundSourceStatus refundAmount').lean<RefundBooking | null>();
 }
 
 function outcome(booking: RefundBooking, replayed: boolean, newlyFinalized = false): BookingRefundOutcome {
@@ -180,11 +205,37 @@ function outcome(booking: RefundBooking, replayed: boolean, newlyFinalized = fal
     status: booking.status,
     requestedAmount: Number(booking.refundRequestedAmount || 0),
     actualRefundAmount: Number(booking.refundAmount || 0),
+    previousRefundAmount: Number(booking.refundPreviousAmount || 0),
     providerRefundId: booking.refundProviderId,
     replayed,
     newlyFinalized,
   };
 }
+
+function claimableRefundStates(kind: BookingRefundKind): Array<{ refundState: BookingRefundState | { $exists: false }; status?: BookingStatus }> {
+  return [
+    { refundState: { $exists: false } },
+    { refundState: 'failed' },
+    { refundState: 'not_required' },
+    ...(kind === 'company_cancel' ? [{ refundState: 'succeeded' as const, status: 'Partial_Refund' as const }] : []),
+  ];
+}
+
+/** Who cancelled, kept on the booking; a plain refund cancels nothing. */
+function cancelledByFor(kind: BookingRefundKind) {
+  if (!cancellationKind(kind)) return {};
+  return { cancelledBy: kind === 'company_cancel' ? 'company' as const : 'customer' as const };
+}
+
+// An earlier outcome may have used the one-shot customer notice; the new
+// outcome needs its own.
+const RELEASE_NOTIFICATION_CLAIM = {
+  refundNotificationState: 1,
+  refundNotificationSentAt: 1,
+  refundNotificationClaimToken: 1,
+  refundNotificationClaimedAt: 1,
+  refundNotificationFailureCode: 1,
+} as const;
 
 async function finalizeWithoutStripe(input: {
   booking: RefundBooking;
@@ -193,8 +244,10 @@ async function finalizeWithoutStripe(input: {
   reason: string;
   state: 'not_required' | 'manual_required';
   policy?: ReturnType<typeof calculateCancellationPolicy>;
+  previousAmount?: number;
 }) {
   const now = new Date();
+  const company = input.request.kind === 'company_cancel';
   const updated = await Booking.findOneAndUpdate(
     {
       _id: input.booking._id,
@@ -202,7 +255,7 @@ async function finalizeWithoutStripe(input: {
       __v: input.booking.__v,
       status: input.booking.status,
       // 'not_required' is claimable again — see resolvePriorRefund.
-      $or: [{ refundState: { $exists: false } }, { refundState: 'failed' }, { refundState: 'not_required' }],
+      $or: claimableRefundStates(input.request.kind),
     },
     {
       $set: {
@@ -212,11 +265,14 @@ async function finalizeWithoutStripe(input: {
         refundActor: input.request.actor.slice(0, 255),
         refundReason: input.reason,
         refundRequestedAmount: input.amount,
-        refundAmount: 0,
-        refundPolicyVersion: input.policy?.policyVersion,
+        refundAmount: input.previousAmount || 0,
+        refundPreviousAmount: input.previousAmount || 0,
+        ...cancelledByFor(input.request.kind),
+        refundPolicyVersion: company ? COMPANY_CANCELLATION_VERSION : input.policy?.policyVersion,
         refundRequestedAt: now,
         refundCompletedAt: now,
       },
+      ...(company ? { $unset: RELEASE_NOTIFICATION_CLAIM } : {}),
       $inc: { __v: 1 },
       $push: {
         editHistory: {
@@ -262,6 +318,88 @@ function isDefinitiveStripeRejection(error: unknown) {
   return type === 'StripeInvalidRequestError' || type === 'StripeCardError';
 }
 
+/** What a company cancellation returns right now. Reads only: the amount staff see is the amount refunded. */
+async function companyRefundFor(booking: RefundBooking, stripeProvider: () => Stripe): Promise<CompanyRefundQuote> {
+  if (!isStripeBooking(booking)) return offlineCompanyRefund(booking);
+  const others = await Booking.countDocuments({
+    paymentId: booking.paymentId,
+    _id: { $ne: booking._id },
+    duplicateOf: { $exists: false },
+  });
+  try {
+    return await cardCompanyRefund(booking, others, stripeProvider());
+  } catch (error) {
+    if (error instanceof BookingRefundError) throw error;
+    const definitive = isDefinitiveStripeRejection(error);
+    throw new BookingRefundError(
+      definitive ? 409 : 503,
+      definitive ? 'PAYMENT_BINDING_INVALID' : 'REFUND_PROVIDER_UNAVAILABLE',
+      definitive
+        ? 'The original card payment for this booking could not be found.'
+        : 'The payment provider could not be reached. Nothing was cancelled or refunded; try again.',
+    );
+  }
+}
+
+export type CancellationChoices = {
+  currency: string;
+  inProgress: boolean;
+  company: (CompanyRefundQuote & { error?: undefined }) | { error: string };
+  customer: { amount: number; percentage: number; method: 'card' | 'manual' | 'none' } | { error: string };
+};
+
+/** The two amounts staff choose between before cancelling. Changes nothing. */
+export async function previewStaffCancellation(
+  bookingId: string,
+  stripeProvider: () => Stripe,
+  now?: Date,
+): Promise<CancellationChoices> {
+  if (!/^[a-f0-9]{24}$/i.test(bookingId)) throw new BookingRefundError(400, 'INVALID_BOOKING_ID', 'Booking ID is invalid.');
+  const loaded = await loadBooking({ bookingId, kind: 'company_cancel', actor: 'preview' });
+  if (!loaded) throw new BookingRefundError(404, 'BOOKING_NOT_FOUND', 'Booking not found.');
+  const booking = loaded;
+  const inProgress = booking.refundState === 'pending';
+  const claimed = inProgress ? roundMoney(Number(booking.refundRequestedAmount) || 0) : undefined;
+  const check = (kind: BookingRefundKind) => {
+    if (inProgress) {
+      if (booking.refundKind !== kind) throw new BookingRefundError(409, 'REFUND_IN_PROGRESS', 'A different refund is already in progress for this booking.');
+      return;
+    }
+    if (resolvePriorRefund(booking.refundState, booking.refundKind, Number(booking.refundAmount || 0), kind, booking.refundSourceStatus) !== 'proceed') {
+      throw new BookingRefundError(409, 'REFUND_STATE_CONFLICT', booking.status === 'Partial_Refund'
+        ? 'Part of the money was already returned, so the scale cannot be applied automatically.'
+        : 'This booking was already cancelled or refunded.');
+    }
+    ensureEligibleStatus(booking, kind);
+  };
+  const settle = async <T,>(work: () => T | Promise<T>) => {
+    try { return await work(); } catch (error) {
+      if (error instanceof BookingRefundError) return { error: error.message };
+      throw error;
+    }
+  };
+  return {
+    currency: String(booking.currency || 'USD'),
+    inProgress,
+    company: await settle(async () => {
+      check('company_cancel');
+      if (claimed === undefined) return companyRefundFor(booking, stripeProvider);
+      const alreadyRefunded = roundMoney(Number(booking.refundPreviousAmount) || 0);
+      return { paid: roundMoney(claimed + alreadyRefunded), alreadyRefunded, amount: claimed, method: 'card' as const };
+    }),
+    customer: await settle(() => {
+      check('admin_cancel');
+      const { amount, policy } = requestedAmountFor(booking, { bookingId, kind: 'admin_cancel', actor: 'preview', now });
+      const total = Number(booking.totalPrice) || 0;
+      return {
+        amount: claimed ?? amount,
+        percentage: claimed !== undefined && total > 0 ? Math.round((claimed / total) * 100) : policy?.refundPercentage || 0,
+        method: (claimed ?? amount) === 0 ? 'none' as const : isStripeBooking(booking) ? 'card' as const : 'manual' as const,
+      };
+    }),
+  };
+}
+
 export async function requestBookingRefund(
   input: RequestBookingRefundInput,
   stripeProvider: () => Stripe,
@@ -276,6 +414,7 @@ export async function requestBookingRefund(
     booking.refundKind,
     Number(booking.refundAmount || 0),
     input.kind,
+    booking.refundSourceStatus,
   );
   if (priorResolution === 'replay') return outcome(booking, true);
   if (priorResolution === 'conflict') {
@@ -288,7 +427,13 @@ export async function requestBookingRefund(
   const persistedPendingAmount = booking.refundState === 'pending'
     ? roundMoney(Number(booking.refundRequestedAmount))
     : undefined;
-  const calculated = persistedPendingAmount !== undefined && cancellationKind(input.kind)
+  const company = input.kind === 'company_cancel';
+  const companyRefund = company && persistedPendingAmount === undefined
+    ? await companyRefundFor(booking, stripeProvider)
+    : undefined;
+  const calculated: { amount: number; policy?: ReturnType<typeof calculateCancellationPolicy> } = company
+    ? { amount: companyRefund?.amount ?? Number(persistedPendingAmount) }
+    : persistedPendingAmount !== undefined && cancellationKind(input.kind)
     ? {
         amount: persistedPendingAmount,
         policy: calculateCancellationPolicy({
@@ -314,17 +459,27 @@ export async function requestBookingRefund(
         } : {}),
       }
     : calculated.policy;
+  const previousAmount = companyRefund?.alreadyRefunded
+    ?? (company ? roundMoney(Number(booking.refundPreviousAmount) || 0) : 0);
+  if (company && input.expectedAmount !== undefined && roundMoney(input.expectedAmount) !== amount) {
+    // The first press of two may already have sent it.
+    const current = await loadBooking(input);
+    if (current?.refundKind === 'company_cancel'
+      && ['pending', 'succeeded'].includes(String(current.refundState))
+      && roundMoney(Number(current.refundRequestedAmount)) === roundMoney(input.expectedAmount)) return outcome(current, true);
+    throw new BookingRefundError(409, 'REFUND_AMOUNT_CHANGED', 'The amount to refund has changed since it was shown. Review the new amount and confirm again.');
+  }
 
   if (amount === 0) {
     if (!cancellationKind(input.kind)) throw new BookingRefundError(422, 'INVALID_REFUND_AMOUNT', 'Refund amount must be greater than zero.');
-    return finalizeWithoutStripe({ booking, request: input, amount, reason, state: 'not_required', policy });
+    return finalizeWithoutStripe({ booking, request: input, amount, reason, state: 'not_required', policy, previousAmount });
   }
 
   if (!isStripeBooking(booking)) {
     if (!cancellationKind(input.kind)) {
       throw new BookingRefundError(409, 'MANUAL_REFUND_REQUIRED', 'This payment was not collected through Stripe. Cancel or refund it through its original payment channel.');
     }
-    return finalizeWithoutStripe({ booking, request: input, amount, reason, state: 'manual_required', policy });
+    return finalizeWithoutStripe({ booking, request: input, amount, reason, state: 'manual_required', policy, previousAmount });
   }
 
   if (booking.refundState === 'pending') {
@@ -345,7 +500,7 @@ export async function requestBookingRefund(
         // 'not_required' is claimable again: it means a prior operation
         // completed WITHOUT refunding money (0% policy cancellation), which
         // resolvePriorRefund allows an admin refund to supersede.
-        $or: [{ refundState: { $exists: false } }, { refundState: 'failed' }, { refundState: 'not_required' }],
+        $or: claimableRefundStates(input.kind),
       },
       {
         $set: {
@@ -357,7 +512,9 @@ export async function requestBookingRefund(
           refundKind: input.kind,
           refundSourceStatus: booking.status,
           refundActor: input.actor.slice(0, 255),
-          refundPolicyVersion: policy?.policyVersion,
+          refundPreviousAmount: previousAmount,
+          ...cancelledByFor(input.kind),
+          refundPolicyVersion: company ? COMPANY_CANCELLATION_VERSION : policy?.policyVersion,
           refundRequestedAt: new Date(),
           refundProviderStatus: 'claim_created',
         },
@@ -372,12 +529,11 @@ export async function requestBookingRefund(
           // refund claim itself. Replays of an already-notified refund never
           // reach this update (resolvePriorRefund returns 'replay' first),
           // so a correctly-sent refund email can never be duplicated.
-          refundNotificationState: 1,
-          refundNotificationSentAt: 1,
-          refundNotificationClaimToken: 1,
-          refundNotificationClaimedAt: 1,
-          refundNotificationFailureCode: 1,
+          ...RELEASE_NOTIFICATION_CLAIM,
         },
+        ...(company && booking.refundProviderId && booking.refundState === 'succeeded'
+          ? { $push: { refundEarlierProviderIds: booking.refundProviderId } }
+          : {}),
         $inc: { __v: 1 },
       },
       { returnDocument: 'after' },
@@ -440,7 +596,10 @@ export async function requestBookingRefund(
           booking_id: input.bookingId,
           payment_intent_id: intent.id,
           refund_kind: input.kind,
-          policy_version: policy?.policyVersion || 'admin-directed',
+          policy_version: company ? COMPANY_CANCELLATION_VERSION : policy?.policyVersion || 'admin-directed',
+          // Ties the provider's messages to this one request. Sent only for the
+          // new kind: a request already in flight must be repeated unchanged.
+          ...(company ? { refund_request: String(booking.refundRequestKey || '') } : {}),
         },
       },
       { idempotencyKey },
@@ -488,7 +647,7 @@ export async function requestBookingRefund(
         refundState: 'succeeded',
         refundProviderId: providerRefund.id,
         refundProviderStatus: providerStatus,
-        refundAmount: amount,
+        refundAmount: roundMoney(previousAmount + amount),
         refundDate: completedAt,
         refundCompletedAt: completedAt,
       },
@@ -526,9 +685,14 @@ export async function reconcileStripeBookingRefund(refund: Stripe.Refund) {
     return { handled: false, reason: 'missing_booking_binding' };
   }
   const booking = await Booking.findOne({ _id: bookingId, tenantId: 'default', paymentId: paymentIntentId })
-    .select('_id status refundState refundKind refundSourceStatus refundRequestedAmount refundProviderId')
+    .select('_id status refundState refundKind refundSourceStatus refundRequestedAmount refundRequestKey refundPreviousAmount refundProviderId')
     .lean<RefundBooking | null>();
   if (!booking) return { handled: false, reason: 'booking_binding_not_found' };
+  // A late or repeated message about an earlier part refund says nothing about
+  // the company cancellation that followed it.
+  if (booking.refundKind === 'company_cancel' && metadata.refund_request !== booking.refundRequestKey) {
+    return { handled: true, finalized: false, replayed: true, state: String(booking.refundState || 'succeeded'), bookingId };
+  }
   if (booking.refundProviderId && booking.refundProviderId !== refund.id) {
     throw new BookingRefundError(409, 'REFUND_PROVIDER_CONFLICT', 'Stripe refund ID does not match the claimed booking refund.');
   }
@@ -566,7 +730,7 @@ export async function reconcileStripeBookingRefund(refund: Stripe.Refund) {
         refundState: 'succeeded',
         refundProviderId: refund.id,
         refundProviderStatus: 'succeeded',
-        refundAmount: amount,
+        refundAmount: roundMoney(Number(booking.refundPreviousAmount || 0) + amount),
         refundDate: now,
         refundCompletedAt: now,
       },
@@ -609,6 +773,9 @@ export async function reconcileUnboundStripeRefund(refund: Stripe.Refund) {
   }
 
   const booking = bookings[0];
+  // Our own refund is on its way and settles through its own messages. Taking
+  // this one for it would close the booking with the wrong status and amount.
+  if (booking.refundState === 'pending') return { handled: false, reason: 'refund_in_progress' };
   if (booking.refundState === 'succeeded' && booking.refundProviderId === refund.id) {
     return {
       handled: true,
@@ -620,7 +787,7 @@ export async function reconcileUnboundStripeRefund(refund: Stripe.Refund) {
   }
   const fullyRefunded = amount >= roundMoney(Number(booking.totalPrice || 0));
   const updated = await Booking.findOneAndUpdate(
-    { _id: booking._id, refundState: { $ne: 'succeeded' } },
+    { _id: booking._id, refundState: { $nin: ['succeeded', 'pending'] } },
     {
       $set: {
         status: fullyRefunded ? 'Refunded' : 'Partial_Refund',

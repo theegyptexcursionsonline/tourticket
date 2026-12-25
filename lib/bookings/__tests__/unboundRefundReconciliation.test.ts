@@ -55,7 +55,7 @@ describe('unbound Stripe refund reconciliation', () => {
       bookingId: '6a76fbe774b8df75965f67af',
     });
     expect(Booking.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: '6a76fbe774b8df75965f67af', refundState: { $ne: 'succeeded' } },
+      { _id: '6a76fbe774b8df75965f67af', refundState: { $nin: ['succeeded', 'pending'] } },
       expect.objectContaining({
         $set: expect.objectContaining({
           status: 'Refunded',
@@ -80,6 +80,17 @@ describe('unbound Stripe refund reconciliation', () => {
       handled: false,
       reason: 'multiple_bookings_require_review',
     });
+    expect(Booking.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('leaves a booking alone while its own refund is on its way', async () => {
+    jest.mocked(Booking.find).mockReturnValue({
+      select: () => ({
+        lean: jest.fn().mockResolvedValue([{ _id: 'one', totalPrice: 86.4, refundState: 'pending' }]),
+      }),
+    } as never);
+
+    await expect(reconcileUnboundStripeRefund(refund())).resolves.toEqual({ handled: false, reason: 'refund_in_progress' });
     expect(Booking.findOneAndUpdate).not.toHaveBeenCalled();
   });
 

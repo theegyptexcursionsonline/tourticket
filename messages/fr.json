@@ -1451,7 +1451,13 @@
       "refundPending": "Votre remboursement est en cours. La réservation reste active jusqu’à la confirmation du prestataire de paiement.",
       "refundManual": "Réservation annulée. Notre équipe va examiner le remboursement d’un éventuel paiement hors ligne.",
       "refundConfirmed": "Réservation annulée. Un remboursement de {amount} est confirmé.",
-      "cancelled": "Votre réservation a été annulée."
+      "cancelled": "Votre réservation a été annulée.",
+      "companyTitle": "Nous avons dû annuler cette réservation",
+      "companyRefunded": "Nous en sommes désolés. Vous récupérez tout ce que vous avez payé : {amount}, sur votre moyen de paiement d’origine. Votre banque l’affiche généralement sous 5 jours ouvrés.",
+      "companyManual": "Nous en sommes désolés. Vous récupérez tout ce que vous avez payé : {amount}. Vous n’avez pas payé par carte sur notre site ; notre équipe vous contactera donc pour le remboursement.",
+      "companyReturning": "Nous en sommes désolés. Votre paiement vous est intégralement remboursé.",
+      "companyNothing": "Nous en sommes désolés. Nous n’avons reçu aucun paiement pour cette réservation : il n’y a rien à payer ni à rembourser.",
+      "companyReason": "Motif : {reason}"
     },
     "profile": {
       "memberSince": "Membre depuis {date}",

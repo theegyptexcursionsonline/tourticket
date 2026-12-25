@@ -137,6 +137,12 @@ export interface CancellationData extends BaseEmailData {
   refundAmount?: string;
   refundProcessingDays?: number;
   cancellationReason?: string;
+  /** Set when we or the operator cancelled: the customer gets everything back. */
+  cancelledBy?: 'company';
+  /** Already returned before this cancellation. */
+  earlierRefundAmount?: string;
+  /** Owed in full but not payable through the card provider. */
+  refundToArrange?: string;
   baseUrl?: string;
 }
 

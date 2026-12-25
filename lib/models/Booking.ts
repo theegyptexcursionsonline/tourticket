@@ -139,6 +139,11 @@ export interface IBooking extends Document {
   refundAmount?: number;
   refundDate?: Date;
   refundReason?: string;
+  /** Who cancelled. Absent on bookings cancelled before this was recorded. */
+  cancelledBy?: 'company' | 'customer';
+  /** Returned before the refund now recorded; refundAmount includes it. */
+  refundPreviousAmount?: number;
+  refundEarlierProviderIds?: string[];
   refundState?: 'not_required' | 'manual_required' | 'pending' | 'succeeded' | 'failed';
   refundRequestKey?: string;
   refundProviderIdempotencyKey?: string;
@@ -148,7 +153,7 @@ export interface IBooking extends Document {
   refundRequestedAmount?: number;
   refundProviderStatus?: string;
   refundFailureCode?: string;
-  refundKind?: 'customer_cancel' | 'admin_cancel' | 'admin_full' | 'admin_partial';
+  refundKind?: 'customer_cancel' | 'admin_cancel' | 'company_cancel' | 'admin_full' | 'admin_partial';
   refundSourceStatus?: BookingStatus;
   refundActor?: string;
   refundPolicyVersion?: string;
@@ -555,6 +560,9 @@ const BookingSchema: Schema<IBooking> = new Schema({
     type: String,
     maxlength: 500,
   },
+  cancelledBy: { type: String, enum: ['company', 'customer'] },
+  refundPreviousAmount: { type: Number, min: 0 },
+  refundEarlierProviderIds: { type: [String], default: undefined },
   refundState: {
     type: String,
     enum: ['not_required', 'manual_required', 'pending', 'succeeded', 'failed'],
@@ -569,7 +577,7 @@ const BookingSchema: Schema<IBooking> = new Schema({
   refundFailureCode: { type: String, maxlength: 200 },
   refundKind: {
     type: String,
-    enum: ['customer_cancel', 'admin_cancel', 'admin_full', 'admin_partial'],
+    enum: ['customer_cancel', 'admin_cancel', 'company_cancel', 'admin_full', 'admin_partial'],
   },
   refundSourceStatus: { type: String, enum: BOOKING_STATUSES },
   refundActor: { type: String, maxlength: 255 },

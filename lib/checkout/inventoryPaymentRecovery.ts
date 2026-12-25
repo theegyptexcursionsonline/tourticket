@@ -80,6 +80,7 @@ export async function refundUnavailablePaidInventory(input: {
     {
       $set: {
         status: 'Cancelled',
+        cancelledBy: 'company',
         refundReason: 'Automatic refund: paid inventory could not be fulfilled',
       },
       $push: {

@@ -74,6 +74,12 @@ interface BookingDetails {
   infantGuests?: number;
   paymentId?: string;
   paymentMethod?: string;
+  /** Present only on bookings we cancelled since the full-refund rule. */
+  cancelledBy?: 'company' | 'customer';
+  refundState?: string;
+  refundAmount?: number;
+  refundRequestedAmount?: number;
+  refundReason?: string;
   specialRequests?: string;
   emergencyContact?: string;
   selectedAddOns?: { [key: string]: number };
@@ -303,6 +309,14 @@ const UserBookingDetailPage = () => {
     return hoursUntilBooking > 24;
   };
 
+  const companyCancellationText = () => {
+    if (booking?.refundState === 'manual_required') return t('detail.companyManual', { amount: `$${safeToFixed(booking.refundRequestedAmount)}` });
+    if (!booking?.refundState) return t('detail.companyReturning');
+    return Number(booking.refundAmount) > 0
+      ? t('detail.companyRefunded', { amount: `$${safeToFixed(booking.refundAmount)}` })
+      : t('detail.companyNothing');
+  };
+
   // Pricing breakdown, rebuilt from the same authority that priced checkout.
   // Never re-derive per-guest lines here: a per-couple/family/group option is
   // charged in whole units and multiplying its price by the adult count
@@ -498,6 +512,16 @@ const UserBookingDetailPage = () => {
                 {t(`status.${booking.status}`)}
               </span>
               
+              {booking.status === 'Cancelled' && booking.cancelledBy === 'company' && (
+                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                  <p className="font-semibold text-slate-900">{t('detail.companyTitle')}</p>
+                  <p className="mt-1">{companyCancellationText()}</p>
+                  {booking.refundState && booking.refundReason && (
+                    <p className="mt-2 break-words" dir="auto">{t('detail.companyReason', { reason: booking.refundReason })}</p>
+                  )}
+                </div>
+              )}
+
               {canCancelBooking() && (
                 <button
                   onClick={() => setShowCancelModal(true)}

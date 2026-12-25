@@ -509,53 +509,26 @@ async function PATCHHandler(
 
       // Send notification to customer
       try {
-        if (status === 'Cancelled') {
-          // Calculate potential refund for cancellation email
-          const bookingDateObj = new Date(updatedBooking.date);
-          const now = new Date();
-          const daysUntilTour = Math.ceil((bookingDateObj.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-          
-          let refundPercentage = 0;
-          if (daysUntilTour >= 7) refundPercentage = 100;
-          else if (daysUntilTour >= 3) refundPercentage = 50;
-          else refundPercentage = 0;
+        // Send booking update email
+        const detailsChanged = changesForNotification.some(c => c.field !== 'Status');
 
-          const calculatedRefund = (updatedBooking.totalPrice * refundPercentage) / 100;
-
-          await EmailService.sendCancellationConfirmation({
-            customerName,
-            customerEmail,
-            tourTitle,
-            bookingDate,
-            bookingId,
-            refundAmount: calculatedRefund > 0 ? `$${calculatedRefund.toFixed(2)}` : undefined,
-            refundProcessingDays: calculatedRefund > 0 ? 5 : undefined,
-            cancellationReason: 'Status changed to cancelled by administrator',
-            baseUrl: process.env.NEXT_PUBLIC_BASE_URL || ''
-          });
-          console.log('✅ Cancellation email sent to customer');
-        } else {
-          // Send booking update email
-          const detailsChanged = changesForNotification.some(c => c.field !== 'Status');
-
-          await EmailService.sendBookingStatusUpdate({
-            customerName,
-            customerEmail,
-            tourTitle,
-            bookingDate,
-            bookingTime,
-            bookingId,
-            newStatus: status || oldStatus,
-            statusMessage: STATUS_MESSAGES[status || oldStatus] || 'Your booking has been updated.',
-            additionalInfo: detailsChanged 
-              ? `Changes made:\n${changesSummary}`
-              : (status === 'Confirmed' 
-                ? 'Please make sure to arrive at the meeting point 15 minutes before the scheduled time.'
-                : undefined),
-            baseUrl: process.env.NEXT_PUBLIC_BASE_URL || ''
-          });
-          console.log('✅ Update email sent to customer');
-        }
+        await EmailService.sendBookingStatusUpdate({
+          customerName,
+          customerEmail,
+          tourTitle,
+          bookingDate,
+          bookingTime,
+          bookingId,
+          newStatus: status || oldStatus,
+          statusMessage: STATUS_MESSAGES[status || oldStatus] || 'Your booking has been updated.',
+          additionalInfo: detailsChanged 
+            ? `Changes made:\n${changesSummary}`
+            : (status === 'Confirmed' 
+              ? 'Please make sure to arrive at the meeting point 15 minutes before the scheduled time.'
+              : undefined),
+          baseUrl: process.env.NEXT_PUBLIC_BASE_URL || ''
+        });
+        console.log('✅ Update email sent to customer');
         notifications.customer = 'sent';
       } catch (emailError) {
         notifications.customer = 'failed';
