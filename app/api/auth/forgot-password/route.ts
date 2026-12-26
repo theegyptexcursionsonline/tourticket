@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { Types } from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import User from '@/lib/models/user';
+import { RESET_LINK_FIELDS } from '@/lib/auth/addressOwnership';
 import { buildResetUrl, createResetToken } from '@/lib/auth/passwordReset';
 import { sendPasswordResetEmail } from '@/lib/mailgun';
 import { enforcePublicActionLimits } from '@/lib/security/distributedAbuseLimit';
@@ -40,23 +42,33 @@ async function issuePlatformResetUrl(
   email: string,
   baseOrigin: string,
 ): Promise<{ url: string; takeBack: () => Promise<void> } | null> {
-  const user = await User.findOne({ email }).select('+passwordResetTokenHash +passwordResetExpires');
+  const user = await User.findOne({ email })
+    .select('+passwordResetTokenHash +passwordResetExpires')
+    .lean<(Record<string, unknown> & { _id: Types.ObjectId }) | null>();
   if (!user || user.isActive === false) return null;
 
-  const earlier = { hash: user.passwordResetTokenHash, expires: user.passwordResetExpires };
+  const fields = Object.keys(RESET_LINK_FIELDS);
+  const isSet = (field: string) => user[field] !== undefined && user[field] !== null;
   const issued = createResetToken();
-  user.passwordResetTokenHash = issued.tokenHash;
-  user.passwordResetExpires = issued.expiresAt;
-  await user.save({ validateBeforeSave: false });
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: { passwordResetTokenHash: issued.tokenHash, passwordResetExpires: issued.expiresAt },
+      $unset: { passwordResetToken: 1 },
+    },
+    { strict: false },
+  );
 
   return {
     url: buildResetUrl(baseOrigin, issued.token, email),
     takeBack: async () => {
       await User.updateOne(
         { _id: user._id, passwordResetTokenHash: issued.tokenHash },
-        earlier.hash
-          ? { $set: { passwordResetTokenHash: earlier.hash, passwordResetExpires: earlier.expires } }
-          : { $unset: { passwordResetTokenHash: '', passwordResetExpires: '' } },
+        {
+          $set: Object.fromEntries(fields.filter(isSet).map((field) => [field, user[field]])),
+          $unset: Object.fromEntries(fields.filter((field) => !isSet(field)).map((field) => [field, 1])),
+        },
+        { strict: false },
       );
     },
   };

@@ -75,7 +75,7 @@ function request(email: unknown) {
 }
 
 function selectable(value: unknown) {
-  return { select: jest.fn().mockResolvedValue(value) };
+  return { select: () => ({ lean: jest.fn().mockResolvedValue(value) }) };
 }
 
 beforeEach(() => {
@@ -110,17 +110,19 @@ describe('POST /api/auth/forgot-password', () => {
     const user = {
       isActive: true,
       passwordResetTokenHash: undefined,
-      passwordResetExpires: undefined,
-      save: jest.fn().mockResolvedValue(undefined),
+      passwordResetExpires: undefined
     };
     mockFindOne.mockReturnValue(selectable(user));
 
     const response = await POST(request('Traveller@Example.com'));
 
     expect(response.status).toBe(202);
-    expect(user.passwordResetTokenHash).toBe('stored-hash');
-    expect(user.passwordResetExpires).toEqual(new Date('2026-09-04T12:00:00.000Z'));
-    expect(user.save).toHaveBeenCalledWith({ validateBeforeSave: false });
+    expect(mockUpdateOne).toHaveBeenCalledTimes(1);
+    expect(mockUpdateOne.mock.calls[0][1]).toEqual({
+      $set: { passwordResetTokenHash: 'stored-hash', passwordResetExpires: new Date('2026-09-04T12:00:00.000Z') },
+      $unset: { passwordResetToken: 1 },
+    });
+    expect(JSON.stringify(mockUpdateOne.mock.calls)).not.toContain('raw-token');
     expect(mockSendPasswordResetEmail).toHaveBeenCalledWith(
       'traveller@example.com',
       'https://egypt-excursionsonline.com/reset-password?token=raw-token&email=traveller@example.com',
@@ -128,7 +130,7 @@ describe('POST /api/auth/forgot-password', () => {
   });
 
   it('returns the same accepted wording when delivery fails', async () => {
-    const user = { isActive: true, save: jest.fn().mockResolvedValue(undefined) };
+    const user = { isActive: true };
     mockFindOne.mockReturnValue(selectable(user));
     mockSendPasswordResetEmail.mockRejectedValue(new Error('provider unavailable'));
 
@@ -140,7 +142,7 @@ describe('POST /api/auth/forgot-password', () => {
 
   it('a mail that failed leaves the link mailed before it working', async () => {
     const earlier = new Date('2026-09-04T11:50:00.000Z');
-    const user = { _id: 'u1', isActive: true, passwordResetTokenHash: 'earlier-hash', passwordResetExpires: earlier, save: jest.fn().mockResolvedValue(undefined) };
+    const user = { _id: 'u1', isActive: true, passwordResetTokenHash: 'earlier-hash', passwordResetExpires: earlier };
     mockFindOne.mockReturnValue(selectable(user));
     mockSendPasswordResetEmail.mockRejectedValue(new Error('provider unavailable'));
 
@@ -149,22 +151,24 @@ describe('POST /api/auth/forgot-password', () => {
     // Only while the unsent link is still the stored one.
     expect(mockUpdateOne).toHaveBeenCalledWith(
       { _id: 'u1', passwordResetTokenHash: 'stored-hash' },
-      { $set: { passwordResetTokenHash: 'earlier-hash', passwordResetExpires: earlier } },
+      { $set: { passwordResetTokenHash: 'earlier-hash', passwordResetExpires: earlier }, $unset: { passwordResetToken: 1 } },
+      { strict: false },
     );
   });
 
   it('a mail that failed leaves nothing behind when there was no earlier link; a sent one is kept', async () => {
-    const user = { _id: 'u1', isActive: true, passwordResetTokenHash: undefined, passwordResetExpires: undefined, save: jest.fn().mockResolvedValue(undefined) };
+    const user = { _id: 'u1', isActive: true, passwordResetTokenHash: undefined, passwordResetExpires: undefined };
     mockFindOne.mockReturnValue(selectable({ ...user }));
     await POST(request('traveller@example.com'));
-    expect(mockUpdateOne).not.toHaveBeenCalled();
+    expect(mockUpdateOne).toHaveBeenCalledTimes(1);
 
     mockFindOne.mockReturnValue(selectable({ ...user }));
     mockSendPasswordResetEmail.mockRejectedValue(new Error('provider unavailable'));
     await POST(request('traveller@example.com'));
     expect(mockUpdateOne).toHaveBeenCalledWith(
       { _id: 'u1', passwordResetTokenHash: 'stored-hash' },
-      { $unset: { passwordResetTokenHash: '', passwordResetExpires: '' } },
+      { $set: {}, $unset: { passwordResetTokenHash: 1, passwordResetToken: 1, passwordResetExpires: 1 } },
+      { strict: false },
     );
   });
 

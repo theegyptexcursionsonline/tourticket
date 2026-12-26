@@ -65,10 +65,15 @@ export async function POST(request: NextRequest) {
       await user.save({ validateBeforeSave: false });
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
-    user.adminLoginAttempts = 0;
-    user.adminLockUntil = undefined;
-    user.lastLoginAt = new Date();
-    await user.save({ validateBeforeSave: false });
+    // Checking a password takes a moment. If it was changed or removed meanwhile,
+    // this sign-in is the old one and must not get a session younger than the change.
+    const current = await User.updateOne(
+      { _id: user._id, password: user.password, isActive: true },
+      { $set: { adminLoginAttempts: 0, lastLoginAt: new Date() }, $unset: { adminLockUntil: 1 } },
+    );
+    if (current.matchedCount !== 1) {
+      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+    }
     
     // --- Prepare User Data for Token and Response ---
     const effectiveRole = user.role || 'customer';

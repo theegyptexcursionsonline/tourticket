@@ -1,3 +1,4 @@
+import { RESET_LINK_FIELDS } from '@/lib/auth/addressOwnership';
 import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
@@ -104,12 +105,11 @@ export async function POST(request: NextRequest) {
           requirePasswordChange: false,
         },
         $unset: {
-          passwordResetTokenHash: '',
-          passwordResetExpires: '',
+          ...RESET_LINK_FIELDS,
           adminLockUntil: '',
         },
       },
-      { returnDocument: 'after', runValidators: false },
+      { returnDocument: 'after', runValidators: false, strict: false },
     );
 
     // The token hash is claimed and removed in the same database mutation as

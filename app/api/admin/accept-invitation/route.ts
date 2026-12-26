@@ -8,6 +8,7 @@ import {
   applyPendingAdminGrant,
 } from '@/lib/admin/teamMembership';
 import { registerAdminAuditActor, registerAdminAuditDetail, withAdminAudit } from '@/lib/admin/adminAudit';
+import { endEverythingBeforeProof, invitationNeedsPassword } from '@/lib/auth/addressOwnership';
 import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
 import type { AdminPermission, AdminRole } from '@/lib/constants/adminPermissions';
 
@@ -73,7 +74,8 @@ async function POSTHandler(request: NextRequest) {
       );
     }
 
-    const requiresPasswordSetup = Boolean(user.requirePasswordChange || !user.isActive);
+    const requiresPasswordSetup = invitationNeedsPassword(user);
+    const before = endEverythingBeforeProof(user);
     if (
       requiresPasswordSetup
       && (typeof password !== 'string' || password.length < 8)
@@ -90,6 +92,8 @@ async function POSTHandler(request: NextRequest) {
       adminPortalScopes: granted.adminPortalScopes,
       isActive: true,
       requirePasswordChange: false,
+      // The invitation was mailed to the address.
+      emailVerified: true,
     };
     if (granted.tenantIds) {
       set.tenantIds = granted.tenantIds;
@@ -111,13 +115,16 @@ async function POSTHandler(request: NextRequest) {
       {
         $set: set,
         $pull: { formerAdminScopes: 'main' },
+        ...(Object.keys(before.inc).length ? { $inc: before.inc } : {}),
         $unset: {
+          ...before.unset,
           invitationToken: 1,
           invitationExpires: 1,
           ...Object.fromEntries(PENDING_ADMIN_FIELDS.map((field) => [field, 1])),
         },
       },
-      { returnDocument: 'after', runValidators: true },
+      // Some of the fields ended here belong to the app's service and are not declared on this model.
+      { returnDocument: 'after', runValidators: true, strict: false },
     );
     if (!accepted) {
       return NextResponse.json(
@@ -165,7 +172,7 @@ export async function GET(request: NextRequest) {
     const user = await User.findOne({
       invitationToken: token,
       invitationExpires: { $gt: new Date() },
-    }).select('firstName lastName email role pendingAdminRole requirePasswordChange isActive +invitationExpires');
+    }).select('firstName lastName email role pendingAdminRole requirePasswordChange isActive emailVerified +invitationExpires');
 
     if (!user) {
       return NextResponse.json(
@@ -186,7 +193,7 @@ export async function GET(request: NextRequest) {
         // Show the role being offered, not the one currently held.
         role: user.pendingAdminRole || user.role,
         expiresAt: user.invitationExpires,
-        requiresPasswordSetup: Boolean(user.requirePasswordChange || !user.isActive),
+        requiresPasswordSetup: invitationNeedsPassword(user),
       },
     });
   } catch (error) {

@@ -127,12 +127,14 @@ describe('POST /api/auth/reset-password', () => {
           sessionsValidFrom: expect.any(Date),
         },
         $unset: {
-          passwordResetTokenHash: '',
-          passwordResetExpires: '',
+          // The app's link too: both read one expiry.
+          passwordResetTokenHash: 1,
+          passwordResetToken: 1,
+          passwordResetExpires: 1,
           adminLockUntil: '',
         },
       },
-      { returnDocument: 'after', runValidators: false },
+      { returnDocument: 'after', runValidators: false, strict: false },
     );
     expect(JSON.stringify(mockFindOneAndUpdate.mock.calls[0])).not.toContain(issued.token);
   });

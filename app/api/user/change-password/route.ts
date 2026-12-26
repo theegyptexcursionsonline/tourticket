@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import User from '@/lib/models/user';
 import bcrypt from 'bcryptjs';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
+import { RESET_LINK_FIELDS } from '@/lib/auth/addressOwnership';
 import { sessionsValidFromNow } from '@/lib/auth/sessionValidity';
 import { signToken } from '@/lib/jwt';
 import { getDefaultPermissions } from '@/lib/constants/adminPermissions';
@@ -57,8 +58,12 @@ export async function POST(request: NextRequest) {
     await User.findByIdAndUpdate(
       userId,
       // Whoever else is signed in with the old password is signed out.
-      { password: hashedNewPassword, sessionsValidFrom: sessionsValidFromNow() },
-      { runValidators: true }
+      {
+        $set: { password: hashedNewPassword, sessionsValidFrom: sessionsValidFromNow() },
+        // A reset link mailed before the change could undo it for 15 minutes more.
+        $unset: { ...RESET_LINK_FIELDS },
+      },
+      { runValidators: true, strict: false }
     );
 
     // Best-effort security notice to the account's own address. The password

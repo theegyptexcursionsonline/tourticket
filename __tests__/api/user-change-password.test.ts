@@ -114,8 +114,11 @@ describe('POST /api/user/change-password', () => {
     expect(mockHash).toHaveBeenCalledWith('new-password', 12);
     expect(mockFindByIdAndUpdate).toHaveBeenCalledWith(
       userId,
-      { password: 'new-password-hash', sessionsValidFrom: expect.any(Date) },
-      { runValidators: true },
+      {
+        $set: { password: 'new-password-hash', sessionsValidFrom: expect.any(Date) },
+        $unset: { passwordResetTokenHash: 1, passwordResetToken: 1, passwordResetExpires: 1 },
+      },
+      { runValidators: true, strict: false },
     );
     // Other devices are signed out; this one gets a new customer session.
     expect(mockSignToken).toHaveBeenCalledWith(expect.objectContaining({ sub: userId, scope: 'customer' }), { expiresIn: '7d' });
