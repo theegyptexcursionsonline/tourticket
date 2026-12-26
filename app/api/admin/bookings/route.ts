@@ -205,6 +205,7 @@ export async function GET(request: NextRequest) {
           $or: [
             { bookingReference: { $regex: regex } },
             { idStr: { $regex: regex } },
+            { bookedForName: { $regex: regex } },
             { 'user.name': { $regex: regex } },
             { 'user.email': { $regex: regex } },
             { 'user.firstName': { $regex: regex } },
@@ -261,7 +262,8 @@ export async function GET(request: NextRequest) {
                 },
                 user: {
                   _id: '$user._id',
-                  name: '$user.name',
+                  // The guest's own name where the account's may be a stranger's.
+                  name: { $ifNull: ['$bookedForName', '$user.name'] },
                   firstName: '$user.firstName',
                   lastName: '$user.lastName',
                   email: '$user.email',

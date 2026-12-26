@@ -71,7 +71,8 @@ import { POST as cancelBooking } from '@/app/api/bookings/[id]/cancel/route';
 import { GET as mayReview } from '@/app/api/tours/[tourId]/reviews/check/route';
 import { GET as byReference } from '@/app/api/booking/verify/[reference]/route';
 import { GET as guideList } from '@/app/api/admin/manifests/route';
-import { POST as staffBooking } from '@/app/api/admin/bookings/route';
+import { GET as staffList, POST as staffBooking } from '@/app/api/admin/bookings/route';
+import { GET as dashboard } from '@/app/api/admin/dashboard/route';
 
 const WEBHOOK_SECRET = 'whsec_local_database_test';
 const DATE = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -270,6 +271,17 @@ describe('a booking staff enter for a caller', () => {
 
     await User.updateOne({ _id: account._id }, { $set: { emailVerified: true } });
     expect(await seenBy(account, booking)).toMatchObject({ mine: true, list: true, one: 200 });
+  });
+
+  it('is listed for the staff, found and announced under the name of the guest', async () => {
+    await stranger();
+    const token = await admin();
+    const booking = await enter(token);
+    const rows = async (search: string) => (await (await staffList(get(`/api/admin/bookings?search=${encodeURIComponent(search)}`, token))).json()).data as { bookingReference: string; user: { name: string; email: string } }[];
+    for (const search of ['', 'Test Guest', OWNER]) expect(await rows(search)).toMatchObject([{ bookingReference: booking.bookingReference, user: { name: 'Test Guest', email: OWNER } }]);
+    const shown = JSON.stringify(await (await dashboard(get('/api/admin/dashboard', token))).json());
+    expect(shown).toContain('by Test Guest');
+    expect(shown).not.toContain('Mallory');
   });
 
   it('joins a confirmed account at once', async () => {

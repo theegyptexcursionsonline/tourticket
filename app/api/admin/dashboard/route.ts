@@ -9,6 +9,7 @@ import { requireAdminAuth } from '@/lib/auth/adminAuth';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import type { PopulatedBookingTour, PopulatedBookingUser } from '@/lib/types/populatedBooking';
 import { getMonthlyRevenueSeries } from '@/lib/admin/monthlyRevenue';
+import { bookingGuestName } from '@/lib/bookings/addressOwner';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -114,7 +115,7 @@ export async function GET(request: NextRequest) {
               const tour = booking.tour as unknown as PopulatedBookingTour;
               const user = booking.user as unknown as PopulatedBookingUser;
               const tourTitle = tour.title || 'Unknown Tour';
-              const userName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'Unknown User';
+              const userName = bookingGuestName(booking, user) || user.email || 'Unknown User';
               
               return {
                 id: booking._id.toString(),
