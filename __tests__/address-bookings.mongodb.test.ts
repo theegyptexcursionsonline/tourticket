@@ -238,11 +238,12 @@ describe('a card payment confirmed late, for an address somebody else had signed
   });
 });
 
+const staffToken = async () => {
+  const user = await User.create({ firstName: 'Desk', lastName: 'Staff', email: 'desk@example.test', role: 'admin', twoFactorEnabled: true, password: 'not-used-here' });
+  return signAdminSessionToken({ userId: String(user._id), email: user.email, firstName: 'Desk', lastName: 'Staff', role: 'admin', permissions: [] });
+};
+
 describe('a booking staff enter for a caller', () => {
-  const admin = async () => {
-    const user = await User.create({ firstName: 'Desk', lastName: 'Staff', email: 'desk@example.test', role: 'admin', twoFactorEnabled: true, password: 'not-used-here' });
-    return signAdminSessionToken({ userId: String(user._id), email: user.email, firstName: 'Desk', lastName: 'Staff', role: 'admin', permissions: [] });
-  };
   const enter = async (token: string) => {
     const tourId = await tour();
     const response = await staffBooking(new NextRequest('https://example.test/api/admin/bookings', {
@@ -259,7 +260,7 @@ describe('a booking staff enter for a caller', () => {
   it('waits for proof of the address; the guide reads the name of the guest, not of the stranger', async () => {
     refundable();
     const account = await stranger({ phone: '+999' });
-    const token = await admin();
+    const token = await staffToken();
     const booking = await enter(token);
     expect(booking).toMatchObject({ source: 'manual', bookedAs: 'staff', user: account._id, awaitingAddressProof: true, bookedForName: 'Test Guest' });
     expect(await seenBy(account, booking)).toEqual(NOTHING);
@@ -275,7 +276,7 @@ describe('a booking staff enter for a caller', () => {
 
   it('is listed for the staff, found and announced under the name of the guest', async () => {
     await stranger();
-    const token = await admin();
+    const token = await staffToken();
     const booking = await enter(token);
     const rows = async (search: string) => (await (await staffList(get(`/api/admin/bookings?search=${encodeURIComponent(search)}`, token))).json()).data as { bookingReference: string; user: { name: string; email: string } }[];
     for (const search of ['', 'Test Guest', OWNER]) expect(await rows(search)).toMatchObject([{ bookingReference: booking.bookingReference, user: { name: 'Test Guest', email: OWNER } }]);
@@ -286,7 +287,7 @@ describe('a booking staff enter for a caller', () => {
 
   it('joins a confirmed account at once', async () => {
     const account = await stranger({ emailVerified: true });
-    const booking = await enter(await admin());
+    const booking = await enter(await staffToken());
     expect(booking).not.toHaveProperty('awaitingAddressProof');
     expect(await seenBy(account, booking)).toMatchObject({ mine: true, one: 200 });
   });
@@ -313,26 +314,79 @@ describe('what the account is told', () => {
 });
 
 describe('bookings from before', () => {
-  it('stay exactly where they are, also for an account that never confirmed its address', async () => {
+  const before = async (account: Awaited<ReturnType<typeof stranger>>, extra: object = {}) => {
+    const tourId = await tour();
+    return (await Booking.create({
+      bookingReference: 'QA-BEFORE-0001', tour: tourId, user: account._id, date: new Date(`${DATE}T00:00:00Z`), dateString: DATE, time: TIME,
+      guests: 2, adultGuests: 2, totalPrice: 108, amountPaid: 108, status: 'Confirmed', paymentStatus: 'paid', paymentId: 'pi_before', paymentItemIndex: 0, ...extra,
+    })).toObject();
+  };
+  const stored = async () => JSON.stringify(await Booking.collection.find().toArray());
+
+  it('wait for an account that never confirmed its address: nothing is shown, cancelled or changed', async () => {
     refundable();
     const account = await stranger();
-    const tourId = await tour();
-    const booking = await Booking.create({
-      bookingReference: 'QA-BEFORE-0001', tour: tourId, user: account._id, date: new Date(`${DATE}T00:00:00Z`), dateString: DATE, time: TIME,
-      guests: 2, adultGuests: 2, totalPrice: 108, amountPaid: 108, status: 'Confirmed', paymentStatus: 'paid', paymentId: 'pi_before', paymentItemIndex: 0,
-    });
-    expect(await seenBy(account, { _id: booking._id, bookingReference: 'QA-BEFORE-0001', tour: tourId })).toMatchObject({ mine: true, list: true, one: 200 });
+    const booking = await before(account);
+    const asStored = await stored();
+    expect(asStored).not.toMatch(/bookedAs|awaitingAddressProof/);
+    expect(await seenBy(account, booking)).toEqual(NOTHING);
+    expect(await stored()).toBe(asStored);
+    expect([mockRefundCreate.mock.calls, mockMail]).toEqual([[], []]);
   });
 
-  it('a waiting booking gives no right to review the trip; an own one does', async () => {
+  it('come back, and can be cancelled again, once the address is confirmed', async () => {
+    refundable();
+    const account = await stranger();
+    const booking = await before(account);
+    await User.updateOne({ _id: account._id }, { $set: { emailVerified: true } });
+    expect(await seenBy(account, booking)).toEqual({ mine: true, list: true, one: 200, cancel: true });
+  });
+
+  it('wait also when the record says that a guest or the staff made them', async () => {
+    const account = await stranger();
+    for (const bookedAs of ['guest', 'staff']) {
+      const booking = await before(account, { bookedAs });
+      expect(await seenBy(account, booking)).toEqual(NOTHING);
+      await Booking.deleteMany({});
+    }
+  });
+
+  it('do not hide what the account booked itself while signed in', async () => {
+    refundable();
+    const account = await stranger();
+    const booking = await before(account, { bookedAs: 'signed_in' });
+    expect(await seenBy(account, booking)).toEqual({ mine: true, list: true, one: 200, cancel: true });
+  });
+
+  it('stay with the account for the staff, and open by reference for the guest', async () => {
+    const account = await stranger();
+    const booking = await before(account);
+    const token = await staffToken();
+    const listed = await (await staffList(get(`/api/admin/bookings?search=${booking.bookingReference}`, token))).json();
+    expect(listed.data).toMatchObject([{ bookingReference: booking.bookingReference, user: { email: OWNER } }]);
+    const guides = await (await guideList(get(`/api/admin/manifests?tourId=${booking.tour}&date=${DATE}`, token))).json();
+    expect(guides.bookings).toMatchObject([{ reference: booking.bookingReference, email: OWNER }]);
+    const open = await byReference(get(`/api/booking/verify/${booking.bookingReference}`), { params: Promise.resolve({ reference: booking.bookingReference }) });
+    expect(open.status).toBe(200);
+  });
+
+  it('are never spoken of to the unconfirmed account, which only gets the general line', async () => {
+    const account = await stranger();
+    await before(account);
+    const token = await signToken({ sub: String(account._id), scope: 'customer' });
+    expect(await (await bookingList(get('/api/bookings', token))).json()).toMatchObject({ data: [], addressConfirmed: false, pagination: { totalCount: 0 } });
+  });
+
+  it('a waiting or older booking gives no right to review the trip; an own one does', async () => {
     const account = await stranger();
     const token = await signToken({ sub: String(account._id), scope: 'customer' });
     const tourId = await tour();
     const past = { tenantId: 'default', tour: new mongoose.Types.ObjectId(tourId), user: account._id, status: 'Confirmed', date: new Date(Date.now() - 86_400_000) };
     const may = async () => (await (await mayReview(get(`/api/tours/${tourId}/reviews/check`, token), { params: Promise.resolve({ tourId }) })).json()).canReview;
     await Booking.collection.insertOne({ ...past, bookingReference: 'QA-WAITS', awaitingAddressProof: true } as never);
+    await Booking.collection.insertOne({ ...past, bookingReference: 'QA-OLD' } as never);
     expect(await may()).toBe(false);
-    await Booking.collection.insertOne({ ...past, bookingReference: 'QA-OWN' } as never);
+    await Booking.collection.insertOne({ ...past, bookingReference: 'QA-OWN', bookedAs: 'signed_in' } as never);
     expect(await may()).toBe(true);
   });
 

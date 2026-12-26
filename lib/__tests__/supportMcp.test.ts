@@ -83,7 +83,13 @@ describe('TourTicket support MCP identity boundary', () => {
       now: () => now, consumeLimit: allowedLimit, persistHandle: jest.fn().mockResolvedValue(undefined),
       findBookingByReference: jest.fn().mockResolvedValue(booking({ customerPhone: undefined, user: { email: 'a@example.test', phone: '+20 100 555 0199' }, ...overrides })),
     });
-    expect((await attempt({})).verified).toBe(true);
+    const account = { email: 'a@example.test', phone: '+20 100 555 0199' };
+    // From before the way of booking was recorded: nothing shows whose phone it is.
+    expect((await attempt({})).verified).toBe(false);
+    expect((await attempt({ bookedAs: 'guest' })).verified).toBe(false);
+    expect((await attempt({ bookedAs: 'signed_in' })).verified).toBe(true);
+    expect((await attempt({ user: { ...account, emailVerified: true } })).verified).toBe(true);
+    expect((await attempt({ user: { ...account, isGuestProfile: true } })).verified).toBe(true);
     expect((await attempt({ awaitingAddressProof: true })).verified).toBe(false);
     // The number given with the booking itself still counts.
     expect((await attempt({ awaitingAddressProof: true, customerPhone: '+20 100 555 0199' })).verified).toBe(true);

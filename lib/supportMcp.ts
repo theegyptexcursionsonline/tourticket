@@ -34,11 +34,12 @@ export type SupportMcpConfig = {
 
 type SupportBookingRecord = {
   awaitingAddressProof?: boolean;
+  bookedAs?: string | null;
   _id: mongoose.Types.ObjectId;
   bookingReference: string;
   tenantId?: string | null;
   tour?: { title?: string } | null;
-  user?: { email?: string; phone?: string } | null;
+  user?: { email?: string; phone?: string; emailVerified?: boolean; isGuestProfile?: boolean } | null;
   customerPhone?: string | null;
   date?: Date | string | null;
   dateString?: string | null;
@@ -183,6 +184,7 @@ async function defaultFindBookingByReference(reference: string, tenantId: string
       'user',
       'customerPhone',
       'awaitingAddressProof',
+      'bookedAs',
       'date',
       'dateString',
       'time',
@@ -193,7 +195,7 @@ async function defaultFindBookingByReference(reference: string, tenantId: string
       'updatedAt',
     ])
     .populate({ path: 'tour', model: Tour, select: 'title tenantId', match: tenantFilter(tenantId) })
-    .populate({ path: 'user', model: User, select: 'email phone', match: { role: 'customer' } })
+    .populate({ path: 'user', model: User, select: 'email phone emailVerified isGuestProfile', match: { role: 'customer' } })
     .lean();
   return booking as unknown as SupportBookingRecord | null;
 }
@@ -237,7 +239,10 @@ function normalizedProof(type: SupportProofType, value: string): string | null {
 function bookingProof(booking: SupportBookingRecord, type: SupportProofType): string | null {
   if (type === 'verified_email') return normalizedProof(type, booking.user?.email || '');
   // The account's phone may have been typed by somebody who does not own the address.
-  const accountPhone = booking.awaitingAddressProof ? '' : booking.user?.phone;
+  // A profile without a sign-in only holds what came with a booking.
+  const user = booking.user;
+  const phoneIsTheirs = user?.emailVerified === true || user?.isGuestProfile === true || booking.bookedAs === 'signed_in';
+  const accountPhone = phoneIsTheirs && !booking.awaitingAddressProof ? user?.phone : '';
   return normalizedProof(type, booking.customerPhone || accountPhone || '');
 }
 

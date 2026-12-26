@@ -13,6 +13,7 @@ import {
   type CompanyRefundQuote,
 } from '@/lib/bookings/companyCancellation';
 import { BookingRefundError } from '@/lib/bookings/refundError';
+import type { VisibleBookings } from '@/lib/bookings/addressOwner';
 
 export { BookingRefundError } from '@/lib/bookings/refundError';
 export { calculateCancellationPolicy, CANCELLATION_POLICY_VERSION } from '@/lib/bookings/cancellationPolicy';
@@ -165,7 +166,7 @@ export function resolvePriorRefund(
 export interface RequestBookingRefundInput {
   bookingId: string;
   /** Limits the request to bookings this customer may see (bookingsVisibleTo). */
-  owner?: { user: string; awaitingAddressProof?: { $ne: true } };
+  owner?: VisibleBookings;
   kind: BookingRefundKind;
   actor: string;
   reason?: unknown;

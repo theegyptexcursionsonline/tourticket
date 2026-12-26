@@ -14,6 +14,12 @@ import User, { type IUser } from '@/lib/models/user';
 
 type Account = Pick<IUser, '_id' | 'role' | 'emailVerified'> & { password?: string; firebaseUid?: string };
 
+export interface VisibleBookings {
+  user: string;
+  bookedAs?: 'signed_in';
+  awaitingAddressProof?: { $ne: true };
+}
+
 export interface AddressOwner {
   user: IUser;
   /** This very account was signed in when the booking was paid. */
@@ -73,14 +79,19 @@ export async function ownerByAddress(input: {
   };
 }
 
-/** The bookings an account may see and act on: its own, without those waiting for proof of the address. */
+/**
+ * The bookings an account may see and act on. While its address is unproven,
+ * only those recorded as made while signed in to it. A booking from before
+ * `bookedAs` was recorded waits too: nothing shows who made it. The team, the
+ * mails and the reference are not affected, and no booking is changed.
+ */
 export function bookingsVisibleTo(
   account: { _id: unknown; emailVerified?: boolean | null },
-): { user: string; awaitingAddressProof?: { $ne: true } } {
+): VisibleBookings {
   return {
     user: String(account._id),
     // Read each time, so proving the address brings them in at once.
-    ...(account.emailVerified === true ? {} : { awaitingAddressProof: { $ne: true } }),
+    ...(account.emailVerified === true ? {} : { bookedAs: 'signed_in' as const, awaitingAddressProof: { $ne: true as const } }),
   };
 }
 

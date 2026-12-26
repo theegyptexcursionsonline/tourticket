@@ -124,7 +124,7 @@ async function booking(fields: Record<string, unknown> = {}, days = 2) {
   const paymentId = `pi_company${count}`;
   const dateString = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
   const row = {
-    _id: new mongoose.Types.ObjectId(), tenantId: 'default', bookingReference: `QA-${count}`, tour: tourId, user: customer._id,
+    _id: new mongoose.Types.ObjectId(), tenantId: 'default', bookedAs: 'signed_in', bookingReference: `QA-${count}`, tour: tourId, user: customer._id,
     date: new Date(`${dateString}T12:00:00Z`), dateString, time: '10:00', guests: 2, adultGuests: 2, totalPrice: 108, currency: 'USD',
     status: 'Confirmed', paymentStatus: 'paid', amountPaid: 108, paymentId, paymentMethod: 'card', editHistory: [], __v: 0,
     createdAt: new Date(), updatedAt: new Date(), ...fields,

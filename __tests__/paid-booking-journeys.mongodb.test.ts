@@ -266,6 +266,7 @@ describe('customer cancellation', () => {
     const booking = (await Booking.findOne({ paymentId: 'pi_refund' }).lean())!;
     mockMail.length = 0;
     mockIntentRetrieve.mockResolvedValue({ id: 'pi_refund', status: 'succeeded', currency: 'usd', amount: 10800, amount_received: 10800, latest_charge: 'ch_1' });
+    await User.updateOne({ _id: booking.user }, { $set: { emailVerified: true } });
     const token = await signToken({ sub: String(booking.user), scope: 'customer' });
     const cancel = (bearer = token) => cancelBooking(new NextRequest(`https://example.test/api/bookings/${booking._id}/cancel`, {
       method: 'POST', body: JSON.stringify({ reason: 'Plans changed' }),

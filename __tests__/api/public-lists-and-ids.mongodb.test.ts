@@ -246,7 +246,7 @@ describe('every tour can be reached and found in the visitor language', () => {
 describe('a customer sees their own bookings', () => {
   const mine = '507f1f77bcf86cd799439099';
   const make = (n: number, extra: Record<string, unknown> = {}) => ({
-    _id: id(), user: new mongoose.Types.ObjectId(mine), bookingReference: `QA-${n}`, date: new Date('2027-01-12'), dateString: '2027-01-12', time: '08:00', guests: 2, totalPrice: 90,
+    _id: id(), user: new mongoose.Types.ObjectId(mine), bookedAs: 'signed_in', bookingReference: `QA-${n}`, date: new Date('2027-01-12'), dateString: '2027-01-12', time: '08:00', guests: 2, totalPrice: 90,
     status: 'Confirmed', createdAt: new Date(Date.UTC(2026, 0, 1, 0, n)), ...extra,
   });
   const gone = make(50, { tour: id() });
