@@ -85,7 +85,7 @@ describe('wording', () => {
       if (locale === 'ar') expect({ key, arabic: /[؀-ۿ]/.test(text) }).toEqual({ key, arabic: true });
       const t = strictTranslator(locale);
       const tag = (words: React.ReactNode) => words;
-      const values = { count: 3, n: 3, title: 'T', name: 'N', date: 'D', id: 'I', amount: '$1', phone: 'P', units: 'U', query: 'Q', reason: 'R', privacy: tag, terms: tag };
+      const values = { count: 3, n: 3, title: 'T', email: 'E', name: 'N', date: 'D', id: 'I', amount: '$1', phone: 'P', units: 'U', query: 'Q', reason: 'R', privacy: tag, terms: tag };
       expect(() => (text.includes('<') ? t.rich(key, values) : t(key, values))).not.toThrow();
     }
   });
