@@ -1506,7 +1506,7 @@
     },
     "showMoreBookings": "Mostrar más reservas",
     "confirmAddress": {
-      "title": "Confirma tu correo electrónico para ver las reservas hechas con él.",
+      "title": "Confirma tu correo electrónico para ver las reservas anteriores hechas con él.",
       "how": "Te enviaremos un enlace para elegir una contraseña. Al usarlo se confirma la dirección y se cierra la sesión de cualquier otra persona.",
       "send": "Enviarme el enlace",
       "sending": "Enviando…",

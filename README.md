@@ -74,6 +74,7 @@ Copy `.env.local` and provide values for the keys used in code, including:
 - Optional Foxes integration: `NEXT_PUBLIC_FOXES_*`
 - RevenuePilot read-only keys: `REVENUEPILOT_READ_KEYS=<keyId:secret,…>` (secret of 32+ characters). These keys can read and never write, whatever `REVENUEPILOT_HMAC_SCOPES` says; an id also present in `REVENUEPILOT_HMAC_KEYS` is refused here.
 - Controlled RevenuePilot integration: `REVENUEPILOT_HMAC_KEYS`, `REVENUEPILOT_HMAC_SCOPES`, `REVENUEPILOT_ALLOWED_TOUR_IDS=<comma-separated exact Tour ObjectIds>`, `REVENUEPILOT_MAX_WRITE_PERCENT=5`, and `REVENUEPILOT_PRICING_API_ENABLED=false` until launch approval
+- `SHOW_UNRECORDED_BOOKINGS` (leave unset): `true` shows an account with an unconfirmed address its older bookings again (undo switch, `lib/bookings/addressOwner.ts`)
 
 #### Content Engine receiver grants
 

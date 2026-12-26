@@ -1506,7 +1506,7 @@
     },
     "showMoreBookings": "Afficher plus de réservations",
     "confirmAddress": {
-      "title": "Confirmez votre adresse e-mail pour voir les réservations faites avec celle-ci.",
+      "title": "Confirmez votre adresse e-mail pour voir les réservations précédentes faites avec celle-ci.",
       "how": "Nous vous enverrons un lien pour choisir un mot de passe. L’utiliser confirme l’adresse et déconnecte toute autre personne.",
       "send": "M’envoyer le lien",
       "sending": "Envoi…",

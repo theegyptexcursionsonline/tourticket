@@ -84,6 +84,9 @@ export async function ownerByAddress(input: {
  * only those recorded as made while signed in to it. A booking from before
  * `bookedAs` was recorded waits too: nothing shows who made it. The team, the
  * mails and the reference are not affected, and no booking is changed.
+ *
+ * `SHOW_UNRECORDED_BOOKINGS=true` undoes that part alone: bookings marked as
+ * waiting stay hidden. The app's service and the tour sites follow the same rule.
  */
 export function bookingsVisibleTo(
   account: { _id: unknown; emailVerified?: boolean | null },
@@ -91,7 +94,10 @@ export function bookingsVisibleTo(
   return {
     user: String(account._id),
     // Read each time, so proving the address brings them in at once.
-    ...(account.emailVerified === true ? {} : { bookedAs: 'signed_in' as const, awaitingAddressProof: { $ne: true as const } }),
+    ...(account.emailVerified === true ? {} : {
+      ...(process.env.SHOW_UNRECORDED_BOOKINGS === 'true' ? {} : { bookedAs: 'signed_in' as const }),
+      awaitingAddressProof: { $ne: true as const },
+    }),
   };
 }
 

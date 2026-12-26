@@ -1506,7 +1506,7 @@
     },
     "showMoreBookings": "Show more bookings",
     "confirmAddress": {
-      "title": "Confirm your email address to see bookings made with it.",
+      "title": "Confirm your email address to see earlier bookings made with it.",
       "how": "We’ll email you a link to choose a password. Using it confirms the address and signs out everyone else.",
       "send": "Email me the link",
       "sending": "Sending…",

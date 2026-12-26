@@ -1506,7 +1506,7 @@
     },
     "showMoreBookings": "Mehr Buchungen anzeigen",
     "confirmAddress": {
-      "title": "Bestätigen Sie Ihre E-Mail-Adresse, um damit gebuchte Touren zu sehen.",
+      "title": "Bestätigen Sie Ihre E-Mail-Adresse, um frühere damit gebuchte Touren zu sehen.",
       "how": "Wir senden Ihnen einen Link, über den Sie ein Passwort wählen. Damit ist die Adresse bestätigt und alle anderen werden abgemeldet.",
       "send": "Link zusenden",
       "sending": "Wird gesendet…",

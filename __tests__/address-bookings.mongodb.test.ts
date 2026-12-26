@@ -62,7 +62,7 @@ import CheckoutInventoryLease from '@/lib/models/CheckoutInventoryLease';
 import { bindInventoryHoldsToPayment, createInventoryHolds } from '@/lib/checkout/inventoryHolds';
 import { signToken } from '@/lib/jwt';
 import { signAdminSessionToken } from '@/lib/auth/adminSession';
-import { bookingGuestName } from '@/lib/bookings/addressOwner';
+import { bookingGuestName, bookingsVisibleTo } from '@/lib/bookings/addressOwner';
 import { POST as stripeWebhook } from '@/app/api/webhooks/stripe/route';
 import { GET as myBookings } from '@/app/api/user/bookings/route';
 import { GET as bookingList } from '@/app/api/bookings/route';
@@ -375,6 +375,30 @@ describe('bookings from before', () => {
     await before(account);
     const token = await signToken({ sub: String(account._id), scope: 'customer' });
     expect(await (await bookingList(get('/api/bookings', token))).json()).toMatchObject({ data: [], addressConfirmed: false, pagination: { totalCount: 0 } });
+  });
+
+  it.each([
+    // The same table is tested by the website, the app's service and the tour sites.
+    ['from before it was recorded', {}, [false, true, true]],
+    ['made by a guest', { bookedAs: 'guest' }, [false, true, true]],
+    ['entered by staff', { bookedAs: 'staff' }, [false, true, true]],
+    ['made while signed in', { bookedAs: 'signed_in' }, [true, true, true]],
+    ['made by a guest, waiting', { bookedAs: 'guest', awaitingAddressProof: true }, [false, false, true]],
+    ['made while signed in, waiting', { bookedAs: 'signed_in', awaitingAddressProof: true }, [false, false, true]],
+    ['of another account', { bookedAs: 'signed_in', user: new mongoose.Types.ObjectId() }, [false, false, false]],
+  ])('%s: unconfirmed, unconfirmed with the undo switch, confirmed', async (_name, extra, expected) => {
+    const account = { _id: new mongoose.Types.ObjectId() };
+    const seen = async (emailVerified: boolean) => (await Booking.countDocuments(bookingsVisibleTo({ _id: account._id, emailVerified }))) === 1;
+    await Booking.collection.deleteMany({});
+    await Booking.collection.insertOne({ user: account._id, bookingReference: 'QA-TABLE', ...extra } as never);
+    const answers = [await seen(false)];
+    for (const [value, address] of [['true', false], ['yes', false], ['true', true]] as const) {
+      process.env.SHOW_UNRECORDED_BOOKINGS = value;
+      answers.push(await seen(address));
+    }
+    delete process.env.SHOW_UNRECORDED_BOOKINGS;
+    // Only the exact word "true" switches the rule off.
+    expect(answers).toEqual([expected[0], expected[1], expected[0], expected[2]]);
   });
 
   it('a waiting or older booking gives no right to review the trip; an own one does', async () => {
