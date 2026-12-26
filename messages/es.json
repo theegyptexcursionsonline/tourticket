@@ -1504,7 +1504,15 @@
       "passwordFailed": "No hemos podido cambiar tu contraseña. Comprueba tu contraseña actual.",
       "changing": "Cambiando contraseña..."
     },
-    "showMoreBookings": "Mostrar más reservas"
+    "showMoreBookings": "Mostrar más reservas",
+    "confirmAddress": {
+      "title": "Confirma tu correo electrónico para ver las reservas hechas con él.",
+      "how": "Te enviaremos un enlace para elegir una contraseña. Al usarlo se confirma la dirección y se cierra la sesión de cualquier otra persona.",
+      "send": "Enviarme el enlace",
+      "sending": "Enviando…",
+      "sent": "Revisa {email}. Abre el enlace y elige una contraseña: así se confirma tu dirección.",
+      "failed": "No se pudo enviar el correo. Espera unos minutos e inténtalo de nuevo."
+    }
   },
   "interestsPage": {
     "title": "Todas las categorías e intereses",

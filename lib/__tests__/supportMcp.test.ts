@@ -76,6 +76,19 @@ function booking(overrides: Record<string, unknown> = {}) {
 }
 
 describe('TourTicket support MCP identity boundary', () => {
+  it('does not take the phone of an unproven account as proof for a booking made with its address', async () => {
+    const attempt = (overrides: Record<string, unknown>) => verifySupportBookingIdentity({
+      reference: 'eeo-abc123-01-9f8e7d6c', proofType: 'provider_phone', proofValue: '+20 100 555 0199', verificationId: 'ai-run:64f000000000000000000009', binding,
+    }, config, {
+      now: () => now, consumeLimit: allowedLimit, persistHandle: jest.fn().mockResolvedValue(undefined),
+      findBookingByReference: jest.fn().mockResolvedValue(booking({ customerPhone: undefined, user: { email: 'a@example.test', phone: '+20 100 555 0199' }, ...overrides })),
+    });
+    expect((await attempt({})).verified).toBe(true);
+    expect((await attempt({ awaitingAddressProof: true })).verified).toBe(false);
+    // The number given with the booking itself still counts.
+    expect((await attempt({ awaitingAddressProof: true, customerPhone: '+20 100 555 0199' })).verified).toBe(true);
+  });
+
   it('authenticates only the configured constant-time Bearer token and fails closed when unconfigured', () => {
     const previous = { ...process.env };
     process.env.FOXESCONNECT_SUPPORT_MCP_TOKEN = config.apiToken;

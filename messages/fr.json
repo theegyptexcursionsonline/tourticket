@@ -1504,7 +1504,15 @@
       "passwordFailed": "Impossible de changer votre mot de passe. Vérifiez votre mot de passe actuel.",
       "changing": "Modification du mot de passe…"
     },
-    "showMoreBookings": "Afficher plus de réservations"
+    "showMoreBookings": "Afficher plus de réservations",
+    "confirmAddress": {
+      "title": "Confirmez votre adresse e-mail pour voir les réservations faites avec celle-ci.",
+      "how": "Nous vous enverrons un lien pour choisir un mot de passe. L’utiliser confirme l’adresse et déconnecte toute autre personne.",
+      "send": "M’envoyer le lien",
+      "sending": "Envoi…",
+      "sent": "Consultez {email}. Ouvrez le lien et choisissez un mot de passe : votre adresse sera confirmée.",
+      "failed": "L’e-mail n’a pas pu être envoyé. Veuillez patienter quelques minutes, puis réessayer."
+    }
   },
   "interestsPage": {
     "title": "Toutes les catégories et envies",

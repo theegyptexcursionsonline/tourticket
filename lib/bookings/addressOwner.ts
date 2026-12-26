@@ -16,6 +16,8 @@ type Account = Pick<IUser, '_id' | 'role' | 'emailVerified'> & { password?: stri
 
 export interface AddressOwner {
   user: IUser;
+  /** This very account was signed in when the booking was paid. */
+  signedIn: boolean;
   /** Spread into the new booking. Empty when the account may see it at once. */
   marks: { awaitingAddressProof?: true; bookedForName?: string };
 }
@@ -60,10 +62,11 @@ export async function ownerByAddress(input: {
   }
   if (!user) return null;
 
-  const waits = mayBeAStrangers(user as unknown as Account)
-    && String(user._id) !== String(input.signedInAccountId || '');
+  const signedIn = String(user._id) === String(input.signedInAccountId || '');
+  const waits = mayBeAStrangers(user as unknown as Account) && !signedIn;
   return {
     user: user as IUser,
+    signedIn,
     marks: waits
       ? { awaitingAddressProof: true, bookedForName: `${input.firstName} ${input.lastName}`.trim().slice(0, 160) }
       : {},

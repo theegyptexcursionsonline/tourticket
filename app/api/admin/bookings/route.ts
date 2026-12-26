@@ -588,6 +588,7 @@ async function POSTHandler(request: NextRequest) {
       currency: quote.currency,
       status: bookingStatus,
       source: 'manual',
+      bookedAs: 'staff',
       paymentStatus: bookingStatus === 'Confirmed' ? 'paid' : 'pending',
       amountPaid: bookingStatus === 'Confirmed' ? priceBreakdown.total : 0,
       paymentConfirmedAt: bookingStatus === 'Confirmed' ? new Date() : undefined,

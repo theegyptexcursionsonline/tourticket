@@ -179,7 +179,7 @@ describe('a card payment confirmed late, for an address somebody else had signed
     refundable();
     const account = await stranger();
     const booking = await pay('pi_unproven');
-    expect(booking).toMatchObject({ status: 'Confirmed', user: account._id, awaitingAddressProof: true, bookedForName: 'Test Guest' });
+    expect(booking).toMatchObject({ status: 'Confirmed', user: account._id, awaitingAddressProof: true, bookedForName: 'Test Guest', bookedAs: 'guest', finishedByPaymentEvent: true });
     expect(mockMail.filter((name) => name === 'sendBookingConfirmation')).toHaveLength(1);
     expect(mockMailData[0]).toMatchObject({ customerEmail: OWNER, customerName: 'Test Guest', bookingId: booking.bookingReference });
     expect(await seenBy(account, booking)).toEqual(NOTHING);
@@ -232,7 +232,7 @@ describe('a card payment confirmed late, for an address somebody else had signed
       await CheckoutPaymentQuote.updateOne({ paymentIntentId: id }, { $set: { cartSummary: JSON.parse(cart) } });
       expect((await deliver(paidEvent(tourId, id, await heldPayment(tourId, id)))).status).toBe(200);
       const booking = (await Booking.findOne({ paymentId: id }).lean())!;
-      expect([id, Boolean(booking.awaitingAddressProof)]).toEqual([id, waits]);
+      expect([id, Boolean(booking.awaitingAddressProof), booking.bookedAs]).toEqual([id, waits, waits ? 'guest' : 'signed_in']);
     }
   });
 });
@@ -260,7 +260,7 @@ describe('a booking staff enter for a caller', () => {
     const account = await stranger({ phone: '+999' });
     const token = await admin();
     const booking = await enter(token);
-    expect(booking).toMatchObject({ source: 'manual', user: account._id, awaitingAddressProof: true, bookedForName: 'Test Guest' });
+    expect(booking).toMatchObject({ source: 'manual', bookedAs: 'staff', user: account._id, awaitingAddressProof: true, bookedForName: 'Test Guest' });
     expect(await seenBy(account, booking)).toEqual(NOTHING);
 
     // The route stores midnight of the server's own zone, which is UTC in production and not on every desk.
@@ -277,6 +277,26 @@ describe('a booking staff enter for a caller', () => {
     const booking = await enter(await admin());
     expect(booking).not.toHaveProperty('awaitingAddressProof');
     expect(await seenBy(account, booking)).toMatchObject({ mine: true, one: 200 });
+  });
+});
+
+describe('what the account is told', () => {
+  const told = async (user: { _id: unknown }) => {
+    const token = await signToken({ sub: String(user._id), scope: 'customer' });
+    const body = await (await bookingList(get('/api/bookings', token))).json();
+    return { ...body, pagination: body.pagination.totalCount };
+  };
+
+  it('is word for word the same with and without a waiting booking', async () => {
+    const account = await stranger();
+    const without = await told(account);
+    await pay('pi_told');
+    expect(await told(account)).toEqual(without);
+    expect(without).toEqual({ success: true, data: [], addressConfirmed: false, pagination: 0 });
+  });
+
+  it('a confirmed account is not asked', async () => {
+    expect((await told(await stranger({ emailVerified: true }))).addressConfirmed).toBe(true);
   });
 });
 

@@ -663,6 +663,7 @@ export async function POST(request: NextRequest) {
           // Webhook will update card payments to "Confirmed" when payment succeeds
           status: 'Pending',
           source: 'online',
+          bookedAs: isGuest ? 'guest' : 'signed_in',
           paymentStatus: isCardPayment ? 'paid' : 'pending',
           amountPaid: isCardPayment ? itemTotalPrice : 0,
           paymentConfirmedAt: isCardPayment ? new Date() : undefined,

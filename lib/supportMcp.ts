@@ -33,6 +33,7 @@ export type SupportMcpConfig = {
 };
 
 type SupportBookingRecord = {
+  awaitingAddressProof?: boolean;
   _id: mongoose.Types.ObjectId;
   bookingReference: string;
   tenantId?: string | null;
@@ -181,6 +182,7 @@ async function defaultFindBookingByReference(reference: string, tenantId: string
       'tour',
       'user',
       'customerPhone',
+      'awaitingAddressProof',
       'date',
       'dateString',
       'time',
@@ -234,7 +236,9 @@ function normalizedProof(type: SupportProofType, value: string): string | null {
 
 function bookingProof(booking: SupportBookingRecord, type: SupportProofType): string | null {
   if (type === 'verified_email') return normalizedProof(type, booking.user?.email || '');
-  return normalizedProof(type, booking.customerPhone || booking.user?.phone || '');
+  // The account's phone may have been typed by somebody who does not own the address.
+  const accountPhone = booking.awaitingAddressProof ? '' : booking.user?.phone;
+  return normalizedProof(type, booking.customerPhone || accountPhone || '');
 }
 
 function bindingIsValid(binding: SupportBinding, config: SupportMcpConfig): boolean {

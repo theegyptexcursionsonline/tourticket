@@ -1504,7 +1504,15 @@
       "passwordFailed": "Ihr Passwort konnte nicht geändert werden. Bitte prüfen Sie Ihr aktuelles Passwort.",
       "changing": "Passwort wird geändert …"
     },
-    "showMoreBookings": "Mehr Buchungen anzeigen"
+    "showMoreBookings": "Mehr Buchungen anzeigen",
+    "confirmAddress": {
+      "title": "Bestätigen Sie Ihre E-Mail-Adresse, um damit gebuchte Touren zu sehen.",
+      "how": "Wir senden Ihnen einen Link, über den Sie ein Passwort wählen. Damit ist die Adresse bestätigt und alle anderen werden abgemeldet.",
+      "send": "Link zusenden",
+      "sending": "Wird gesendet…",
+      "sent": "Sehen Sie in {email} nach. Öffnen Sie den Link und wählen Sie ein Passwort: Damit ist Ihre Adresse bestätigt.",
+      "failed": "Die E-Mail konnte nicht gesendet werden. Bitte warten Sie einige Minuten und versuchen Sie es erneut."
+    }
   },
   "interestsPage": {
     "title": "Alle Kategorien und Interessen",

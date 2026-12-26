@@ -86,6 +86,10 @@ export interface IBooking extends Document {
   specialRequests?: string;
   customerPhone?: string | null;
   customerCountry?: string | null;
+  /** How it was made: by a signed-in account, by a guest typing an address, or entered by staff. */
+  bookedAs?: 'signed_in' | 'guest' | 'staff';
+  /** Written by the payment provider's event because the checkout never finished. */
+  finishedByPaymentEvent?: boolean;
   /** Made with an address whose account nobody has proven: that account does not see it yet. */
   awaitingAddressProof?: boolean;
   /** The guest's own name, kept when the account's name may be somebody else's. */
@@ -436,6 +440,8 @@ const BookingSchema: Schema<IBooking> = new Schema({
     maxlength: 100,
   },
 
+  bookedAs: { type: String, enum: ['signed_in', 'guest', 'staff'] },
+  finishedByPaymentEvent: { type: Boolean },
   awaitingAddressProof: { type: Boolean },
   bookedForName: { type: String, trim: true, maxlength: 160 },
 

@@ -1504,7 +1504,15 @@
       "passwordFailed": "We could not change your password. Please check your current password.",
       "changing": "Changing Password..."
     },
-    "showMoreBookings": "Show more bookings"
+    "showMoreBookings": "Show more bookings",
+    "confirmAddress": {
+      "title": "Confirm your email address to see bookings made with it.",
+      "how": "We’ll email you a link to choose a password. Using it confirms the address and signs out everyone else.",
+      "send": "Email me the link",
+      "sending": "Sending…",
+      "sent": "Check {email}. Open the link and choose a password: that confirms your address.",
+      "failed": "The email could not be sent. Please wait a few minutes and try again."
+    }
   },
   "interestsPage": {
     "title": "Explore All Categories & Interests",

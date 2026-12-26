@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { Calendar, Clock, Users, MapPin, AlertTriangle, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { bookingDay, partyLine } from '@/lib/i18n/accountFormat';
+import ConfirmAddressNotice from '@/components/account/ConfirmAddressNotice';
 
 interface Booking {
   _id: string;
@@ -162,7 +163,7 @@ const BookingCard = ({ booking }: { booking: Booking }) => {
 };
 
 export default function BookingsPage() {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, user } = useAuth();
   const router = useRouter();
   const t = useTranslations('account');
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -171,6 +172,7 @@ export default function BookingsPage() {
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [addressOpen, setAddressOpen] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const askFor = (next: number) => `/api/bookings?locale=${locale}&limit=${PAGE_SIZE}&page=${next}`;
 
@@ -206,6 +208,7 @@ export default function BookingsPage() {
         setBookings(data.data || []);
         setTotal(data.pagination?.totalCount ?? (data.data || []).length);
         setPage(1);
+        setAddressOpen(data.addressConfirmed === false);
       } catch (err) {
         console.error('Error fetching bookings:', err);
         setError(t('loadBookingsFailed'));
@@ -288,6 +291,8 @@ export default function BookingsPage() {
             {t('bookingsCount', { count: total, n: total })}
           </p>
         </div>
+
+        {addressOpen && user?.email && <ConfirmAddressNotice email={user.email} />}
 
         {/* Bookings List */}
         {bookings.length === 0 ? (

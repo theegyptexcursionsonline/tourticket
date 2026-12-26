@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
 
     const query: Record<string, unknown> = { ...DEFAULT_TENANT_FILTER };
+    let addressConfirmed: boolean | undefined;
 
     if (isAdmin) {
       const adminAuth = await requireAdminAuth(request, {
@@ -41,6 +42,7 @@ export async function GET(request: NextRequest) {
       const authentication = await authenticateCustomerSession(request);
       if (!authentication.success) return NextResponse.json({ success: false, error: authentication.error }, { status: authentication.statusCode });
       Object.assign(query, bookingsVisibleTo(authentication.user));
+      addressConfirmed = authentication.user.emailVerified === true;
     }
 
     await dbConnect();
@@ -86,6 +88,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: transformedBookings,
+      // Tells nothing about hidden bookings: it is the same for every unconfirmed account.
+      ...(addressConfirmed === undefined ? {} : { addressConfirmed }),
       pagination: {
         currentPage: page,
         totalPages,

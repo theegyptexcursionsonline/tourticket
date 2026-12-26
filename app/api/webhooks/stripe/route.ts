@@ -639,6 +639,8 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
         tour: tour._id,
         user: user._id,
         ...owner.marks,
+        bookedAs: owner.signedIn ? 'signed_in' : 'guest',
+        finishedByPaymentEvent: true,
         date: bookingDate,
         dateString: bookingDateString,
         time: bookingTime,
