@@ -27,6 +27,9 @@ const INVITE = 'a'.repeat(64);
 let hash = '';
 let mongo: MongoMemoryServer;
 
+// A real database on a busy machine needs more than the five seconds of a unit test.
+jest.setTimeout(60_000);
+
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   process.env.MONGODB_URI = mongo.getUri('ownership');

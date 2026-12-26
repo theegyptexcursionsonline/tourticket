@@ -117,6 +117,9 @@ async function person(role: string, extra: Record<string, unknown> = {}) {
     : signAdminSessionToken({ userId: String(user._id), email: user.email, role, permissions: [] });
 }
 
+// A real database on a busy machine needs more than the five seconds of a unit test.
+jest.setTimeout(60_000);
+
 beforeAll(async () => {
   server = await MongoMemoryServer.create();
   process.env.MONGODB_URI = server.getUri('eeo-access-matrix');

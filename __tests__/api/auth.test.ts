@@ -39,12 +39,14 @@ jest.mock('@/lib/dbConnect', () => (...args: unknown[]) => mockDbConnect(...args
 const mockFindOne = jest.fn();
 const mockCreate = jest.fn();
 const mockExists = jest.fn();
+const mockUpdateOne = jest.fn();
 jest.mock('@/lib/models/user', () => ({
   __esModule: true,
   default: {
     findOne: (...args: unknown[]) => mockFindOne(...args),
     create: (...args: unknown[]) => mockCreate(...args),
     exists: (...args: unknown[]) => mockExists(...args),
+    updateOne: (...args: unknown[]) => mockUpdateOne(...args),
   },
 }));
 
@@ -199,6 +201,8 @@ describe('GET /api/auth/login/readiness', () => {
 });
 
 describe('POST /api/auth/login', () => {
+  beforeEach(() => mockUpdateOne.mockResolvedValue({ matchedCount: 1 }));
+
   it('normalizes the identity, signs a customer token, and sets the httpOnly session cookie', async () => {
     const user = userDoc();
     mockFindOne.mockReturnValue(selectable(user));
@@ -227,7 +231,22 @@ describe('POST /api/auth/login', () => {
       sameSite: 'lax',
       path: '/',
     }));
-    expect(user.save).toHaveBeenCalledWith({ validateBeforeSave: false });
+    // Counts only while the password that was checked is still the stored one.
+    expect(mockUpdateOne).toHaveBeenCalledWith(
+      { _id: 'customer-1', password: 'password-hash', isActive: true },
+      { $set: { adminLoginAttempts: 0, lastLoginAt: expect.any(Date) }, $unset: { adminLockUntil: 1 } },
+    );
+  });
+
+  it('gives no session when the password was replaced while it was being checked', async () => {
+    mockFindOne.mockReturnValue(selectable(userDoc()));
+    mockUpdateOne.mockResolvedValue({ matchedCount: 0 });
+
+    const response = await login(requestWith({ email: 'traveller@example.com', password: 'correct-password' }));
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'Invalid credentials' });
+    expect(mockSignToken).not.toHaveBeenCalled();
   });
 
   it('returns one generic response for a missing account after a timing-safe comparison', async () => {

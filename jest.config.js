@@ -10,6 +10,9 @@ const customJestConfig = {
   // Runs before any test file loads the database driver or the in-memory server.
   setupFiles: ['<rootDir>/test-support/driver-runtime-adapter.cjs'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  // Suites with a real database start a process; five seconds is a unit-test budget
+  // and failed them on a busy machine. The app's service allows the same time.
+  testTimeout: 30_000,
   testEnvironment: 'jest-environment-jsdom',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',

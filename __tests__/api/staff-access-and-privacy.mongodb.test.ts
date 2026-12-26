@@ -58,6 +58,9 @@ const stored = (who: Person) => User.findById(who._id).select('+password').lean<
 const edit = async (actor: Person, target: Person, body: unknown) =>
   editMember(ask(`/api/admin/team/${target._id}`, await staffToken(actor), 'PATCH', body), at({ id: String(target._id) }));
 
+// A real database on a busy machine needs more than the five seconds of a unit test.
+jest.setTimeout(60_000);
+
 beforeAll(async () => {
   server = await MongoMemoryServer.create();
   process.env.MONGODB_URI = server.getUri('eeo-staff-privacy');
