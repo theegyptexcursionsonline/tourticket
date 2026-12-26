@@ -37,7 +37,7 @@ Full-stack Next.js tour booking website for Egypt Excursions Online: browse and 
 ### Install
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile --shamefully-hoist
 ```
 
 ### Environment
