@@ -8,6 +8,7 @@ import { EmailService } from '@/lib/email/emailService';
 import { isValidEmailAddress } from '@/lib/mailgun';
 import { contentPath } from '@/lib/content/contentUrl';
 import { loadWelcomeTourRecommendations } from '@/lib/auth/welcomeRecommendations';
+import { bookingGuestName } from '@/lib/bookings/addressOwner';
 
 type PopulatedBooking = Omit<IBooking, 'tour' | 'user'> & {
   tour: ITour;
@@ -135,7 +136,7 @@ export async function sendTripReminders(): Promise<EmailJobResult> {
 
     try {
       await EmailService.sendTripReminder({
-        customerName: `${booking.user.firstName || ''} ${booking.user.lastName || ''}`.trim() || 'there',
+        customerName: bookingGuestName(booking, booking.user) || 'there',
         customerEmail: booking.user.email,
         tourTitle: booking.tour.title,
         bookingDate: formatBookingDate(booking.date),
@@ -218,7 +219,7 @@ export async function sendTripCompletionEmails(): Promise<EmailJobResult> {
 
     try {
       await EmailService.sendTripCompletion({
-        customerName: `${booking.user.firstName || ''} ${booking.user.lastName || ''}`.trim() || 'there',
+        customerName: bookingGuestName(booking, booking.user) || 'there',
         customerEmail: booking.user.email,
         tourTitle: booking.tour.title,
         bookingDate: formatBookingDate(booking.date),

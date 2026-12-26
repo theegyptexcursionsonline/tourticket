@@ -12,6 +12,7 @@ import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 import mongoose from 'mongoose';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import type { IReview } from '@/lib/models/Review';
+import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
 
 interface PopulatedReviewUser {
   _id: unknown;
@@ -84,7 +85,7 @@ export async function POST(
 
     const eligibleBooking = await Booking.findOne({
       tour: new mongoose.Types.ObjectId(tourId),
-      user: new mongoose.Types.ObjectId(userId),
+      ...bookingsVisibleTo(user),
       tenantId: tour.tenantId,
       status: { $in: REVIEW_ELIGIBLE_STATUSES },
       date: { $lt: new Date() },

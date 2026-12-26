@@ -31,6 +31,7 @@ import {
 } from '@/lib/security/publicInput';
 import { generateUniqueBookingReference } from '@/lib/utils/bookingReference';
 import { queuePersistedBookingEvent } from '@/lib/integrations/bookingEventProducers';
+import { ownerByAddress } from '@/lib/bookings/addressOwner';
 
 let stripeInstance: Stripe | null = null;
 
@@ -559,26 +560,15 @@ async function POSTHandler(request: NextRequest) {
     // Validate the full booking before creating a customer record so rejected
     // requests do not leave orphan guest users behind.
     const normalizedEmail = normalizedCustomer.email;
-    let user = await User.findOne({ email: normalizedEmail });
-    if (!user) {
-      try {
-        user = await User.create({
-          firstName: normalizedCustomer.firstName,
-          lastName: normalizedCustomer.lastName,
-          email: normalizedEmail,
-          phone: normalizedCustomer.phone,
-          country: normalizedCustomer.country,
-          role: 'customer',
-          permissions: [],
-          isGuestProfile: true,
-        });
-      } catch (userError: unknown) {
-        const err = userError as { code?: number };
-        if (err?.code === 11000) user = await User.findOne({ email: normalizedEmail });
-        else throw userError;
-      }
-    }
-    if (!user) return NextResponse.json({ error: 'Failed to create or find user' }, { status: 500 });
+    const owner = await ownerByAddress({
+      email: normalizedEmail,
+      firstName: normalizedCustomer.firstName,
+      lastName: normalizedCustomer.lastName,
+      phone: normalizedCustomer.phone,
+      country: normalizedCustomer.country,
+    });
+    if (!owner) return NextResponse.json({ error: 'Failed to create or find user' }, { status: 500 });
+    const { user } = owner;
 
     // Generate booking reference
     const bookingReference = await generateUniqueBookingReference();
@@ -589,6 +579,7 @@ async function POSTHandler(request: NextRequest) {
       bookingReference,
       tour: tour._id,
       user: user._id,
+      ...owner.marks,
       date: bookingDate,
       dateString: bookingDateString,
       time: bookingTime,

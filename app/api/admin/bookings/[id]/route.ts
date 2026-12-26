@@ -150,7 +150,7 @@ export async function GET(
       user: user ? {
         ...user,
         id: user._id,
-        name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+        name: booking.bookedForName || user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       } : null,
     };
 
@@ -494,6 +494,7 @@ async function PATCHHandler(
     };
     if (changesForNotification.length > 0 && updatedUser && updatedTour) {
       const customerName = updatedUser.name ||
+        updatedBooking.bookedForName ||
         `${updatedUser.firstName || ''} ${updatedUser.lastName || ''}`.trim() ||
         'Valued Customer';
       const customerEmail = updatedUser.email;
@@ -591,7 +592,7 @@ async function PATCHHandler(
       user: finalUser ? {
         ...finalUser,
         id: finalUser._id,
-        name: finalUser.name || `${finalUser.firstName || ''} ${finalUser.lastName || ''}`.trim(),
+        name: updatedBooking.bookedForName || finalUser.name || `${finalUser.firstName || ''} ${finalUser.lastName || ''}`.trim(),
       } : null,
       notifications,
     };

@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       status: { $nin: NOT_TRAVELLING },
       duplicateOf: { $exists: false },
     })
-      .select('bookingReference user time guests adultGuests childGuests infantGuests status paymentStatus customerPhone selectedBookingOption.title pickupLocation pickupAddress hotelPickupDetails hotelPickupLocation.address specialRequests')
+      .select('bookingReference bookedForName user time guests adultGuests childGuests infantGuests status paymentStatus customerPhone selectedBookingOption.title pickupLocation pickupAddress hotelPickupDetails hotelPickupLocation.address specialRequests')
       .populate({ path: 'user', model: User, select: 'firstName lastName email phone' })
       .sort({ time: 1, createdAt: 1 })
       .lean() as unknown as ManifestSource[];

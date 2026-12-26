@@ -164,7 +164,8 @@ export function resolvePriorRefund(
 
 export interface RequestBookingRefundInput {
   bookingId: string;
-  ownerId?: string;
+  /** Limits the request to bookings this customer may see (bookingsVisibleTo). */
+  owner?: { user: string; awaitingAddressProof?: { $ne: true } };
   kind: BookingRefundKind;
   actor: string;
   reason?: unknown;
@@ -194,7 +195,7 @@ async function loadBooking(input: RequestBookingRefundInput) {
   return Booking.findOne({
     _id: input.bookingId,
     tenantId: 'default',
-    ...(input.ownerId ? { user: input.ownerId } : {}),
+    ...(input.owner || {}),
   }).select('_id __v tenantId user date dateString time status totalPrice currency paymentId paymentMethod paymentStatus amountPaid refundPreviousAmount refundState refundRequestKey refundProviderIdempotencyKey refundProviderId refundPaymentIntentId refundChargeId refundRequestedAmount refundProviderStatus refundKind refundSourceStatus refundAmount').lean<RefundBooking | null>();
 }
 

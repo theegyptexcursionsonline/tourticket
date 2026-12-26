@@ -86,6 +86,10 @@ export interface IBooking extends Document {
   specialRequests?: string;
   customerPhone?: string | null;
   customerCountry?: string | null;
+  /** Made with an address whose account nobody has proven: that account does not see it yet. */
+  awaitingAddressProof?: boolean;
+  /** The guest's own name, kept when the account's name may be somebody else's. */
+  bookedForName?: string;
   pickupLocation?: string;
   pickupAddress?: string;
   internalNotes?: string;
@@ -431,6 +435,9 @@ const BookingSchema: Schema<IBooking> = new Schema({
     trim: true,
     maxlength: 100,
   },
+
+  awaitingAddressProof: { type: Boolean },
+  bookedForName: { type: String, trim: true, maxlength: 160 },
 
   pickupLocation: {
     type: String,

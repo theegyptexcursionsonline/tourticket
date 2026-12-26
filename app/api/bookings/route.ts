@@ -10,6 +10,7 @@ import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/booking
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 import type { PopulatedBookingUser } from '@/lib/types/populatedBooking';
+import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
 
 export async function GET(request: NextRequest) {
   try {
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
     } else {
       const authentication = await authenticateCustomerSession(request);
       if (!authentication.success) return NextResponse.json({ success: false, error: authentication.error }, { status: authentication.statusCode });
-      query.user = authentication.user._id;
+      Object.assign(query, bookingsVisibleTo(authentication.user));
     }
 
     await dbConnect();

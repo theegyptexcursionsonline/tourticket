@@ -7,6 +7,7 @@ import Tour from '@/lib/models/Tour';
 import { NextResponse, NextRequest } from 'next/server';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 import mongoose from 'mongoose';
+import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
 
 interface Params {
   tourId: string;
@@ -62,7 +63,7 @@ export async function GET(
 
     const eligibleBooking = await Booking.findOne({
       tour: new mongoose.Types.ObjectId(tourId),
-      user: new mongoose.Types.ObjectId(userId),
+      ...bookingsVisibleTo(authentication.user),
       tenantId: tour.tenantId,
       status: { $in: REVIEW_ELIGIBLE_STATUSES },
       date: { $lt: new Date() },

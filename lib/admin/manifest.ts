@@ -1,10 +1,12 @@
 import type { BookingStatus } from '@/lib/models/Booking';
+import { bookingGuestName } from '@/lib/bookings/addressOwner';
 
 /** Older records can hold lowercase statuses. */
 export const NOT_TRAVELLING = ['Cancelled', 'Refunded', 'cancelled', 'refunded'] as string[] as BookingStatus[];
 
 export interface ManifestSource {
   _id: unknown;
+  bookedForName?: string;
   bookingReference?: string;
   user?: { firstName?: string; lastName?: string; email?: string; phone?: string | null } | null;
   time?: string;
@@ -47,7 +49,7 @@ export function toManifestRow(booking: ManifestSource): ManifestRow {
   return {
     id: String(booking._id),
     reference: booking.bookingReference || '',
-    name: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || 'Name not given',
+    name: bookingGuestName(booking, user) || 'Name not given',
     email: user.email || '',
     phone: booking.customerPhone || user.phone || '',
     time: booking.time || '',

@@ -106,7 +106,7 @@ async function run() {
   const concurrentStripe = new FakeStripe();
   const request = {
     bookingId: String(concurrentBooking._id),
-    ownerId: String(concurrentBooking.user),
+    owner: { user: String(concurrentBooking.user) },
     kind: 'customer_cancel' as const,
     actor: `customer:${String(concurrentBooking.user)}`,
     reason: 'Plans changed',
@@ -175,14 +175,14 @@ async function run() {
   const webhookStripe = new FakeStripe();
   webhookStripe.statuses.push('pending');
   const pendingResult = await requestBookingRefund({
-    bookingId: String(webhookBooking._id), kind: 'customer_cancel', ownerId: String(webhookBooking.user), actor: 'customer:test', reason: 'Pending rail',
+    bookingId: String(webhookBooking._id), kind: 'customer_cancel', owner: { user: String(webhookBooking.user) }, actor: 'customer:test', reason: 'Pending rail',
   }, webhookStripe.provider);
   assert(pendingResult.state === 'pending' && pendingResult.status === 'Confirmed', 'Pending provider refund falsely finalized the booking.');
   const webhookDeparture = new Date(`${webhookBooking.dateString}T08:00:00.000Z`);
   const lateRetry = await requestBookingRefund({
     bookingId: String(webhookBooking._id),
     kind: 'customer_cancel',
-    ownerId: String(webhookBooking.user),
+    owner: { user: String(webhookBooking.user) },
     actor: 'customer:test',
     reason: 'Pending rail',
     now: new Date(webhookDeparture.getTime() - 3_600_000),

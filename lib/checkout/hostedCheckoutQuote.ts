@@ -18,6 +18,7 @@ export type PersistedWebhookQuote = {
     hotelPickupLocation?: { lat: number; lng: number; name?: string; address?: string; placeId?: string };
     specialRequests?: string;
   };
+  signedInAccountId?: string;
   cartSummary: unknown[];
   pricing: { subtotal: number; serviceFee: number; tax: number; discount: number; total: number; currency: string };
   discountCode?: string;

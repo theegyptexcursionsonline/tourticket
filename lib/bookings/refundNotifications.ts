@@ -10,6 +10,7 @@ import {
   paidTenantFilter,
   paidTenantValue,
 } from '@/lib/tenant/paidTenant';
+import { bookingGuestName } from '@/lib/bookings/addressOwner';
 
 /**
  * The tenant that owns this booking, and everything the emails need from it.
@@ -144,7 +145,7 @@ export async function sendBookingRefundNotification(bookingId: string): Promise<
     return { customer: 'failed', operator: 'skipped' };
   }
 
-  const customerName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.name || 'Valued customer';
+  const customerName = bookingGuestName(booking, user) || 'Valued customer';
   let operator: RefundNotificationOutcome['operator'] = 'failed';
   try {
     await EmailService.sendOperatorBookingUpdate({
@@ -311,7 +312,7 @@ export async function resendBookingNotifications(
   const tour = booking.tour as unknown as PopulatedBookingTour;
   if (!user?.email || !tour?.title) return { customer: 'failed', operator: 'skipped' };
 
-  const customerName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.name || 'Valued customer';
+  const customerName = bookingGuestName(booking, user) || 'Valued customer';
   const outcome: RefundNotificationOutcome = { customer: 'failed', operator: 'failed' };
   try {
     // A live (Pending/Confirmed) booking's relevant email is the REAL

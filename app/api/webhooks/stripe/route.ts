@@ -50,6 +50,7 @@ import {
 } from '@/lib/checkout/inventoryPaymentRecovery';
 import { isHostedCheckoutSuperseded, loadWebhookPaymentQuote } from '@/lib/checkout/hostedCheckoutQuote';
 import { queuePersistedBookingEvent } from '@/lib/integrations/bookingEventProducers';
+import { ownerByAddress } from '@/lib/bookings/addressOwner';
 
 // Lazy Stripe initialization to avoid build-time errors
 let stripeInstance: Stripe | null = null;
@@ -542,32 +543,18 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
   const specialRequests = persistedQuote?.customer.specialRequests || metadata.special_requests || '';
 
   // Find or create user
-  let user = await User.findOne({ email: customerEmail });
-  if (!user) {
-    try {
-      user = await User.create({
-        firstName: customerFirstName,
-        lastName: customerLastName,
-        email: customerEmail,
-        phone: customerPhone ? customerPhone.slice(0, 50) : undefined,
-        role: 'customer',
-        permissions: [],
-        isGuestProfile: true,
-      });
-      console.log('[Webhook] Created guest user');
-    } catch (userError: unknown) {
-      if ((userError as { code?: string | number }).code === 11000) {
-        user = await User.findOne({ email: customerEmail });
-      } else {
-        throw userError;
-      }
-    }
-  }
-
-  if (!user) {
+  const owner = await ownerByAddress({
+    email: customerEmail,
+    firstName: customerFirstName,
+    lastName: customerLastName,
+    phone: customerPhone ? customerPhone.slice(0, 50) : undefined,
+    signedInAccountId: persistedQuote?.signedInAccountId,
+  });
+  if (!owner) {
     console.error('[Webhook] Could not find or create user');
     return { created: false, reason: 'user_creation_failed' };
   }
+  const { user } = owner;
 
   // Create bookings for each cart item
   const createdBookings: Array<{ booking: IBooking; tour: ITour }> = [];
@@ -651,6 +638,7 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
         bookingReference,
         tour: tour._id,
         user: user._id,
+        ...owner.marks,
         date: bookingDate,
         dateString: bookingDateString,
         time: bookingTime,

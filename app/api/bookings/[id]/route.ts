@@ -8,6 +8,7 @@ import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import type { PopulatedBookingUser } from '@/lib/types/populatedBooking';
+import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
 
 // GET - Fetch a single booking by ID (user must own the booking)
 export async function GET(
@@ -19,7 +20,6 @@ export async function GET(
   try {
     const authentication = await authenticateCustomerSession(request);
     if (!authentication.success) return NextResponse.json({ success: false, message: authentication.error }, { status: authentication.statusCode });
-    const userId = String(authentication.user._id);
 
     const { id } = await params;
     if (!isRecordId(id)) {
@@ -27,7 +27,7 @@ export async function GET(
     }
 
     const locale = bookingLocale(request);
-    const booking = await Booking.findOne({ _id: id, user: userId, ...DEFAULT_TENANT_FILTER })
+    const booking = await Booking.findOne({ _id: id, ...bookingsVisibleTo(authentication.user), ...DEFAULT_TENANT_FILTER })
       .populate(customerTourPopulate(locale))
       .populate({
         path: 'user',
@@ -46,7 +46,7 @@ export async function GET(
     const bookingUser = booking.user as unknown as PopulatedBookingUser;
 
     // Verify ownership
-    if (bookingUser._id.toString() !== userId) {
+    if (bookingUser._id.toString() !== String(authentication.user._id)) {
       return NextResponse.json(
         { success: false, message: 'Not authorized to view this booking' },
         { status: 403 }

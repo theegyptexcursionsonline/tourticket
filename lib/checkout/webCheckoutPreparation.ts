@@ -1,6 +1,6 @@
 import { discountTenantFilter } from '@/lib/discounts/tenantScope';
 import { quotedDepartureDeadlines, DepartureAdmissionError } from '@/lib/checkout/departureAdmission';
-import { NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Discount from '@/lib/models/Discount';
 import CheckoutPaymentQuote from '@/lib/models/CheckoutPaymentQuote';
@@ -33,6 +33,7 @@ import {
   paymentExperienceForEndpoint,
   type PaymentExperience,
 } from '@/lib/checkout/paymentExperience';
+import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 
 type RawCustomer = {
   email?: unknown;
@@ -71,6 +72,7 @@ export type PreparedWebCheckout = {
   paymentExperience: PaymentExperience;
   locale: 'en' | 'ar' | 'de' | 'fr' | 'es';
   customer: CheckoutCustomer;
+  signedInAccountId?: string;
   cart: SecureCartItem[];
   cartSummary: Array<Record<string, unknown>>;
   pricing: {
@@ -174,6 +176,17 @@ function recoveryCart(cart: SecureCartItem[]) {
       return addOns;
     })(),
   }));
+}
+
+/**
+ * If the card provider has to finish this booking later, it only knows the
+ * address. Whoever paid while signed in to that very account keeps seeing it.
+ */
+async function signedInAccountFor(request: Parameters<typeof prepareWebCheckout>[0], email: string): Promise<string | undefined> {
+  const session = await authenticateCustomerSession(request as NextRequest).catch(() => null);
+  return session?.success && session.user.email?.trim().toLowerCase() === email.trim().toLowerCase()
+    ? String(session.user._id)
+    : undefined;
 }
 
 export async function prepareWebCheckout(
@@ -337,6 +350,7 @@ export async function prepareWebCheckout(
     paymentExperience,
     locale,
     customer: normalizedCustomer,
+    signedInAccountId: await signedInAccountFor(request, normalizedCustomer.email),
     cart,
     cartSummary,
     pricing: paymentPricing,
@@ -362,6 +376,7 @@ export async function persistPreparedCheckoutQuote(input: {
         checkoutSessionId: input.checkoutSessionId,
         paymentExperience: prepared.paymentExperience,
         customer: prepared.customer,
+        signedInAccountId: prepared.signedInAccountId,
         cart: prepared.cart,
         cartSummary: prepared.cartSummary,
         pricing: prepared.pricing,

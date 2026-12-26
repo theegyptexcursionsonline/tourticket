@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
+import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
 
     // 7. Fetch bookings count first
     const locale = bookingLocale(request);
-    const bookingQuery = { user: userId, ...DEFAULT_TENANT_FILTER };
+    const bookingQuery = { ...bookingsVisibleTo(user), ...DEFAULT_TENANT_FILTER };
     const bookingCount = await Booking.countDocuments(bookingQuery);
 
     // 8. Fetch bookings with detailed logging

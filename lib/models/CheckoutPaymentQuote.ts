@@ -17,6 +17,8 @@ export interface ICheckoutPaymentQuote extends Document {
     hotelPickupLocation?: { lat: number; lng: number; name?: string; address?: string; placeId?: string };
     specialRequests?: string;
   };
+  /** The account signed in at payment, when it is the account of the customer's address. */
+  signedInAccountId?: string;
   cart: unknown[];
   cartSummary: unknown[];
   pricing: {
@@ -69,6 +71,7 @@ const CheckoutPaymentQuoteSchema = new Schema<ICheckoutPaymentQuote>({
     },
     specialRequests: { type: String, maxlength: 2_000 },
   },
+  signedInAccountId: { type: String, match: /^[a-f0-9]{24}$/i },
   cart: { type: [Schema.Types.Mixed], required: true },
   cartSummary: { type: [Schema.Types.Mixed], required: true },
   pricing: {

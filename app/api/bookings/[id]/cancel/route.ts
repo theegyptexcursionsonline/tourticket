@@ -4,6 +4,7 @@ import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 import { getServerStripe } from '@/lib/stripe/server';
 import { BookingRefundError, requestBookingRefund } from '@/lib/bookings/refunds';
 import { sendBookingRefundNotification } from '@/lib/bookings/refundNotifications';
+import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
 
 export async function POST(
   request: NextRequest,
@@ -19,7 +20,7 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     const result = await requestBookingRefund({
       bookingId: id,
-      ownerId: String(authentication.user._id),
+      owner: bookingsVisibleTo(authentication.user),
       kind: 'customer_cancel',
       actor: `customer:${String(authentication.user._id)}`,
       reason: (body as { reason?: unknown }).reason,
