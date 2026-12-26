@@ -1,5 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { validateNetlifyRevenueEvidence, validateRevenueProductionReadiness, type RevenueProductionProfile } from '../lib/revenue/productionVerifier';
+import {
+  REVENUE_PRODUCTION_PROFILES,
+  validateNetlifyRevenueEvidence,
+  validateRevenueProductionReadiness,
+  type RevenueProductionProfile,
+} from '../lib/revenue/productionVerifier';
 
 const BASE_URL = 'https://egypt-excursionsonline.com';
 const NETLIFY_SITE_ID = '7fac6afc-2e15-47f2-8c76-611d9cd0b03f';
@@ -53,8 +58,12 @@ function machineUnauthorized(body: unknown) {
 }
 
 async function run() {
-  const profile = process.env.REVENUEPILOT_PRODUCTION_PROFILE || 'closed';
-  assert(profile === 'closed' || profile === 'canary-staged', 'REVENUEPILOT_PRODUCTION_PROFILE must be closed or canary-staged.');
+  const profile = process.env.REVENUEPILOT_PRODUCTION_PROFILE || 'read-only';
+  assert((REVENUE_PRODUCTION_PROFILES as readonly string[]).includes(profile), `REVENUEPILOT_PRODUCTION_PROFILE must be one of: ${REVENUE_PRODUCTION_PROFILES.join(', ')}.`);
+  // The live site answers for itself whether price writing is off. The deploy and
+  // recovery evidence comes from the hosting account and needs its access key.
+  const scope = process.argv[2] || 'full';
+  assert(scope === 'full' || scope === 'writing-off', 'The only optional argument is writing-off.');
 
   const readiness = await jsonRequest('/api/v1/revenue/readiness');
   assert(readiness.response.status === 200, 'Revenue readiness endpoint did not return 200.');
@@ -77,6 +86,21 @@ async function run() {
     && typeof cron.body === 'object'
     && (cron.body as { error?: unknown }).error === 'Unauthorized', 'Anonymous pricing recovery access was not rejected.');
 
+  if (scope === 'writing-off') {
+    console.log(JSON.stringify({
+      priceWritingOff: true,
+      profile,
+      baseUrl: BASE_URL,
+      pricingStatus: posture.status,
+      oneTimeWritingStatus: posture.commissioningStatus,
+      tourAllowlist: profile === 'canary-staged' ? 'exactly_one' : 'empty',
+      machineAuthentication: 'required',
+      cronAuthentication: 'required',
+      notCheckedHere: 'deploy and recovery evidence (pnpm revenue:verify-production)',
+    }, null, 2));
+    return;
+  }
+
   const headCommit = command('git', ['rev-parse', 'HEAD']);
   const deployment = validateNetlifyRevenueEvidence({
     headCommit,
@@ -91,7 +115,7 @@ async function run() {
     baseUrl: BASE_URL,
     pricingStatus: posture.status,
     canaryPrerequisitesConfigured: posture.productionCanaryPrerequisitesConfigured,
-    tourAllowlist: profile === 'closed' ? 'empty' : 'exactly_one',
+    tourAllowlist: profile === 'canary-staged' ? 'exactly_one' : 'empty',
     machineAuthentication: 'required',
     cronAuthentication: 'required',
     deploy: {

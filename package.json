@@ -40,6 +40,7 @@
     "revenue:verify-migration": "tsx scripts/verify-revenue-pricing-migration.ts",
     "revenue:verify-e2e": "tsx scripts/verify-revenue-pricing-e2e.ts",
     "revenue:verify-production": "tsx scripts/verify-revenue-production.ts",
+    "revenue:verify-writing-off": "tsx scripts/verify-revenue-production.ts writing-off",
     "bookings:verify-payment-index": "tsx scripts/sync-booking-index.ts",
     "bookings:reconcile-duplicate-payment": "tsx scripts/reconcile-duplicate-paid-booking.ts",
     "checkout:verify-inventory": "tsx scripts/verify-checkout-inventory.ts",

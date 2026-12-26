@@ -1,7 +1,9 @@
+import { revenuePilotPricingReadiness } from '@/lib/revenue/pricingReadiness';
 import { validateNetlifyRevenueEvidence, validateRevenueProductionReadiness } from '@/lib/revenue/productionVerifier';
 
 const readiness = (overrides: Record<string, boolean> = {}) => ({
   status: 'disabled',
+  commissioningStatus: 'disabled',
   productionCanaryPrerequisitesConfigured: false,
   checks: {
     pricingApiEnabled: false,
@@ -9,11 +11,15 @@ const readiness = (overrides: Record<string, boolean> = {}) => ({
     dualHmacKeysConfigured: true,
     readScopeConfigured: true,
     writeScopeConfigured: true,
+    readOnlyKeyConfigured: true,
     tourAllowlistValid: true,
     tourAllowlistEmpty: true,
     exactOneTourCanaryConfigured: false,
     maximumMovementSafe: true,
     pricingProjectionRecoveryConfigured: true,
+    commissioningRequested: false,
+    commissioningExactTargetConfigured: false,
+    commissioningWindowActive: false,
     ...overrides,
   },
 });
@@ -32,7 +38,7 @@ const deploymentEvidence = (overrides: Partial<Parameters<typeof validateNetlify
 });
 
 describe('RevenuePilot production verifier', () => {
-  it('certifies only the closed, disabled posture by default', () => {
+  it('certifies the closed, disabled posture', () => {
     expect(validateRevenueProductionReadiness(readiness(), 'closed')).toMatchObject({
       status: 'disabled',
       productionCanaryPrerequisitesConfigured: false,
@@ -51,6 +57,45 @@ describe('RevenuePilot production verifier', () => {
     expect(() => validateRevenueProductionReadiness({ ...readiness({ pricingApiEnabled: true }), status: 'enabled' }, 'closed')).toThrow('must remain disabled');
     expect(() => validateRevenueProductionReadiness(readiness({ pricingProjectionRecoveryConfigured: false }), 'closed')).toThrow('pricingProjectionRecoveryConfigured');
     expect(() => validateRevenueProductionReadiness({ ...readiness(), unexpected: true }, 'closed')).toThrow('schema changed');
+  });
+
+  describe('read-only posture, the live state', () => {
+    const secret = 'x'.repeat(32);
+    const live = (env: Record<string, string> = {}) => revenuePilotPricingReadiness({
+      CRON_SECRET: 'cron', REVENUEPILOT_READ_KEYS: `reader:${secret}`, ...env,
+    } as unknown as NodeJS.ProcessEnv);
+
+    // Built from the route's own function, so a field added there without a
+    // review here fails in this suite and not in the daily job.
+    it('accepts what the site answers when only the reading key exists', () => {
+      expect(validateRevenueProductionReadiness(live(), 'read-only')).toMatchObject({
+        status: 'disabled', commissioningStatus: 'disabled', checks: { pricingApiEnabled: false, writeScopeConfigured: false },
+      });
+    });
+
+    it.each([
+      ['price writing switched on', { REVENUEPILOT_PRICING_API_ENABLED: 'true' }, 'must remain disabled'],
+      ['one-time writing requested', { REVENUEPILOT_COMMISSIONING_ENABLED: 'true' }, 'must remain disabled'],
+      ['a writing key added', { REVENUEPILOT_HMAC_KEYS: `writer:${secret}`, REVENUEPILOT_HMAC_SCOPES: 'writer=read|write' }, 'no key that could write'],
+      ['a tour approved for writing', { REVENUEPILOT_ALLOWED_TOUR_IDS: 'a'.repeat(24) }, 'empty TourTicket tour allowlist'],
+      ['a wildcard in the approved tours', { REVENUEPILOT_ALLOWED_TOUR_IDS: '*' }, 'tourAllowlistValid'],
+      ['a larger movement cap', { REVENUEPILOT_MAX_WRITE_PERCENT: '50' }, 'maximumMovementSafe'],
+    ])('fails with %s', (_case, env, message) => {
+      expect(() => validateRevenueProductionReadiness(live(env), 'read-only')).toThrow(message);
+    });
+
+    it.each(['read-only', 'closed', 'canary-staged'] as const)('no profile passes with writing on: %s', (profile) => {
+      const on = profile === 'read-only'
+        ? live()
+        : readiness(profile === 'canary-staged' ? { tourAllowlistEmpty: false, exactOneTourCanaryConfigured: true } : {});
+      if (profile === 'canary-staged') on.productionCanaryPrerequisitesConfigured = true;
+      expect(() => validateRevenueProductionReadiness(on, profile)).not.toThrow();
+      for (const key of ['pricingApiEnabled', 'commissioningRequested', 'commissioningExactTargetConfigured', 'commissioningWindowActive']) {
+        expect(() => validateRevenueProductionReadiness({ ...on, checks: { ...on.checks, [key]: true } }, profile)).toThrow('must remain disabled');
+      }
+      expect(() => validateRevenueProductionReadiness({ ...on, status: 'enabled' }, profile)).toThrow('must remain disabled');
+      expect(() => validateRevenueProductionReadiness({ ...on, commissioningStatus: 'enabled' }, profile)).toThrow('must remain disabled');
+    });
   });
 
   it('requires the live Netlify deploy to match HEAD and include the five-minute recovery schedule', () => {
