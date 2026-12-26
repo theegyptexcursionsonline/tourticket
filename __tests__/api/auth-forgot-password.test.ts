@@ -25,9 +25,13 @@ const mockDbConnect = jest.fn();
 jest.mock('@/lib/dbConnect', () => ({ __esModule: true, default: () => mockDbConnect() }));
 
 const mockFindOne = jest.fn();
+const mockUpdateOne = jest.fn();
 jest.mock('@/lib/models/user', () => ({
   __esModule: true,
-  default: { findOne: (...args: unknown[]) => mockFindOne(...args) },
+  default: {
+    findOne: (...args: unknown[]) => mockFindOne(...args),
+    updateOne: (...args: unknown[]) => mockUpdateOne(...args),
+  },
 }));
 
 const mockSendPasswordResetEmail = jest.fn();
@@ -132,6 +136,36 @@ describe('POST /api/auth/forgot-password', () => {
 
     expect(response.status).toBe(202);
     expect(await response.json()).toEqual({ success: true, message: genericMessage });
+  });
+
+  it('a mail that failed leaves the link mailed before it working', async () => {
+    const earlier = new Date('2026-09-04T11:50:00.000Z');
+    const user = { _id: 'u1', isActive: true, passwordResetTokenHash: 'earlier-hash', passwordResetExpires: earlier, save: jest.fn().mockResolvedValue(undefined) };
+    mockFindOne.mockReturnValue(selectable(user));
+    mockSendPasswordResetEmail.mockRejectedValue(new Error('provider unavailable'));
+
+    await POST(request('traveller@example.com'));
+
+    // Only while the unsent link is still the stored one.
+    expect(mockUpdateOne).toHaveBeenCalledWith(
+      { _id: 'u1', passwordResetTokenHash: 'stored-hash' },
+      { $set: { passwordResetTokenHash: 'earlier-hash', passwordResetExpires: earlier } },
+    );
+  });
+
+  it('a mail that failed leaves nothing behind when there was no earlier link; a sent one is kept', async () => {
+    const user = { _id: 'u1', isActive: true, passwordResetTokenHash: undefined, passwordResetExpires: undefined, save: jest.fn().mockResolvedValue(undefined) };
+    mockFindOne.mockReturnValue(selectable({ ...user }));
+    await POST(request('traveller@example.com'));
+    expect(mockUpdateOne).not.toHaveBeenCalled();
+
+    mockFindOne.mockReturnValue(selectable({ ...user }));
+    mockSendPasswordResetEmail.mockRejectedValue(new Error('provider unavailable'));
+    await POST(request('traveller@example.com'));
+    expect(mockUpdateOne).toHaveBeenCalledWith(
+      { _id: 'u1', passwordResetTokenHash: 'stored-hash' },
+      { $unset: { passwordResetTokenHash: '', passwordResetExpires: '' } },
+    );
   });
 
   it('fails closed before account lookup when delivery is not configured', async () => {

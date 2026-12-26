@@ -32,18 +32,34 @@ function configuredBaseUrl(): string {
 
 /**
  * Issue a platform-owned reset link for `email`, or `null` when there is no
- * eligible account. Only the token's hash is persisted.
+ * eligible account. Only the token's hash is persisted. `takeBack` is for a
+ * link nobody received: the one mailed before it works again, unless a newer
+ * request or a finished reset came in between.
  */
-async function issuePlatformResetUrl(email: string, baseOrigin: string): Promise<string | null> {
+async function issuePlatformResetUrl(
+  email: string,
+  baseOrigin: string,
+): Promise<{ url: string; takeBack: () => Promise<void> } | null> {
   const user = await User.findOne({ email }).select('+passwordResetTokenHash +passwordResetExpires');
   if (!user || user.isActive === false) return null;
 
+  const earlier = { hash: user.passwordResetTokenHash, expires: user.passwordResetExpires };
   const issued = createResetToken();
   user.passwordResetTokenHash = issued.tokenHash;
   user.passwordResetExpires = issued.expiresAt;
   await user.save({ validateBeforeSave: false });
 
-  return buildResetUrl(baseOrigin, issued.token, email);
+  return {
+    url: buildResetUrl(baseOrigin, issued.token, email),
+    takeBack: async () => {
+      await User.updateOne(
+        { _id: user._id, passwordResetTokenHash: issued.tokenHash },
+        earlier.hash
+          ? { $set: { passwordResetTokenHash: earlier.hash, passwordResetExpires: earlier.expires } }
+          : { $unset: { passwordResetTokenHash: '', passwordResetExpires: '' } },
+      );
+    },
+  };
 }
 
 export async function POST(request: NextRequest) {
@@ -74,18 +90,19 @@ export async function POST(request: NextRequest) {
     if (!process.env.MAILGUN_API_KEY || !process.env.MAILGUN_DOMAIN) {
       throw new Error('password_reset_delivery_not_configured');
     }
-    const resetUrl = await issuePlatformResetUrl(email, configuredBaseUrl());
+    const reset = await issuePlatformResetUrl(email, configuredBaseUrl());
     // No eligible account: answer exactly as for a known one.
-    if (!resetUrl) {
+    if (!reset) {
       return noStoreJson({ success: true, message: GENERIC_MESSAGE }, 202);
     }
 
     try {
-      await sendPasswordResetEmail(email, resetUrl);
+      await sendPasswordResetEmail(email, reset.url);
     } catch (error) {
       // Do not return a different shape for a known account. The wording never
       // claims delivery occurred and therefore remains truthful.
       console.error('Password reset delivery failed:', error instanceof Error ? error.name : 'unknown_error');
+      await reset.takeBack();
     }
 
     return noStoreJson({ success: true, message: GENERIC_MESSAGE }, 202);
