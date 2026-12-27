@@ -1721,7 +1721,7 @@ const LegacyHeroSearchBar = ({ suggestion }: { suggestion: string }) => {
           transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
           className="relative group"
         >
-          <form onSubmit={handleSubmit}>
+          <form method="post" onSubmit={handleSubmit}>
             <div
               className={`relative bg-white/95 backdrop-blur-xl rounded-full transition-all duration-300 ${
                 isExpanded

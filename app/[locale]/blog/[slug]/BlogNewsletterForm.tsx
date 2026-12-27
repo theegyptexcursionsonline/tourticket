@@ -78,7 +78,7 @@ export function BlogNewsletterForm() {
     <div className="blog-card bg-white rounded-2xl shadow p-6 text-center">
       <h4 className="font-semibold mb-2">{t('title')}</h4>
       <p className="text-sm text-slate-600 mb-3">{t('body')}</p>
-      <form onSubmit={handleSubmit} data-testid="blog-newsletter-form">
+      <form method="post" onSubmit={handleSubmit} data-testid="blog-newsletter-form">
         <input
           type="email"
           required

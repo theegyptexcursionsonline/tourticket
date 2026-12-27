@@ -90,7 +90,7 @@ const ProfileForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form method="post" onSubmit={handleSubmit} className="space-y-6">
       {message && (
         <div className={`flex items-center gap-3 p-4 rounded-lg ${
           message.type === 'success' 
@@ -269,7 +269,7 @@ const ChangePasswordForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form method="post" onSubmit={handleSubmit} className="space-y-6">
       {message && (
         <div className={`flex items-center gap-3 p-4 rounded-lg ${
           message.type === 'success' 
@@ -385,7 +385,7 @@ export default function ProfilePage() {
             </h1>
             <div className="flex items-center justify-center sm:justify-start gap-2 text-slate-600 mb-1 text-sm sm:text-base">
               <Mail size={16} className="flex-shrink-0" />
-              <span className="truncate">{user?.email}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{user?.email}</span>
             </div>
             {joined && (
               <div className="flex items-center justify-center sm:justify-start gap-2 text-slate-600 text-sm sm:text-base">

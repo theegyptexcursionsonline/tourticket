@@ -131,7 +131,7 @@ export default function ResetPasswordClient({
               </Link>
             </div>
           ) : (
-            <form className="space-y-5" onSubmit={submit} noValidate>
+            <form method="post" className="space-y-5" onSubmit={submit} noValidate>
               {error ? (
                 <div role="alert" className="flex gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800">
                   <AlertCircle aria-hidden="true" className="mt-0.5 shrink-0" size={20} />

@@ -36,7 +36,7 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
 
     <div className="flex-1 min-w-0 text-center sm:text-start">
       <p className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-tight">{value}</p>
-      <p className="text-[9px] sm:text-[11px] text-slate-500 uppercase tracking-wider leading-tight truncate">{title}</p>
+      <p className="text-[9px] sm:text-[11px] text-slate-500 uppercase tracking-wider leading-tight break-words">{title}</p>
     </div>
   </motion.div>
 );
@@ -222,9 +222,9 @@ const DashboardContent = () => {
     <div className="w-full">
       {/* Hero section with stats */}
       <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm border border-slate-100 mb-6 sm:mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div>
           {/* User Info */}
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 mb-5 lg:mb-0">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 mb-5">
             <div className="relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full overflow-hidden bg-slate-100 flex-shrink-0 ring-2 ring-slate-100">
               {user?.picture || user?.photoURL ? (
                 <Image
@@ -251,8 +251,8 @@ const DashboardContent = () => {
             </div>
           </div>
 
-          {/* Stats Cards - Grid on mobile, flex on larger screens */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4 lg:flex lg:flex-shrink-0">
+          {/* Below the greeting at every width: beside it, the labels were cut and the greeting squeezed. */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4">
             <StatCard title={t('totalTrips')} value={totalBookings} icon={Ticket} />
             <StatCard title={t('upcoming')} value={upcomingCount} icon={Calendar} />
             <StatCard title={t('completed')} value={pastCount} icon={Compass} />

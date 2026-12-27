@@ -466,7 +466,7 @@ export default function Footer() {
                 <>
                   <h4 className="font-semibold text-base mb-2 text-slate-900">{t('newsletter')}</h4>
                   <p className="text-xs text-slate-500 mb-3">{t('newsletterDesc')}</p>
-                  <form onSubmit={handleSubscribe} className="space-y-3">
+                  <form method="post" onSubmit={handleSubscribe} className="space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                       <input
                         type="email"
