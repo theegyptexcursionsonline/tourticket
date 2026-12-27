@@ -52,7 +52,7 @@ const STAFF: Record<string, Need> = {
   'admin/tours/options': { any: ['manageTours', 'manageBookings'] },
   'admin/translate': content, 'admin/translate/status': content, 'admin/translate/stream': content,
   'admin/trash': ['manageTours', 'manageContent'],
-  'admin/users': users, 'admin/users/[id]': users,
+  'admin/users': users, 'admin/users/[id]': users, 'admin/users/[id]/confirm-address': users,
   'tours/[tourId]/booking-options': tours,
   'upload': content, 'uploadhero': content,
   'POST categories': content, 'PUT categories/[id]': content, 'DELETE categories/[id]': content,
@@ -62,7 +62,7 @@ const ANY_STAFF = ['admin/auth/me', 'admin/2fa'];
 /** Signed-in customers, for their own records. */
 const CUSTOMER = [
   'auth/me', 'auth/platform-session', 'bookings/[id]', 'bookings/[id]/cancel', 'tours/[tourId]/reviews/check',
-  'user/bookings', 'user/cart', 'user/change-password', 'user/profile', 'user/wishlist',
+  'user/address-code', 'user/bookings', 'user/cart', 'user/change-password', 'user/profile', 'user/wishlist',
   'PUT reviews/[id]', 'DELETE reviews/[id]', 'POST tours/[tourId]/reviews', 'GET bookings',
 ];
 /** Other systems, each with its own key. No session of ours opens these. */

@@ -69,6 +69,8 @@ export interface IUser extends Document {
   isGuestProfile: boolean; // Passwordless booking profile, safe to claim only through strict auth flows
   photoURL?: string; // Optional profile photo URL retained from legacy records.
   emailVerified?: boolean; // Email ownership verification status.
+  /** Set when a colleague confirmed the address by hand (app/api/admin/users/[id]/confirm-address). Never sent to a page. */
+  addressConfirmedByStaff?: { by: string; name: string; at: Date; check: string; reason: string };
   createdAt: Date;
   role: AdminRole;
   permissions: AdminPermission[];
@@ -172,6 +174,10 @@ const UserSchema: Schema<IUser> = new Schema({
   emailVerified: {
     type: Boolean,
     default: false,
+  },
+  addressConfirmedByStaff: {
+    type: new Schema({ by: String, name: String, at: Date, check: String, reason: String }, { _id: false }),
+    select: false,
   },
   role: {
     type: String,

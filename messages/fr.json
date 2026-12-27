@@ -1511,7 +1511,12 @@
       "send": "M’envoyer le lien",
       "sending": "Envoi…",
       "sent": "Consultez {email}. Ouvrez le lien et choisissez un mot de passe : votre adresse sera confirmée.",
-      "failed": "L’e-mail n’a pas pu être envoyé. Veuillez patienter quelques minutes, puis réessayer."
+      "failed": "L’e-mail n’a pas pu être envoyé. Veuillez patienter quelques minutes, puis réessayer.",
+      "noMailbox": "Je n’ai pas accès à cette boîte mail",
+      "readCode": "Contactez notre équipe et donnez-lui ce code. Elle vous posera une question sur une réservation pour vérifier votre identité. Le code change toutes les 10 minutes.",
+      "newCode": "Afficher le code actuel",
+      "contactTeam": "Contacter notre équipe",
+      "codeFailed": "Le code n’a pas pu être affiché. Veuillez réessayer dans quelques minutes."
     }
   },
   "interestsPage": {

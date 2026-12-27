@@ -1511,7 +1511,12 @@
       "send": "Link zusenden",
       "sending": "Wird gesendet…",
       "sent": "Sehen Sie in {email} nach. Öffnen Sie den Link und wählen Sie ein Passwort: Damit ist Ihre Adresse bestätigt.",
-      "failed": "Die E-Mail konnte nicht gesendet werden. Bitte warten Sie einige Minuten und versuchen Sie es erneut."
+      "failed": "Die E-Mail konnte nicht gesendet werden. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
+      "noMailbox": "Ich kann dieses Postfach nicht öffnen",
+      "readCode": "Wenden Sie sich an unser Team und nennen Sie diesen Code. Zur Sicherheit fragen wir nach einer Buchung. Der Code wechselt alle 10 Minuten.",
+      "newCode": "Aktuellen Code anzeigen",
+      "contactTeam": "Unser Team kontaktieren",
+      "codeFailed": "Der Code konnte nicht angezeigt werden. Bitte versuchen Sie es in einigen Minuten erneut."
     }
   },
   "interestsPage": {

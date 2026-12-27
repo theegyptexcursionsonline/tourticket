@@ -1511,7 +1511,12 @@
       "send": "Enviarme el enlace",
       "sending": "Enviando…",
       "sent": "Revisa {email}. Abre el enlace y elige una contraseña: así se confirma tu dirección.",
-      "failed": "No se pudo enviar el correo. Espera unos minutos e inténtalo de nuevo."
+      "failed": "No se pudo enviar el correo. Espera unos minutos e inténtalo de nuevo.",
+      "noMailbox": "No puedo abrir este correo",
+      "readCode": "Contacta con nuestro equipo y léeles este código. Te preguntarán por una reserva para comprobar que eres tú. El código cambia cada 10 minutos.",
+      "newCode": "Mostrar el código actual",
+      "contactTeam": "Contactar con nuestro equipo",
+      "codeFailed": "No se pudo mostrar el código. Inténtalo de nuevo en unos minutos."
     }
   },
   "interestsPage": {

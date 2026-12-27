@@ -12,6 +12,8 @@ jest.mock('next-intl', () => ({
   },
 }));
 
+jest.mock('@/i18n/routing', () => ({ Link: ({ children, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...rest}>{children}</a> }));
+
 import ConfirmAddressNotice from '../account/ConfirmAddressNotice';
 import en from '@/messages/en.json';
 import ar from '@/messages/ar.json';
@@ -37,17 +39,17 @@ it.each(Object.keys(all) as (keyof typeof all)[])('says what to do in %s, and ne
   expect(container.textContent).not.toMatch(/\d/);
   fireEvent.click(screen.getByRole('button', { name: words.send }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('guest@example.test'));
-  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: words.send })).not.toBeInTheDocument();
   if (locale !== 'en') expect(Object.values(words)).not.toEqual(expect.arrayContaining([en.account.confirmAddress.title]));
 });
 
 it('asks for the password link once per press, for this address', async () => {
   answer(true);
   show();
-  const button = screen.getByRole('button');
+  const button = screen.getByRole('button', { name: en.account.confirmAddress.send });
   fireEvent.click(button);
   fireEvent.click(button);
-  await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Email me|Sending/ })).not.toBeInTheDocument());
   expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(global.fetch).toHaveBeenCalledWith('/api/auth/forgot-password', expect.objectContaining({ body: JSON.stringify({ email: 'guest@example.test', locale: 'en' }) }));
 });
@@ -55,7 +57,28 @@ it('asks for the password link once per press, for this address', async () => {
 it('says so when it could not be sent, and lets the guest try again', async () => {
   answer(false);
   show();
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: en.account.confirmAddress.send }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(en.account.confirmAddress.failed));
-  expect(screen.getByRole('button')).toBeEnabled();
+  expect(screen.getByRole('button', { name: en.account.confirmAddress.send })).toBeEnabled();
+});
+
+it.each(Object.keys(all) as (keyof typeof all)[])('shows a guest without the mailbox a code to read out, only when asked, in %s', async (locale) => {
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ addressCode: '012345' }) })) as unknown as typeof fetch;
+  const words = all[locale].account.confirmAddress;
+  show(locale);
+  expect(global.fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: words.noMailbox }));
+  expect(await screen.findByTestId('address-code')).toHaveTextContent('012 345');
+  expect(screen.getByText(words.readCode)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: words.contactTeam })).toHaveAttribute('href', '/contact');
+  expect(global.fetch).toHaveBeenCalledWith('/api/user/address-code', { cache: 'no-store' });
+});
+
+it('says so when the code cannot be shown, and lets the guest try again', async () => {
+  answer(false);
+  global.fetch = jest.fn(async () => ({ ok: false, json: async () => ({}) })) as unknown as typeof fetch;
+  show();
+  fireEvent.click(screen.getByRole('button', { name: en.account.confirmAddress.noMailbox }));
+  expect(await screen.findByText(new RegExp(en.account.confirmAddress.codeFailed))).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: en.account.confirmAddress.newCode })).toBeEnabled();
 });

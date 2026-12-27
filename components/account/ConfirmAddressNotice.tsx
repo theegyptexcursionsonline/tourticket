@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { MailCheck } from 'lucide-react';
+import { Link } from '@/i18n/routing';
 
 /**
  * Shown to every account whose address is not confirmed. It says neither that a
@@ -17,6 +18,20 @@ export default function ConfirmAddressNotice({ email }: { email: string }) {
   const t = useTranslations('account');
   const locale = useLocale();
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+
+  const [code, setCode] = useState<string | null | 'loading' | 'failed'>(null);
+
+  // For a guest who cannot open the mailbox: read out to our team, who check the person as well.
+  const showCode = async () => {
+    setCode('loading');
+    try {
+      const response = await fetch('/api/user/address-code', { cache: 'no-store' });
+      const result = await response.json();
+      setCode(response.ok && result.addressCode ? result.addressCode : 'failed');
+    } catch {
+      setCode('failed');
+    }
+  };
 
   const send = async () => {
     setState('sending');
@@ -41,6 +56,25 @@ export default function ConfirmAddressNotice({ email }: { email: string }) {
           <p role="status" className="mt-1 break-words text-sm text-slate-600">
             {state === 'sent' ? t('confirmAddress.sent', { email }) : state === 'failed' ? t('confirmAddress.failed') : t('confirmAddress.how')}
           </p>
+          {code === null || code === 'loading' ? (
+            <button type="button" onClick={showCode} disabled={code === 'loading'} className="mt-1 min-h-[44px] text-start text-sm font-medium text-blue-700 underline underline-offset-2 disabled:opacity-60">
+              {t('confirmAddress.noMailbox')}
+            </button>
+          ) : (
+            <div role="status" className="mt-3 text-sm text-slate-600">
+              {code === 'failed' ? t('confirmAddress.codeFailed') : (
+                <>
+                  <p>{t('confirmAddress.readCode')}</p>
+                  <p dir="ltr" data-testid="address-code" className="my-1 text-2xl font-bold tabular-nums tracking-widest text-slate-900 rtl:text-right">{code.slice(0, 3)} {code.slice(3)}</p>
+                </>
+              )}
+              <div className="flex flex-wrap gap-x-5">
+                {/* A new tab, so the code stays on the screen. */}
+                <Link href="/contact" target="_blank" className="inline-flex min-h-[44px] items-center font-medium text-blue-700 underline underline-offset-2">{t('confirmAddress.contactTeam')}</Link>
+                <button type="button" onClick={showCode} className="min-h-[44px] font-medium text-blue-700 underline underline-offset-2">{t('confirmAddress.newCode')}</button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       {state !== 'sent' && (

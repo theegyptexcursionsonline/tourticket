@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import withAuth from '@/components/admin/withAuth';
-import { Users, Mail, Calendar, BookOpen, TrendingUp, Activity, UserX, Loader2, Search, X, RefreshCw } from 'lucide-react';
+import { Users, Mail, Calendar, BookOpen, TrendingUp, Activity, UserX, Loader2, Search, X, RefreshCw, MailCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ConfirmAddressDialog from '@/components/admin/ConfirmAddressDialog';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import type { LucideIcon } from 'lucide-react';
 
@@ -19,6 +20,9 @@ interface User {
   phone?: string;
   isActive?: boolean;
   deactivatedAt?: string;
+  role?: string;
+  emailVerified?: boolean;
+  isGuestProfile?: boolean;
 }
 
 interface UserStats {
@@ -30,6 +34,10 @@ interface UserStats {
 
 // Legacy machine identifiers and other non-human names are long alphanumeric strings.
 const looksLikeUid = (name: string) => /^[a-zA-Z0-9]{20,}$/.test(name.replace(/\s/g, ''));
+
+/** A guest who can sign in and whose address nobody has confirmed. The address itself checks again. */
+const awaitsConfirmation = (user: User) =>
+  user.role === 'customer' && user.emailVerified !== true && user.isGuestProfile !== true && user.isActive !== false;
 
 const StatCard = ({ icon: Icon, title, value, subtitle, color = "slate" }: {
   icon: LucideIcon;
@@ -64,6 +72,7 @@ const UsersPage = () => {
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [confirming, setConfirming] = useState<User | null>(null);
   const { token } = useAdminAuth();
 
   const computeStats = useCallback((data: User[]): UserStats => {
@@ -143,6 +152,8 @@ const UsersPage = () => {
       return name.includes(q) || email.includes(q) || id.includes(q);
     });
   }, [users, searchQuery]);
+
+  const closeConfirming = useCallback(() => setConfirming(null), []);
 
   const handleDeactivateUser = async (userId: string, userEmail: string) => {
     const userName = users.find(u => u._id === userId);
@@ -402,6 +413,17 @@ const UsersPage = () => {
                                 </span>
                               )}
                             </div>
+                            {awaitsConfirmation(user) && (
+                              <button
+                                type="button"
+                                onClick={() => setConfirming(user)}
+                                aria-label={`Address not confirmed: confirm it for ${displayName}`}
+                                className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 sm:min-h-8"
+                              >
+                                <MailCheck className="h-4 w-4" aria-hidden="true" />
+                                Address not confirmed
+                              </button>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -463,6 +485,20 @@ const UsersPage = () => {
           </div>
         )}
       </div>
+      {confirming && (
+        <ConfirmAddressDialog
+          userId={confirming._id}
+          name={getUserDisplayName(confirming)}
+          email={confirming.email}
+          headers={{ Authorization: `Bearer ${token}` }}
+          onClose={closeConfirming}
+          onConfirmed={(message) => {
+            toast.success(message);
+            setUsers((all) => all.map((user) => (user._id === confirming._id ? { ...user, emailVerified: true } : user)));
+            closeConfirming();
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -1511,7 +1511,12 @@
       "send": "Email me the link",
       "sending": "Sending…",
       "sent": "Check {email}. Open the link and choose a password: that confirms your address.",
-      "failed": "The email could not be sent. Please wait a few minutes and try again."
+      "failed": "The email could not be sent. Please wait a few minutes and try again.",
+      "noMailbox": "I can’t open this mailbox",
+      "readCode": "Contact our team and read out this code. They will ask about a booking to make sure it is you. The code changes every 10 minutes.",
+      "newCode": "Show the current code",
+      "contactTeam": "Contact our team",
+      "codeFailed": "The code could not be shown. Please try again in a few minutes."
     }
   },
   "interestsPage": {

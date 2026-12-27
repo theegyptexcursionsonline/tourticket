@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   await dbConnect();
   try {
-    const users = await User.find({}).select('name firstName lastName email createdAt authProvider phone isActive deactivatedAt').sort({ createdAt: -1 }).lean();
+    const users = await User.find({}).select('name firstName lastName email createdAt authProvider phone isActive deactivatedAt role emailVerified isGuestProfile').sort({ createdAt: -1 }).lean();
 
     // One grouped read; this used to be one query per person.
     const counts = await Booking.aggregate<{ _id: unknown; count: number }>([
