@@ -9,6 +9,7 @@ import enMessages from '@/messages/en.json';
 import esMessages from '@/messages/es.json';
 import frMessages from '@/messages/fr.json';
 import { safeLocalStorage } from '@/lib/browserStorage';
+import { EARLY_CURRENCY_EVENT, earlyCurrencyShown, languageArrived } from '@/lib/earlyChoices';
 
 // --- Interface Definitions ---
 interface SettingsContextType {
@@ -244,6 +245,27 @@ export function SettingsProvider({
   const [selectedLanguage, setSelectedLanguage] = usePersistentState<Language>('selectedLanguage', localeLanguage);
   const [exchangeRates, setExchangeRates] = useState<{ [key: string]: number }>({});
   const [isLoading, setIsLoading] = useState(false);
+
+  // A currency chosen before this code arrived, or in the plain menu that was still open then.
+  useEffect(() => {
+    const keep = (code: string | undefined) => {
+      const currency = currencies.find((entry) => entry.code === code);
+      if (currency) queueMicrotask(() => setSelectedCurrency(currency));
+    };
+    const onEarlyChoice = (event: Event) => keep((event as CustomEvent<Currency>).detail?.code);
+    window.addEventListener(EARLY_CURRENCY_EVENT, onEarlyChoice);
+    keep(document.documentElement.dataset.earlyCurrency);
+    return () => window.removeEventListener(EARLY_CURRENCY_EVENT, onEarlyChoice);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page: the setter only wraps state
+  }, []);
+
+  useEffect(() => {
+    if (document.documentElement.dataset.earlyCurrency === selectedCurrency.code) earlyCurrencyShown();
+  }, [selectedCurrency.code]);
+
+  useEffect(() => {
+    if (initialLocale) languageArrived(initialLocale);
+  }, [initialLocale]);
 
   // Fetch exchange rates on mount and every hour
   useEffect(() => {

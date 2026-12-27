@@ -28,6 +28,8 @@ import EEOVoiceConcierge from '@/components/EEOVoiceConcierge';
 import { StorefrontThemeProvider } from '@/contexts/StorefrontThemeContext';
 import { STOREFRONT_THEME_BOOTSTRAP } from '@/lib/storefrontTheme';
 import { filterVisibleTaxonomyEntries } from '@/lib/utils/taxonomy';
+import EarlyChoices from '@/components/shared/EarlyChoices';
+import { earlyChoicesScript } from '@/lib/earlyChoices';
 import { mobileAppStores } from '@/lib/config/mobileApp';
 
 const inter = Inter({ subsets: ["latin"], variable: '--font-inter' });
@@ -206,6 +208,7 @@ export default async function LocaleLayout({
           id="storefront-theme-bootstrap"
           dangerouslySetInnerHTML={{ __html: STOREFRONT_THEME_BOOTSTRAP }}
         />
+        <script id="early-choices" dangerouslySetInnerHTML={{ __html: earlyChoicesScript() }} />
       </head>
       <body className={`${inter.variable} ${almarai.variable} ${fontClass} storefront-theme`} suppressHydrationWarning>
         <StorefrontThemeProvider>
@@ -227,6 +230,7 @@ export default async function LocaleLayout({
                 <WishlistProvider>
                   <NavDataProvider destinations={destinations} categories={categories}>
                     {children}
+                    <EarlyChoices />
                     <CartSidebar />
                     <WishlistSidebar />
                     <AppToaster direction={dir} />

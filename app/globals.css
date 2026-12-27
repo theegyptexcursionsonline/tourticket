@@ -1126,3 +1126,12 @@ html[data-storefront-theme="dark"] body.storefront-theme :where([class~="placeho
 @media (prefers-reduced-motion: reduce) {
   .offer-sheen-auto { animation: none; }
 }
+
+/* A currency chosen before the page's code has arrived shows at once (lib/earlyChoices.ts). */
+html[data-early-currency] .early-currency-label > * {
+  display: none;
+}
+html[data-early-currency] .early-currency-label::before {
+  content: var(--early-currency);
+  font-weight: 700;
+}

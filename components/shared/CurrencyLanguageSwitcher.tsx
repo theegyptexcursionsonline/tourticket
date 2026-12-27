@@ -1,14 +1,16 @@
 // components/shared/CurrencyLanguageSwitcher.tsx
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { X, Search, Globe, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '@/hooks/useSettings';
 import { Currency, Language } from '@/types';
 import { currencies, languages } from '@/utils/localization';
+import { useLocale } from 'next-intl';
 import { useRouter, usePathname } from '@/i18n/routing';
 import { routing } from '@/i18n/routing';
+import { EARLY_MENU_ID, languageArrived, markLanguageUnderway, takeEarlyMenuTap } from '@/lib/earlyChoices';
 
 // =================================================================
 // --- REUSABLE MODAL COMPONENT ---
@@ -126,6 +128,8 @@ const SettingsModal = <T extends Item>({
   );
 };
 
+const noChanges = () => () => {};
+
 // =================================================================
 // --- MAIN SWITCHER COMPONENT ---
 // =================================================================
@@ -152,13 +156,24 @@ export default function CurrencyLanguageSwitcher({
     t
   } = useSettings();
 
+  const currentLocale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
+
+  // Until this code runs the buttons open the plain menus of EarlyChoices.
+  const isReady = useSyncExternalStore(noChanges, () => true, () => false);
+  useEffect(() => {
+    const tapped = takeEarlyMenuTap();
+    if (tapped === 'currency') queueMicrotask(() => setCurrencyModalOpen(true));
+    if (tapped === 'language') queueMicrotask(() => setLanguageModalOpen(true));
+  }, []);
 
   const handleLanguageSelect = (language: Language) => {
     setSelectedLanguage(language);
     // Navigate to the locale URL if it's a supported locale
     if (routing.locales.includes(language.code as (typeof routing.locales)[number])) {
+      markLanguageUnderway(language.code);
+      languageArrived(currentLocale); // choosing the language already shown opens nothing new
       router.replace(pathname, { locale: language.code });
     }
   };
@@ -172,6 +187,8 @@ export default function CurrencyLanguageSwitcher({
         {/* Currency Button */}
         <button
           onClick={() => setCurrencyModalOpen(true)}
+          data-early-menu="currency"
+          popoverTarget={isReady ? undefined : EARLY_MENU_ID.currency}
           disabled={isLoading}
           className={
             variant === 'header'
@@ -182,16 +199,18 @@ export default function CurrencyLanguageSwitcher({
           {isLoading ? (
             <Loader2 size={16} className="animate-spin" />
           ) : (
-            <>
+            <span className={`early-currency-label inline-flex items-center ${variant === 'header' ? 'gap-1.5' : ''}`}>
               <span className="font-bold">{selectedCurrency.symbol}</span>
               <span>{selectedCurrency.code}</span>
-            </>
+            </span>
           )}
         </button>
         
         {/* Language Button */}
         <button
           onClick={() => setLanguageModalOpen(true)}
+          data-early-menu="language"
+          popoverTarget={isReady ? undefined : EARLY_MENU_ID.language}
           className={
             variant === 'header'
               ? `${headerLinkClasses} ${baseButtonClasses} flex items-center gap-1.5 group ${isTransparent ? transparentBgClasses : ''}`
