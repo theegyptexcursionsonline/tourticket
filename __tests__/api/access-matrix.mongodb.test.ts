@@ -79,7 +79,7 @@ const MACHINE = [
 const OPEN = [
   'admin/login', 'admin/accept-invitation', 'algolia/sync', 'attraction-pages', 'attraction-pages/[slug]', 'attractions', 'attractions-interests',
   'auth/forgot-password', 'auth/login', 'auth/login/readiness', 'auth/logout', 'auth/reset-password', 'auth/signup', 'avatars/[name]',
-  'blog/[slug]/comments', 'blog/[slug]/like', 'blog/latest', 'booking/verify/[reference]', 'POST bookings', 'careers', 'catalogue/export',
+  'blog/[slug]/comments', 'blog/[slug]/like', 'blog/latest', 'blog/list', 'booking/verify/[reference]', 'POST bookings', 'careers', 'catalogue/export',
   'GET categories', 'GET categories/[id]', 'categories/pages', 'checkout', 'checkout/config', 'checkout/create-checkout-session', 'checkout/create-payment-intent',
   'checkout/receipt', 'checkout/session-status', 'contact', 'destinations', 'discounts/verify', 'hero-settings', 'interests', 'interests/[slug]',
   'GET mcp/support', 'mobile/v1/commerce/availability', 'mobile/v1/commerce/hold', 'mobile/v1/commerce/quote', 'v1/revenue/readiness', 'mobile-auth/reset-password', 'navigation/internal-links', 'reviews', 'GET reviews/[id]', 'search/algolia', 'search/live', 'search/tours',

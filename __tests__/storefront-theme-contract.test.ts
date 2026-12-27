@@ -49,8 +49,8 @@ describe('storefront dark-mode wiring', () => {
     const publicPages = listPageFiles(localeRoot);
 
     // 47 since the /ai-voice concierge showcase page joined the locale tree;
-    // 48 with the /technology showcase page.
-    expect(publicPages).toHaveLength(48);
+    // 48 with the /technology showcase page; 49 with the blog list's further pages.
+    expect(publicPages).toHaveLength(49);
     expect(read('app/[locale]/layout.tsx')).toContain('StorefrontThemeProvider');
     for (const page of publicPages) {
       const source = fs.readFileSync(page, 'utf8');
