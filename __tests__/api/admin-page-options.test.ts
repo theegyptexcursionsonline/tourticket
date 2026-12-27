@@ -131,6 +131,18 @@ describe('GET /api/admin/pages/options', () => {
     });
   });
 
+  it('offers an English trip that has a German translation', async () => {
+    const row = { isPublished: true, bookingOptions: [] };
+    mockLean.mockResolvedValue([
+      { ...row, _id: 'a', title: 'Giza Pyramids', slug: 'giza', translations: { de: { title: 'Pyramiden von Gizeh' } } },
+      { ...row, _id: 'b', title: 'Memphis and Mit Rahina', slug: 'memphis', translations: { de: { title: 'Memphis und Mit Rahina' } } },
+      { ...row, _id: 'c', title: 'Ausflug mit Abholung', slug: 'ausflug' },
+    ]);
+    const { GET } = await import('@/app/api/admin/pages/options/route');
+    const body = await (await GET({ url: 'https://x.example/api/admin/pages/options?kind=tours&q=i' } as never)).json();
+    expect(body.data.map((tour: { slug: string }) => tour.slug)).toEqual(['giza', 'memphis']);
+  });
+
   it('searches by exact Tour ID without removing tenant isolation', async () => {
     const { GET } = await import('@/app/api/admin/pages/options/route');
     const tourId = '64b64c9bfc13ae1f19e8a001';

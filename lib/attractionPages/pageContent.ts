@@ -8,6 +8,7 @@ import AttractionPage from '@/lib/models/AttractionPage';
 import Tour from '@/lib/models/Tour';
 import Category from '@/lib/models/Category';
 import Destination from '@/lib/models/Destination';
+import { attractionTourSelect, toAttractionTourPayload } from '@/lib/content/storefrontTourPayload';
 import { escapeRegex } from '@/lib/utils/escapeRegex';
 import { attractionPagePath, contentPath } from '@/lib/content/contentUrl';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
@@ -46,6 +47,15 @@ export function localizeAttractionTours<T extends LeanRecord>(tours: T[], locale
   return tours.map((tour) => localizeTour(tour as Parameters<typeof localizeTour>[0], locale) as unknown as T);
 }
 
+/** The trips of a page as its cards need them, in the page's language. */
+export async function resolveAttractionPageCards(page: PageLike, locale: string) {
+  const { tours, totalTours } = await resolveAttractionPageTours(page, attractionTourSelect(locale));
+  return {
+    tours: JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale).map(toAttractionTourPayload))) as LeanRecord[],
+    totalTours,
+  };
+}
+
 const TOUR_SORT = { isFeatured: -1 as const, rating: -1 as const, bookings: -1 as const };
 
 interface PageLike {
@@ -63,8 +73,10 @@ interface PageLike {
  * 1. Admin-curated tours (linkedTourIds) — exact list, admin order.
  * 2. Tours referencing the page (attractions/interests) or its linked category.
  * 3. Keyword/title fallback, then featured tours, so the page never renders empty.
+ *
+ * `fields` keeps the read to what the caller sends on; empty reads whole records.
  */
-export async function resolveAttractionPageTours(page: PageLike) {
+export async function resolveAttractionPageTours(page: PageLike, fields = '') {
   await dbConnect();
 
   const curatedIds = (page.linkedTourIds || []).filter((id) => Types.ObjectId.isValid(String(id)));
@@ -74,7 +86,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
       isPublished: true,
       ...DEFAULT_TENANT_FILTER,
     })
-      .populate(TOUR_CARD_POPULATE)
+      .select(fields).populate(TOUR_CARD_POPULATE)
       .lean();
     const order = new Map(curatedIds.map((id, index) => [String(id), index]));
     curated.sort((a, b) => (order.get(String(a._id)) ?? 0) - (order.get(String(b._id)) ?? 0));
@@ -96,7 +108,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
       ],
     };
     const [tours, totalTours] = await Promise.all([
-      Tour.find(filter).populate(TOUR_CARD_POPULATE).sort(TOUR_SORT).limit(60).lean(),
+      Tour.find(filter).select(fields).populate(TOUR_CARD_POPULATE).sort(TOUR_SORT).limit(60).lean(),
       Tour.countDocuments(filter),
     ]);
     return { tours: tours as unknown as LeanRecord[], totalTours };
@@ -109,7 +121,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
     ...DEFAULT_TENANT_FILTER,
   };
   const direct = await Tour.find(directFilter)
-    .populate(TOUR_CARD_POPULATE)
+    .select(fields).populate(TOUR_CARD_POPULATE)
     .sort(TOUR_SORT)
     .limit(60)
     .lean();
@@ -135,7 +147,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
     const matched = await Tour.find({
       $and: [{ isPublished: true }, DEFAULT_TENANT_FILTER, { $or: searchQueries }],
     })
-      .populate(TOUR_CARD_POPULATE)
+      .select(fields).populate(TOUR_CARD_POPULATE)
       .sort(TOUR_SORT)
       .limit(50)
       .lean();
@@ -150,7 +162,7 @@ export async function resolveAttractionPageTours(page: PageLike) {
     isFeatured: true,
     ...DEFAULT_TENANT_FILTER,
   })
-    .populate(TOUR_CARD_POPULATE)
+    .select(fields).populate(TOUR_CARD_POPULATE)
     .sort({ rating: -1, bookings: -1 })
     .limit(20)
     .lean();

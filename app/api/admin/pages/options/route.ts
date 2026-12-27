@@ -9,7 +9,7 @@ import Destination from '@/lib/models/Destination';
 import { requireAdminAuth } from '@/lib/auth/adminAuth';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { findMatchingTourOptionIds } from '@/lib/admin/tourOptionIdentifiers';
-import { hasGermanLikeContent, selectLocalizedTours, TOUR_LOCALE_FIELDS } from '@/lib/i18n/localizedCollections';
+import { isGermanOnlyTour, selectLocalizedTours } from '@/lib/i18n/localizedCollections';
 import { SYSTEM_PARENT_PAGES } from '@/lib/content/contentNavigation';
 
 const LIMIT = 20;
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
       const visibleTours = ids
         ? tours
         : selectLocalizedTours(tours as unknown as Array<Record<string, unknown>>, 'en')
-            .filter((tour) => !hasGermanLikeContent(tour, TOUR_LOCALE_FIELDS))
+            .filter((tour) => !isGermanOnlyTour(tour))
             .slice(0, LIMIT);
       return NextResponse.json({
         success: true,

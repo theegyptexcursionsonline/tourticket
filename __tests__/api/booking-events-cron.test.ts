@@ -1,5 +1,6 @@
 import dbConnect from '@/lib/dbConnect';
 import { verifyCron } from '@/lib/auth/verifyCron';
+import { ensureLiveIndexesOnce } from '@/lib/db/liveIndexes';
 import { runBookingEventMaintenance } from '@/lib/integrations/bookingEventMaintenance';
 
 jest.mock('next/server', () => ({
@@ -10,6 +11,7 @@ jest.mock('next/server', () => ({
 }));
 jest.mock('@/lib/dbConnect', () => jest.fn().mockResolvedValue(undefined));
 jest.mock('@/lib/auth/verifyCron', () => ({ verifyCron: jest.fn() }));
+jest.mock('@/lib/db/liveIndexes', () => ({ ensureLiveIndexesOnce: jest.fn().mockResolvedValue([]) }));
 jest.mock('@/lib/integrations/bookingEventMaintenance', () => ({ runBookingEventMaintenance: jest.fn() }));
 
 const auth = verifyCron as jest.Mock;
@@ -28,6 +30,7 @@ describe('booking-event cron route', () => {
     await expect(GET({} as never)).resolves.toMatchObject({ status: 503 });
     expect(connect).not.toHaveBeenCalled();
     expect(maintain).not.toHaveBeenCalled();
+    expect(ensureLiveIndexesOnce).not.toHaveBeenCalled();
   });
 
   it('returns success only when reconciliation and delivery have no failed or uncertain work', async () => {
@@ -46,5 +49,6 @@ describe('booking-event cron route', () => {
     await expect(GET({} as never)).resolves.toMatchObject({ status: 200, body: { success: true } });
     await expect(GET({} as never)).resolves.toMatchObject({ status: 502, body: { success: false } });
     expect(connect).toHaveBeenCalledTimes(2);
+    expect(ensureLiveIndexesOnce).toHaveBeenCalledTimes(2);
   });
 });

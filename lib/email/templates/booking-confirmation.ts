@@ -1,7 +1,7 @@
 import type { EmailSpec, EmailTableSection } from '../layout';
 import type { BookingEmailData } from '../type';
 import {
-  brandOf, guestSummary, humanizeCountdown, money, pickupSection, rows, sections, siteUrl,
+  brandOf, guestSummary, humanizeCountdown, money, pickupSection, rows, sections, bookingPageUrl,
   whatsappLine, type WithBrand,
 } from './shared';
 
@@ -47,7 +47,7 @@ function pricingTable(data: BookingConfirmationInput): EmailTableSection | null 
 }
 
 export function bookingConfirmation(data: BookingConfirmationInput): EmailSpec {
-  const bookingsUrl = siteUrl(data, '/user/bookings');
+  const bookingsUrl = bookingPageUrl(data, data.bookingId);
   const countdown = humanizeCountdown(data.timeUntil);
 
   // No email address: the customer is reading this at it, so printing it back

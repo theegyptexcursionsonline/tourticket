@@ -5,7 +5,7 @@
  * this file can send mail.
  */
 import { renderEmailTemplate } from '@/lib/email/render';
-import { contrastRatio, renderEmail, safeUrl, type EmailSpec } from '@/lib/email/layout';
+import { contrastRatio, DARK_TONE, renderEmail, safeUrl, type EmailSpec } from '@/lib/email/layout';
 import { ALL_TYPES, SAMPLES } from '../sampleData';
 import type { EmailType } from '@/lib/email/type';
 
@@ -362,3 +362,46 @@ function makeSpec(primaryColor: string, dir: 'ltr' | 'rtl' = 'ltr'): EmailSpec {
     footerReason: 'You are receiving this because you booked with us.',
   };
 }
+
+describe('one brand with the app service', () => {
+  const render = (type: EmailType, over: Record<string, unknown> = {}) =>
+    renderEmailTemplate(type, { ...SAMPLES[type].data, ...over });
+
+  it.each(Object.entries(DARK_TONE))('keeps the %s status readable on the dark card', (tone, colour) => {
+    expect(contrastRatio(colour, '#0e2132')).toBeGreaterThanOrEqual(4.5);
+    expect(render('welcome').html).toContain(`.tone-${tone} { color:${colour} !important; }`);
+  });
+
+  it('gives the status line and the written-out link their dark colours', () => {
+    const { html } = render('password-reset');
+    expect(html).toContain('<div class="tone-warning"');
+    expect(html).toMatch(/Or open: .*class="t-muted">https:/);
+  });
+
+  it('rounds its panels: a collapsed table cannot', () => {
+    const { html } = render('booking-confirmation');
+    expect(html).toContain('border-collapse:separate');
+    expect(html).not.toContain('border-collapse:collapse');
+  });
+
+  it.each(['booking-confirmation', 'payment-confirmation', 'trip-reminder'] as const)(
+    'leads %s to the booking itself, which needs no sign-in',
+    (type) => {
+      const link = 'View my booking: https://egypt-excursionsonline.com';
+      expect(render(type).text).toContain(`${link}/booking/verify/EEO-10421`);
+      // Without a reference that page finds nothing.
+      expect(render(type, { bookingId: '66f0c0ffee0123456789abcd' }).text).toContain(`${link}/user/bookings`);
+      // It knows EEO's own bookings only, and another brand never shows EEO's address.
+      expect(render(type, { baseUrl: 'https://brand.example' }).text).toContain('View my booking: https://brand.example/user/bookings');
+    },
+  );
+
+  it.each([
+    ['activated', 'Your admin access was restored'],
+    ['deactivated', 'Your admin access was paused'],
+    ['permissions_updated', 'Your admin permissions changed'],
+    ['deleted', 'Your admin access was removed'],
+  ])('writes the subject of an access change in words (%s)', (action, subject) => {
+    expect(render('admin-access-update', { action }).subject).toBe(subject);
+  });
+});

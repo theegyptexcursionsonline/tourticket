@@ -34,7 +34,7 @@ describe('trip cards on attraction and catalogue pages follow the page language'
 
   it('both page loaders pass their trips through it', () => {
     for (const file of ['app/[locale]/attraction/[slug]/AttractionDetailContent.tsx', 'app/[locale]/category/[category-name]/CataloguePageContent.tsx']) {
-      expect(readFileSync(join(process.cwd(), file), 'utf8')).toContain('tours: JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale))),');
+      expect(readFileSync(join(process.cwd(), file), 'utf8')).toContain('resolveAttractionPageCards(page as unknown as');
     }
   });
 });

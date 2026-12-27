@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '@/hooks/useSettings';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   Search,
   Grid,
@@ -122,53 +122,44 @@ function Badge({ children, className = '', icon: Icon }: {
   );
 }
 
+type SortOrder = 'newest' | 'updated' | 'price-asc' | 'price-desc';
+const SORT_ORDERS: SortOrder[] = ['newest', 'updated', 'price-asc', 'price-desc'];
+const PER_PAGE_CHOICES = [6, 12, 24, 50];
+const DEFAULT_PER_PAGE = 12;
 type TabFilter = 'all' | 'published' | 'draft' | 'featured' | 'archived';
 
 export function ToursListClient({ tours }: { tours: TourType[] }) {
   const { selectedCurrency } = useSettings();
   const CurrencyIcon = selectedCurrency.code === 'USD' ? DollarSign : Euro;
-  const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Get initial tab and page from URL or defaults
-  const initialTab = (searchParams.get('status') as TabFilter) || 'all';
+  // The view lives in the address, so coming back from a trip finds the same list again.
   const initialPage = parseInt(searchParams.get('page') || '1', 10);
+  const initialSort = searchParams.get('sort') as SortOrder | null;
+  const initialPerPage = Number(searchParams.get('show'));
 
-  const [activeTab, setActiveTab] = useState<TabFilter>(initialTab);
-  const [query, setQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<TabFilter>((searchParams.get('status') as TabFilter) || 'all');
+  const [query, setQuery] = useState(searchParams.get('q') || '');
   const [view, setView] = useState<'table' | 'cards'>('table');
-  const [sortBy, setSortBy] = useState<'newest' | 'updated' | 'price-asc' | 'price-desc'>('newest');
+  const [sortBy, setSortBy] = useState<SortOrder>(initialSort && SORT_ORDERS.includes(initialSort) ? initialSort : 'newest');
   const [editorFilter, setEditorFilter] = useState<string>(searchParams.get('editor') || '');
-  const [perPage, setPerPage] = useState(12);
-  const [page, setPage] = useState(initialPage);
+  const [perPage, setPerPage] = useState(PER_PAGE_CHOICES.includes(initialPerPage) ? initialPerPage : DEFAULT_PER_PAGE);
+  const [wantedPage, setPage] = useState(initialPage > 0 ? initialPage : 1);
 
-  // Update URL when tab or page changes
+  const viewQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    if (activeTab !== 'all') params.set('status', activeTab);
+    if (query.trim()) params.set('q', query.trim());
+    if (editorFilter) params.set('editor', editorFilter);
+    if (sortBy !== 'newest') params.set('sort', sortBy);
+    if (perPage !== DEFAULT_PER_PAGE) params.set('show', String(perPage));
+    if (wantedPage > 1) params.set('page', String(wantedPage));
+    return params.toString();
+  }, [activeTab, query, editorFilter, sortBy, perPage, wantedPage]);
+
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-
-    // Handle status parameter
-    if (activeTab === 'all') {
-      params.delete('status');
-    } else {
-      params.set('status', activeTab);
-    }
-
-    if (editorFilter) {
-      params.set('editor', editorFilter);
-    } else {
-      params.delete('editor');
-    }
-
-    // Handle page parameter
-    if (page === 1) {
-      params.delete('page');
-    } else {
-      params.set('page', page.toString());
-    }
-
-    const newUrl = params.toString() ? `?${params.toString()}` : '';
-    router.replace(`/admin/tours${newUrl}`, { scroll: false });
-  }, [activeTab, page, editorFilter, router, searchParams]);
+    window.history.replaceState(null, '', `${window.location.pathname}${viewQuery ? `?${viewQuery}` : ''}`);
+  }, [viewQuery]);
 
   const formatPrice = (p?: number) => {
     if (p === undefined || p === null) return '—';
@@ -177,11 +168,7 @@ export function ToursListClient({ tours }: { tours: TourType[] }) {
 
   // Helper function to build edit URL with preserved state
   const getEditUrl = (tourId: string) => {
-    const params = new URLSearchParams();
-    if (activeTab !== 'all') params.set('status', activeTab);
-    if (page !== 1) params.set('page', page.toString());
-    const queryString = params.toString();
-    return `/admin/tours/edit/${tourId}${queryString ? `?returnTo=${encodeURIComponent(`/admin/tours?${queryString}`)}` : ''}`;
+    return `/admin/tours/edit/${tourId}${viewQuery ? `?returnTo=${encodeURIComponent(`/admin/tours?${viewQuery}`)}` : ''}`;
   };
 
   const getPreviewUrl = (tour: TourType) => storefrontPreviewUrl(
@@ -248,12 +235,18 @@ export function ToursListClient({ tours }: { tours: TourType[] }) {
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
+  // An address, or a larger page size, can ask for a page the list no longer has.
+  const page = Math.min(wantedPage, totalPages);
   const paginated = filtered.slice((page - 1) * perPage, page * perPage);
 
-  // Reset page when filters change
+  // Back to the first page when a filter changes, but not when the list opens on the page it was left on.
+  const filterKey = [query, sortBy, activeTab, editorFilter].join('\n');
+  const shownFilterKey = useRef(filterKey);
   useEffect(() => {
+    if (shownFilterKey.current === filterKey) return;
+    shownFilterKey.current = filterKey;
     queueMicrotask(() => setPage(1));
-  }, [query, sortBy, activeTab, editorFilter]);
+  }, [filterKey]);
 
   // Calculate counts for each tab
   const tabCounts = useMemo(() => {
@@ -437,10 +430,7 @@ export function ToursListClient({ tours }: { tours: TourType[] }) {
               onChange={(e) => setPerPage(Number(e.target.value))}
               className="px-3 py-1 border border-slate-300 rounded-lg bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              <option value={6}>6</option>
-              <option value={12}>12</option>
-              <option value={24}>24</option>
-              <option value={50}>50</option>
+              {PER_PAGE_CHOICES.map((count) => <option key={count} value={count}>{count}</option>)}
             </select>
             <span>per page</span>
           </div>
@@ -704,7 +694,7 @@ export function ToursListClient({ tours }: { tours: TourType[] }) {
             {/* Pagination Controls */}
             <div className="flex items-center gap-2">
               <button 
-                onClick={() => setPage((p) => Math.max(1, p - 1))} 
+                onClick={() => setPage(Math.max(1, page - 1))} 
                 disabled={page === 1} 
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-sm font-medium text-slate-700 hover:text-slate-900 shadow-sm disabled:shadow-none"
               >
@@ -743,7 +733,7 @@ export function ToursListClient({ tours }: { tours: TourType[] }) {
               </div>
               
               <button 
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))} 
+                onClick={() => setPage(Math.min(totalPages, page + 1))} 
                 disabled={page === totalPages} 
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-sm font-medium text-slate-700 hover:text-slate-900 shadow-sm disabled:shadow-none"
               >

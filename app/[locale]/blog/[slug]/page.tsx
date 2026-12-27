@@ -3,6 +3,7 @@ import { blogRelatedPopulations } from '@/lib/content/blogReferences';
 import { notFound } from 'next/navigation';
 import dbConnect from '@/lib/dbConnect';
 import Blog from '@/lib/models/Blog';
+import { countBlogView } from '@/lib/blog/countView';
 import TourModel from '@/lib/models/Tour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
@@ -106,7 +107,7 @@ async function getBlogPost(slug: string) {
   }
 
   // increment views (fire-and-forget style)
-  Blog.findByIdAndUpdate(blog._id, { $inc: { views: 1 } }).catch(e => {
+  countBlogView(blog._id).catch(e => {
     console.error('increment view error:', e);
   });
 

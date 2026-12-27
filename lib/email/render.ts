@@ -29,7 +29,7 @@ const SUBJECTS: Record<EmailType, string> = {
   'enquiry-received': 'We have your message - {{enquiryReference}}',
   'admin-booking-alert': '📋 New Booking Alert - {{tourTitle}}',
   'admin-invite': "You've been invited to manage {{companyName}}",
-  'admin-access-update': 'Your admin access has been {{action}}',
+  'admin-access-update': '{{accessChange}}',
   'operator-booking-update': '🔔 Booking Updated - {{bookingId}} - {{tourTitle}}',
 };
 
@@ -71,6 +71,8 @@ export function renderEmailTemplate<T extends object>(type: EmailType, data: T):
   );
   const templateData = { ...defaultBrandData(baseUrl), ...overrides } as T & BrandDefaults;
   const spec = buildSpec(type, templateData);
+  // The same words as the headline: the action itself is a code word ("permissions_updated").
+  if (type === 'admin-access-update') Object.assign(templateData, { accessChange: spec.headline });
   const { html, text } = renderEmail(spec);
   const subject = TemplateEngine.generateSubject(SUBJECTS[type], templateData);
   return { subject, html, text };

@@ -289,6 +289,14 @@ const TONE_FILL: Record<NonNullable<EmailSpec['statusTone']>, string> = {
   neutral: '#0a2540',
 };
 
+/** The same four on the dark card. Values shared with eeo-backend's brand module. */
+export const DARK_TONE: Record<NonNullable<EmailSpec['statusTone']>, string> = {
+  positive: '#34d399',
+  warning: '#fbbf24',
+  negative: '#fca5a5',
+  neutral: '#c3d0dd',
+};
+
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const MAX_WIDTH = 600;
 /** Meets the 44px minimum tap target with room to spare. */
@@ -398,7 +406,8 @@ function head(spec: EmailSpec): string {
 <style>
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
   body { margin:0; padding:0; width:100% !important; }
-  table { border-collapse:collapse; }
+  /* Separate, not collapsed: a collapsed table draws its panels with square corners. */
+  table { border-collapse:separate; border-spacing:0; }
   img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
   a { color:${normalizeHex(spec.brand.primaryColor, LIGHT_PRIMARY)}; }
   /* Outlook resets — no border-radius dependence, no meaning in background images. */
@@ -436,6 +445,11 @@ function head(spec: EmailSpec): string {
     /* The logo keeps a light backing so a dark-ink mark cannot vanish, but it
        is sized to the mark rather than drawn as a plate. */
     .logo-cell { background-color:#ffffff !important; }
+    /* The status line, in the app service's dark tones: the light ones are 2:1 on the dark card. */
+    .tone-positive { color:${DARK_TONE.positive} !important; }
+    .tone-warning { color:${DARK_TONE.warning} !important; }
+    .tone-negative { color:${DARK_TONE.negative} !important; }
+    .tone-neutral { color:${DARK_TONE.neutral} !important; }
   }
 </style>
 </head>`;
@@ -468,7 +482,7 @@ function brandHeader(spec: EmailSpec, dir: EmailDirection): string {
     : '';
 
   return `<tr>
-    <td class="gutter" align="${startAlign(dir)}" style="padding:0 32px ${HEADER_GAP}px;">
+    <td class="gutter" align="center" style="padding:0 32px ${HEADER_GAP}px;">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="${dir}">
         <tr>
           ${mark}
@@ -482,8 +496,9 @@ function brandHeader(spec: EmailSpec, dir: EmailDirection): string {
 /** The status, as an eyebrow directly above the headline inside the card. */
 function statusEyebrow(spec: EmailSpec): string {
   if (!spec.statusLabel) return '';
-  const tone = TONE_FILL[spec.statusTone ?? 'neutral'];
-  return `<div style="font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:${escapeHtml(tone)};padding-bottom:6px;">${escapeHtml(spec.statusLabel)}</div>`;
+  const name = spec.statusTone ?? 'neutral';
+  const tone = TONE_FILL[name];
+  return `<div class="tone-${name}" style="font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:${escapeHtml(tone)};padding-bottom:6px;">${escapeHtml(spec.statusLabel)}</div>`;
 }
 
 function factBlock(facts: EmailFactBlock, dir: EmailDirection): string {
@@ -669,7 +684,7 @@ function ctaBlock(cta: EmailCta, dir: EmailDirection, brand: EmailBrand): string
     </tr></table>
     <!--<![endif]-->
     <div style="font-family:${FONT};font-size:14px;line-height:22px;color:${LIGHT.muted};padding-top:12px;" class="t-muted">
-Or open:<br>${ltrIsolate(`<a href="${safeHref}" style="color:${LIGHT.muted};">${safeHref}</a>`)}
+Or open: ${ltrIsolate(`<a href="${safeHref}" style="color:${LIGHT.muted};" class="t-muted">${safeHref}</a>`)}
     </div>
   </td></tr>`;
 }
@@ -708,7 +723,7 @@ function helpBlock(spec: EmailSpec, dir: EmailDirection): string {
   </td></tr>`;
 }
 
-function footer(spec: EmailSpec, dir: EmailDirection): string {
+function footer(spec: EmailSpec): string {
   const { brand } = spec;
   const parts = [
     // "All rights reserved." is boilerplate with no legal effect and cost a
@@ -723,7 +738,7 @@ function footer(spec: EmailSpec, dir: EmailDirection): string {
   }
 
   // On the page background, under the card — the same place eeo-backend puts it.
-  return `<tr><td class="gutter foot-pad t-faint" align="${startAlign(dir)}" style="padding:16px 32px 0 32px;font-family:${FONT};font-size:13px;line-height:20px;color:${LIGHT.faint};">
+  return `<tr><td class="gutter foot-pad t-faint" align="center" style="text-align:center;padding:16px 32px 0 32px;font-family:${FONT};font-size:13px;line-height:20px;color:${LIGHT.faint};">
     ${parts.join('<br>')}
   </td></tr>`;
 }
@@ -764,10 +779,10 @@ ${head(spec)}
           ${sections}
           ${spec.cta ? ctaBlock(spec.cta, dir, spec.brand) : ''}
           ${helpBlock(spec, dir)}
-          <tr><td style="padding:0 0 12px;font-size:0;line-height:0;">&nbsp;</td></tr>
+          <tr><td style="padding:0 0 6px;font-size:0;line-height:0;">&nbsp;</td></tr>
         </table>
       </td></tr>
-      ${footer(spec, dir)}
+      ${footer(spec)}
     </table>
   </td></tr>
 </table>

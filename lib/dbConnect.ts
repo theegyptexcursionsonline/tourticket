@@ -39,12 +39,21 @@ function loadModels() {
   }
 }
 
-const connectOptions: mongoose.ConnectOptions = {
+export const connectOptions: mongoose.ConnectOptions = {
   bufferCommands: false,
-  maxPoolSize: 5,
+  // A page asks its questions side by side (lib/content/taxonomyRead.ts), and the database is
+  // far away: with fewer connections than questions, or connections opened one at a time, the
+  // questions queue again and the first visitor after a quiet minute waits for all of them.
+  maxPoolSize: 12,
   minPoolSize: 0,
-  maxConnecting: 1,
-  maxIdleTimeMS: 60_000,
+  maxConnecting: 12,
+  // Below the 350 seconds after which the network drops a silent connection without a word.
+  maxIdleTimeMS: 240_000,
+  // Otherwise every server that starts asks the database for every index of every model, one
+  // after the other, on the connections the first visitor is waiting for. In production the
+  // five-minute housekeeping job does it instead (lib/db/liveIndexes.ts).
+  autoIndex: process.env.NODE_ENV !== 'production',
+  autoCreate: process.env.NODE_ENV !== 'production',
   serverSelectionTimeoutMS: 10_000,
   connectTimeoutMS: 10_000,
   socketTimeoutMS: 45_000,

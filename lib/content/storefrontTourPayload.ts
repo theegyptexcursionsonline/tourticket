@@ -131,6 +131,24 @@ export function toCategoryTourPayload(tour: UnknownRecord): UnknownRecord {
   };
 }
 
+/**
+ * Database projection for the trips of an attraction or catalogue page: the category page's
+ * fields and the two its cards add, with the words of the page's own language only.
+ */
+export const attractionTourSelect = (locale: string) =>
+  CATEGORY_TOUR_SELECT.replace(/\btranslations\b/, `translations.${locale}`) + ' difficulty createdAt';
+
+/** What those cards draw and sort by. Whole records made one page 2.7 MB in five languages. */
+export function toAttractionTourPayload(tour: UnknownRecord): UnknownRecord {
+  return {
+    ...toCategoryTourPayload(tour),
+    destination: tour.destination,
+    category: tour.category,
+    difficulty: tour.difficulty,
+    createdAt: tour.createdAt,
+  };
+}
+
 /** Compact card/search payload for the all-tours client grid. */
 export function toToursIndexPayload(tour: UnknownRecord): UnknownRecord {
   const destination = compactTaxonomyRef(tour.destination);

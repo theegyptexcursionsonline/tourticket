@@ -1,6 +1,6 @@
 import type { EmailSpec } from '../layout';
 import type { TripReminderData } from '../type';
-import { brandOf, rows, sections, siteUrl, whatsappLine, type WithBrand } from './shared';
+import { brandOf, rows, sections, bookingPageUrl, whatsappLine, type WithBrand } from './shared';
 
 export function tripReminder(data: WithBrand<TripReminderData>): EmailSpec {
   return {
@@ -33,7 +33,7 @@ export function tripReminder(data: WithBrand<TripReminderData>): EmailSpec {
       data.whatToBring?.length ? { kind: 'list', title: 'What to bring', items: data.whatToBring } : null,
       data.importantNotes ? { kind: 'note', tone: 'warning', title: 'Important notes', body: [data.importantNotes] } : null,
     ),
-    cta: { label: 'View my booking', url: siteUrl(data, '/user/bookings') },
+    cta: { label: 'View my booking', url: bookingPageUrl(data, data.bookingId) },
     helpText: data.contactNumber
       ? `Need us on the day? ${whatsappLine(data.contactNumber)}, or reply to this email.`
       : 'Need us on the day? Reply to this email and a real person will answer.',

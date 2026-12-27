@@ -1,7 +1,7 @@
 // Pure renderer + metadata for attraction/landing pages ("Pages" in the
 // admin). Every URL shape (default /attraction, direct, /tour, /experience,
 // /destination) funnels through here via renderContentMatch.
-import React from 'react';
+import React, { cache } from 'react';
 import { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -11,59 +11,61 @@ import AttractionPageModel from '@/lib/models/AttractionPage';
 import Category from '@/lib/models/Category';
 import {
   ATTRACTION_PAGE_LOCALIZED_FIELDS,
-  resolveAttractionPageTours,
-  localizeAttractionTours,
+  resolveAttractionPageCards,
   resolveLinkedPageCards,
 } from '@/lib/attractionPages/pageContent';
 import { localizeParentPage, prefetchParentPage } from '@/lib/content/localizeParentPage';
 import { localizeEntityFields, localizeStructuredEntries } from '@/lib/i18n/contentLocalization';
 import { attractionPageStructuredFields } from '@/lib/i18n/translationFields';
+import { withoutTranslations } from '@/lib/content/storefrontTourPayload';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
 
 type PageRecord = Record<string, unknown>;
 
+// The page's head and its body need the same record: one read per visit, never kept for the next.
+const readAttractionPage = cache(async (slug: string, locale: string) => {
+  await dbConnect();
+  const page = await AttractionPageModel.findOne({
+    slug,
+    pageType: 'attraction',
+    ...DEFAULT_TENANT_FILTER,
+    ...PUBLIC_CONTENT_FILTER,
+  })
+    .populate({ path: 'categoryId', model: Category, match: DEFAULT_TENANT_FILTER, select: 'name slug' })
+    .lean();
+  if (!page) return null;
+
+  const localized = localizeEntityFields(
+    localizeStructuredEntries(JSON.parse(JSON.stringify(page)) as PageRecord, locale, attractionPageStructuredFields),
+    locale,
+    ATTRACTION_PAGE_LOCALIZED_FIELDS
+  ) as PageRecord;
+  return { page, localized };
+});
+
 async function getAttractionPageData(slug: string, locale: string, parentSlug?: string) {
   try {
-    await dbConnect();
     // The parent read runs alongside the page read, not after it.
+    await dbConnect();
     const parentPrefetch = prefetchParentPage(parentSlug, locale);
+    const found = await readAttractionPage(slug, locale);
+    if (!found) return null;
 
-    const page = await AttractionPageModel.findOne({
-      slug,
-      pageType: 'attraction',
-      ...DEFAULT_TENANT_FILTER,
-      ...PUBLIC_CONTENT_FILTER,
-    })
-      .populate({ path: 'categoryId', model: Category, match: DEFAULT_TENANT_FILTER, select: 'name slug' })
-      .lean();
-
-    if (!page) return null;
-
-    const plain = JSON.parse(JSON.stringify(page)) as PageRecord;
-    const localized = localizeEntityFields(
-      localizeStructuredEntries(plain, locale, attractionPageStructuredFields),
-      locale,
-      ATTRACTION_PAGE_LOCALIZED_FIELDS
-    );
-
+    const { page, localized } = found;
     const [{ tours, totalTours }, linkedPages, parentPage] = await Promise.all([
-      resolveAttractionPageTours(page as unknown as Parameters<typeof resolveAttractionPageTours>[0]),
+      resolveAttractionPageCards(page as unknown as Parameters<typeof resolveAttractionPageCards>[0], locale),
       resolveLinkedPageCards(page as unknown as Parameters<typeof resolveLinkedPageCards>[0], locale),
       localizeParentPage((localized as { parentPage?: Parameters<typeof localizeParentPage>[0] }).parentPage, locale, parentPrefetch),
     ]);
 
-    return {
-      ...localized,
-      parentPage,
-      tours: JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale))),
-      totalTours,
-      linkedPages,
-    } as PageRecord & { tours: unknown[]; totalTours: number };
+    return { ...withoutTranslations(localized), parentPage, tours, totalTours, linkedPages } as
+      PageRecord & { tours: unknown[]; totalTours: number };
   } catch (error) {
+    // Not "page not found": the read failed, and the page may well exist.
     console.error('Error fetching attraction page:', error);
-    return null;
+    throw error;
   }
 }
 
@@ -102,7 +104,7 @@ export async function getAttractionMetadata(
   locale: string,
   canonicalPath?: string
 ): Promise<Metadata | null> {
-  const page = await getAttractionPageData(slug, locale);
+  const page = (await readAttractionPage(slug, locale))?.localized;
   if (!page) return null;
 
   const title = (page.metaTitle as string) || `${page.title} | Egypt Excursions Online`;

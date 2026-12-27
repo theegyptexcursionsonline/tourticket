@@ -2,7 +2,7 @@
 // 'category'), shared by the fixed /category/{slug} route and the urlType
 // resolver (renderContentMatch) so a catalogue page renders identically at
 // whichever URL shape its admin chose.
-import React from 'react';
+import React, { cache } from 'react';
 import { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -15,26 +15,23 @@ import { localizeParentPage, prefetchParentPage } from '@/lib/content/localizePa
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import {
   ATTRACTION_PAGE_LOCALIZED_FIELDS,
-  resolveAttractionPageTours,
-  localizeAttractionTours,
+  resolveAttractionPageCards,
   resolveLinkedPageCards,
 } from '@/lib/attractionPages/pageContent';
+import { withoutTranslations } from '@/lib/content/storefrontTourPayload';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
 
-export async function getCataloguePage(slug: string, locale: string, parentSlug?: string): Promise<CategoryPageData | null> {
-  try {
-    await dbConnect();
-    // The parent read runs alongside the page read, not after it.
-    const parentPrefetch = prefetchParentPage(parentSlug, locale);
-
-    const page = await AttractionPageModel.findOne({
-      slug,
-      pageType: 'category',
-      ...DEFAULT_TENANT_FILTER,
-      ...PUBLIC_CONTENT_FILTER,
-    })
+// The page's head and its body need the same record: one read per visit, never kept for the next.
+const readCataloguePage = cache(async (slug: string, locale: string) => {
+  await dbConnect();
+  const page = await AttractionPageModel.findOne({
+    slug,
+    pageType: 'category',
+    ...DEFAULT_TENANT_FILTER,
+    ...PUBLIC_CONTENT_FILTER,
+  })
     .populate({
       path: 'categoryId',
       model: Category,
@@ -42,45 +39,46 @@ export async function getCataloguePage(slug: string, locale: string, parentSlug?
       select: 'name slug'
     })
     .lean();
+  if (!page) return null;
 
-    if (!page) {
-      return null;
-    }
+  // Localize the page's own content (translations added with the unified
+  // Pages section), then the linked category's fields below.
+  const localized = localizeEntityFields(
+    JSON.parse(JSON.stringify(page)) as Record<string, unknown>,
+    locale,
+    ATTRACTION_PAGE_LOCALIZED_FIELDS
+  ) as Record<string, unknown>;
 
-    let serializedPage = JSON.parse(JSON.stringify(page));
-
-    // Localize the page's own content (translations added with the unified
-    // Pages section), then the linked category's fields below.
-    serializedPage = localizeEntityFields(
-      serializedPage as Record<string, unknown>,
+  if (localized.categoryId && typeof localized.categoryId === 'object') {
+    localized.categoryId = localizeEntityFields(
+      localized.categoryId as Record<string, unknown>,
       locale,
-      ATTRACTION_PAGE_LOCALIZED_FIELDS
+      ['name', 'description', 'longDescription', 'metaTitle', 'metaDescription']
     );
+  }
+  return { page, localized };
+});
 
-    if (serializedPage.categoryId && typeof serializedPage.categoryId === 'object') {
-      serializedPage.categoryId = localizeEntityFields(
-        serializedPage.categoryId as Record<string, unknown>,
-        locale,
-        ['name', 'description', 'longDescription', 'metaTitle', 'metaDescription']
-      );
-    }
+export async function getCataloguePage(slug: string, locale: string, parentSlug?: string): Promise<CategoryPageData | null> {
+  try {
+    await dbConnect();
+    // The parent read runs alongside the page read, not after it.
+    const parentPrefetch = prefetchParentPage(parentSlug, locale);
+    const found = await readCataloguePage(slug, locale);
+    if (!found) return null;
 
+    const { page, localized } = found;
     const [{ tours, totalTours }, linkedPages, parentPage] = await Promise.all([
-      resolveAttractionPageTours(page as unknown as Parameters<typeof resolveAttractionPageTours>[0]),
+      resolveAttractionPageCards(page as unknown as Parameters<typeof resolveAttractionPageCards>[0], locale),
       resolveLinkedPageCards(page as unknown as Parameters<typeof resolveLinkedPageCards>[0], locale),
-      localizeParentPage(serializedPage.parentPage, locale, parentPrefetch),
+      localizeParentPage(localized.parentPage as Parameters<typeof localizeParentPage>[0], locale, parentPrefetch),
     ]);
 
-    return {
-      ...serializedPage,
-      parentPage,
-      tours: JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale))),
-      totalTours,
-      linkedPages,
-    };
+    return { ...withoutTranslations(localized), parentPage, tours, totalTours, linkedPages } as unknown as CategoryPageData;
   } catch (error) {
+    // Not "page not found": the read failed, and the page may well exist.
     console.error('Error fetching category page:', error);
-    return null;
+    throw error;
   }
 }
 
@@ -106,7 +104,7 @@ export async function getCataloguePageMetadata(
   locale: string,
   canonicalPath?: string,
 ): Promise<Metadata | null> {
-  const page = await getCataloguePage(slug, locale);
+  const page = (await readCataloguePage(slug, locale))?.localized as unknown as CategoryPageData | undefined;
   if (!page) return null;
 
   return {

@@ -46,6 +46,20 @@ export function siteUrl(data: BrandDefaults, path: string): string {
   return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+const EEO_ORIGIN = 'https://egypt-excursionsonline.com';
+
+/**
+ * Where "View my booking" leads. On EEO's own site that is the booking's own page, which opens
+ * without signing in (most guests book without an account) and is where the app's mails lead too.
+ * That page knows EEO bookings by their reference only, so another brand, or a booking without
+ * a reference, keeps the guest's list of bookings.
+ */
+export function bookingPageUrl(data: BrandDefaults, reference: string | undefined): string {
+  return normalizeOrigin(data.website) === EEO_ORIGIN && /^EEO-[A-Z0-9-]+$/i.test(reference ?? '')
+    ? siteUrl(data, `/booking/verify/${encodeURIComponent(reference!)}`)
+    : siteUrl(data, '/user/bookings');
+}
+
 /**
  * A money value, or `null` when the record does not actually carry one.
  *

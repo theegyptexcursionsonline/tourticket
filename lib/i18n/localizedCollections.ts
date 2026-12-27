@@ -101,6 +101,13 @@ const hasGermanLikeRawContent = (item: UnknownRecord, fields: string[]) => {
 export const hasGermanLikeContent = (item: UnknownRecord, fields: string[]) =>
   hasGermanTranslation(item, fields) || hasGermanLikeRawContent(item, fields);
 
+/**
+ * A copy written in German in place of the English trip. An English trip that also has a German
+ * translation is not one: leaving those out emptied the staff trip picker once every trip had one.
+ */
+export const isGermanOnlyTour = (tour: UnknownRecord) =>
+  !hasGermanTranslation(tour, TOUR_LOCALE_FIELDS) && hasGermanLikeRawContent(tour, TOUR_LOCALE_FIELDS);
+
 type SelectionOptions<T extends UnknownRecord> = {
   locale: string;
   fields: string[];

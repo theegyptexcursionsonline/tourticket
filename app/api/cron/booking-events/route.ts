@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import { verifyCron } from '@/lib/auth/verifyCron';
+import { ensureLiveIndexesOnce } from '@/lib/db/liveIndexes';
 import { runBookingEventMaintenance } from '@/lib/integrations/bookingEventMaintenance';
 
 export async function GET(request: NextRequest) {
@@ -10,6 +11,7 @@ export async function GET(request: NextRequest) {
   try {
     await dbConnect();
     const result = await runBookingEventMaintenance();
+    await ensureLiveIndexesOnce();
     const success = result.reconciliation.failed === 0
       && result.delivery.retryable === 0
       && result.delivery.uncertain === 0

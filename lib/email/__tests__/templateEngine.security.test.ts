@@ -6,7 +6,7 @@ import { SUBJECTS } from '../render';
 // Rendering is transport-free: no Mailgun import or delivery is exercised.
 describe('email subject compiler compatibility and security', () => {
   it.each(Object.entries(SUBJECTS))('renders the fixed %s subject', (_type, subject) => {
-    const data = {
+    const data = { accessChange: 'Your admin permissions changed',
       tourTitle: 'Cairo & Giza', companyName: 'Travel Team',
       enquiryReference: 'QA-REF', action: 'updated', bookingId: 'QA-BOOKING',
     };

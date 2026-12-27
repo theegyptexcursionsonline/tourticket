@@ -1,9 +1,9 @@
 import type { EmailSpec } from '../layout';
 import type { PaymentEmailData } from '../type';
-import { brandOf, money, rows, siteUrl, type WithBrand } from './shared';
+import { brandOf, money, rows, bookingPageUrl, type WithBrand } from './shared';
 
 export function paymentConfirmation(data: WithBrand<PaymentEmailData>): EmailSpec {
-  const bookingsUrl = siteUrl(data, '/user/bookings');
+  const bookingsUrl = bookingPageUrl(data, data.bookingId);
   return {
     preheader: `${data.amount} received for ${data.tourTitle}. Your booking is fully secured.`,
     brand: brandOf(data),
