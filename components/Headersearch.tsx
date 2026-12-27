@@ -610,7 +610,7 @@ const HeaderSearchBar: FC<{ onFocus: () => void; isTransparent: boolean; }> = Re
     const currentSuggestion = useSlidingText(SEARCH_SUGGESTIONS, 2500);
     const borderColor = isTransparent ? 'border-transparent' : 'border-slate-200';
     return (
-        <div className="hidden lg:block flex-1 max-w-2xl mx-8 transition-colors duration-500">
+        <div className="hidden lg:block min-w-0 flex-1 max-w-2xl mx-4 xl:mx-8 transition-colors duration-500">
             <div className="relative">
                 <Search className={`absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none transition-colors duration-500 ${isTransparent ? 'text-white' : 'text-slate-400'}`} />
                 <button onClick={onFocus} className={`w-full text-left pl-12 pr-6 py-3 text-sm bg-white border-2 rounded-full shadow-sm hover:border-red-300 transition-colors ${borderColor}`}>
@@ -671,7 +671,7 @@ const linkHoverColor = 'hover:text-red-500';
       <header className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ease-in-out ${isVisible ? 'translate-y-0' : '-translate-y-full'} ${headerBg} ${headerText}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16 md:h-20">
-                <div className="flex items-center gap-4 lg:gap-8">
+                <div className="flex items-center gap-4 md:shrink-0 lg:gap-8">
                     <Link href="/" className="flex items-center h-full">
                         <Image src="/EEO-logo.png" alt="Egypt Excursions Online" width={240} height={64} className="h-12 md:h-14 lg:h-16 w-auto object-contain transition-colors duration-300" />
                     </Link>
@@ -685,7 +685,7 @@ const linkHoverColor = 'hover:text-red-500';
 
                 {isScrolled && <HeaderSearchBar onFocus={handleMobileSearchOpen} isTransparent={isTransparent} />}
 
-                <div className="flex items-center gap-3 md:gap-5">
+                <div className="flex items-center gap-3 md:shrink-0 md:gap-2 lg:gap-3 xl:gap-5">
                     <CurrencyLanguageSwitcher
                       variant="header"
                       headerLinkClasses={`${headerText} ${linkHoverColor}`}

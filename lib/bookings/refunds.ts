@@ -544,6 +544,15 @@ export async function requestBookingRefund(
     else {
       const concurrent = await loadBooking(input);
       if (!concurrent) throw new BookingRefundError(404, 'BOOKING_NOT_FOUND', 'Booking not found.');
+      // The first tap of two may have finished already: the second gets the same answer.
+      if (roundMoney(Number(concurrent.refundRequestedAmount)) === amount
+        && resolvePriorRefund(
+          concurrent.refundState,
+          concurrent.refundKind,
+          Number(concurrent.refundAmount || 0),
+          input.kind,
+          concurrent.refundSourceStatus,
+        ) === 'replay') return outcome(concurrent, true);
       if (concurrent.refundState !== 'pending'
         || concurrent.refundKind !== input.kind
         || roundMoney(Number(concurrent.refundRequestedAmount)) !== amount) {

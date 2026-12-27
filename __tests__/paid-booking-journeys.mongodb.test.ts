@@ -290,6 +290,29 @@ describe('customer cancellation', () => {
   });
 });
 
+it('a second tap that arrives after the first has finished is told the booking is cancelled', async () => {
+  const tourId = await tour();
+  await deliver(paidEvent(tourId, 'pi_twice', await heldPayment(tourId, 'pi_twice')));
+  const booking = (await Booking.findOne({ paymentId: 'pi_twice' }).lean())!;
+  mockIntentRetrieve.mockResolvedValue({ id: 'pi_twice', status: 'succeeded', currency: 'usd', amount: 10800, amount_received: 10800, latest_charge: 'ch_1' });
+  await User.updateOne({ _id: booking.user }, { $set: { emailVerified: true } });
+  const token = await signToken({ sub: String(booking.user), scope: 'customer' });
+  const cancel = () => cancelBooking(new NextRequest(`https://example.test/api/bookings/${booking._id}/cancel`, {
+    method: 'POST', body: '{}', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+  }), { params: Promise.resolve({ id: String(booking._id) }) });
+  // The slower request has read the booking; before it can claim the refund, the other one finishes.
+  const claim = Booking.findOneAndUpdate.bind(Booking) as (...args: unknown[]) => unknown;
+  let first: Response | undefined;
+  const spy = jest.spyOn(Booking, 'findOneAndUpdate').mockImplementationOnce(((...args: unknown[]) => ({
+    lean: async () => { first = await cancel(); return (claim(...args) as { lean: () => Promise<unknown> }).lean(); },
+  })) as never);
+  const second = await cancel();
+  spy.mockRestore();
+  expect([first!.status, second.status]).toEqual([200, 200]);
+  expect(await second.json()).toMatchObject({ success: true, replayed: true, bookingStatus: 'Cancelled' });
+  expect(mockRefundCreate).toHaveBeenCalledTimes(1);
+});
+
 describe('sign-in and admin saves', () => {
   const post = (url: string, body: unknown) => new NextRequest(url, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9' } });
 

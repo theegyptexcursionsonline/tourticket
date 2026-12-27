@@ -919,7 +919,7 @@ const HeaderSearchBar: FC<{ onFocus: () => void; isTransparent: boolean }> = Rea
   const { t } = useSettings();
   const borderColor = isTransparent ? 'border-transparent' : 'border-slate-200';
   return (
-    <div className="hidden lg:block flex-1 max-w-2xl mx-8 transition-colors duration-500">
+    <div className="hidden lg:block min-w-0 flex-1 max-w-2xl mx-4 xl:mx-8 transition-colors duration-500">
       <div className="relative">
         <Search className={`absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none transition-colors duration-500 ${isTransparent ? 'text-white' : 'text-slate-400'}`} />
         <button onClick={onFocus} className={`w-full text-left pl-12 pr-6 py-3 text-sm bg-white border-2 rounded-full shadow-sm hover:border-red-300 transition-colors ${borderColor}`}>
@@ -984,7 +984,7 @@ export default function Header({
   
   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
     <div className="flex items-center justify-between h-16 md:h-20">
-      <div className="flex items-center gap-4 lg:gap-8">
+      <div className="flex items-center gap-4 md:shrink-0 lg:gap-8">
         <Link href="/" className="flex items-center h-full">
           <Image src="/EEO-logo.png" alt="Egypt Excursions Online" width={200} height={64} priority className="h-12 md:h-14 lg:h-16 w-auto object-contain transition-colors duration-300" />
         </Link>
@@ -1005,7 +1005,7 @@ export default function Header({
 
       {isScrolled && <HeaderSearchBar onFocus={handleMobileSearchOpen} isTransparent={isTransparent} />}
 
-      <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5">
+      <div className="flex items-center gap-1.5 sm:gap-3 md:shrink-0 md:gap-2 lg:gap-3 xl:gap-5">
         <AppDownloadEntry isTransparent={isTransparent} headerLinkClasses={`${headerText} ${linkHoverColor}`} />
 
         <CurrencyLanguageSwitcher variant="header" headerLinkClasses={`${headerText} ${linkHoverColor}`} isTransparent={isTransparent} />
