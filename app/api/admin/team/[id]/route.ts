@@ -190,9 +190,10 @@ async function PATCHHandler(
 
   await user.save();
 
-  // Send email if access status changed
+  // Send email if access status changed. Awaited: the host stops a function once it has
+  // answered, and a mail still on its way was lost with it.
   if (typeof updates.isActive === 'boolean' && updates.isActive !== previousActive) {
-    EmailService.sendAdminAccessUpdateEmail({
+    await EmailService.sendAdminAccessUpdateEmail({
       inviteeName: formatName(user) || user.email,
       inviteeEmail: user.email,
       updatedBy: auth.email || 'Admin Team',
@@ -207,7 +208,7 @@ async function PATCHHandler(
   
   // Send email if permissions changed
   else if (updates.permissions && JSON.stringify(previousPermissions.sort()) !== JSON.stringify(user.permissions.sort())) {
-    EmailService.sendAdminAccessUpdateEmail({
+    await EmailService.sendAdminAccessUpdateEmail({
       inviteeName: formatName(user) || user.email,
       inviteeEmail: user.email,
       updatedBy: auth.email || 'Admin Team',
@@ -343,7 +344,7 @@ async function DELETEHandler(
 
   await User.updateOne({ _id: user._id }, update);
 
-  EmailService.sendAdminAccessUpdateEmail({
+  await EmailService.sendAdminAccessUpdateEmail({
     inviteeName: formatName(user) || user.email,
     inviteeEmail: user.email,
     updatedBy: auth.email || 'Admin Team',

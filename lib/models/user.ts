@@ -327,11 +327,16 @@ const UserSchema: Schema<IUser> = new Schema({
 });
 
 UserSchema.pre('save', function ensurePermissions() {
-  if (!this.role) {
+  // A record read without these fields must not be saved as if they were empty: that turned
+  // a member of staff into a customer, or reset their permissions.
+  if (this.isSelected('role') && !this.role) {
     this.role = DEFAULT_ADMIN_ROLE;
   }
 
-  if ((!this.permissions || this.permissions.length === 0) && this.role !== 'customer') {
+  if (
+    this.isSelected('role') && this.isSelected('permissions')
+    && (!this.permissions || this.permissions.length === 0) && this.role !== 'customer'
+  ) {
     this.permissions = getDefaultPermissions(this.role);
   }
 });

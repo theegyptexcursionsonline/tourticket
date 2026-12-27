@@ -204,11 +204,14 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
       <head>
+        {/* data-cfasync: Cloudflare holds every other script back until the page has loaded.
+            These two are only any use before that. */}
         <script
           id="storefront-theme-bootstrap"
+          data-cfasync="false"
           dangerouslySetInnerHTML={{ __html: STOREFRONT_THEME_BOOTSTRAP }}
         />
-        <script id="early-choices" dangerouslySetInnerHTML={{ __html: earlyChoicesScript() }} />
+        <script id="early-choices" data-cfasync="false" dangerouslySetInnerHTML={{ __html: earlyChoicesScript() }} />
       </head>
       <body className={`${inter.variable} ${almarai.variable} ${fontClass} storefront-theme`} suppressHydrationWarning>
         <StorefrontThemeProvider>
@@ -229,8 +232,9 @@ export default async function LocaleLayout({
               <CartProvider>
                 <WishlistProvider>
                   <NavDataProvider destinations={destinations} categories={categories}>
-                    {children}
+                    {/* Ahead of the page: a long page is still arriving when its first buttons can be tapped. */}
                     <EarlyChoices />
+                    {children}
                     <CartSidebar />
                     <WishlistSidebar />
                     <AppToaster direction={dir} />

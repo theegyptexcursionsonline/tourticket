@@ -923,7 +923,7 @@ const HeaderSearchBar: FC<{ onFocus: () => void; isTransparent: boolean }> = Rea
       <div className="relative">
         <Search className={`absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none transition-colors duration-500 ${isTransparent ? 'text-white' : 'text-slate-400'}`} />
         <button onClick={onFocus} className={`w-full text-left pl-12 pr-6 py-3 text-sm bg-white border-2 rounded-full shadow-sm hover:border-red-300 transition-colors ${borderColor}`}>
-          <span className="text-slate-500">{t('search.placeholder')}</span>
+          <span className="block truncate text-slate-500">{t('search.placeholder')}</span>
         </button>
       </div>
     </div>

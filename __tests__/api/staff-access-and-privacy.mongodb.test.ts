@@ -301,3 +301,25 @@ it('the refund job leaves refunds the app service started alone', async () => {
   const request = new NextRequest('http://localhost/x', { headers: { authorization: 'Bearer privacy-cron-secret-not-real' } });
   expect(await (await refundJob(request)).json()).toEqual({ success: true, inspected: 0, results: [] });
 });
+
+it('answers only once the mail about changed access has been handed over', async () => {
+  const owner = await person('super_admin'); const staff = await person('operations');
+  let handedOver = false;
+  mockMail.mockImplementation(async () => { await new Promise((done) => setTimeout(done, 80)); handedOver = true; return undefined; });
+  expect((await edit(owner, staff, { isActive: false })).status).toBe(200);
+  expect(handedOver).toBe(true);
+  handedOver = false;
+  await removeMember(ask(`/api/admin/team/${staff._id}`, await staffToken(owner), 'DELETE'), at({ id: String(staff._id) }));
+  expect(handedOver).toBe(true);
+  mockMail.mockImplementation(async () => undefined);
+});
+
+it('a staff record read in part and saved keeps its role and permissions', async () => {
+  const staff = await person('operations', { permissions: ['manageBookings'] });
+  for (const fields of ['firstName', 'firstName role']) {
+    const part = await User.findById(staff._id).select(fields);
+    part!.set('lastName', `Changed ${fields.length}`);
+    await part!.save();
+    expect(await stored(staff)).toMatchObject({ role: 'operations', permissions: ['manageBookings'] });
+  }
+});

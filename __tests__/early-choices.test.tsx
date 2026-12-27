@@ -5,6 +5,7 @@
  * code on a slow phone. A tap in that gap was ignored for good, and a link clicked right after
  * choosing Arabic opened the English page.
  */
+import { readFileSync } from 'node:fs';
 import { act } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -80,6 +81,15 @@ describe('before the page is ready', () => {
       const target = button(menu).getAttribute('popovertarget')!;
       expect(host.querySelector(`#${target}[popover]`)).not.toBeNull();
     }
+  });
+
+  it('the script and the menus are there before the page itself, also behind Cloudflare', () => {
+    const layout = readFileSync('app/[locale]/layout.tsx', 'utf8');
+    // Without this mark Cloudflare runs the script only after the page has loaded (seen live 27 Dec).
+    expect(layout).toMatch(/<script id="early-choices" data-cfasync="false"/);
+    expect(layout).toMatch(/id="storefront-theme-bootstrap"\s+data-cfasync="false"/);
+    expect(layout.indexOf('<EarlyChoices />')).toBeGreaterThan(-1);
+    expect(layout.indexOf('<EarlyChoices />')).toBeLessThan(layout.indexOf('                    {children}'));
   });
 
   it('the languages are plain links to the same page', () => {
