@@ -1,4 +1,5 @@
 // app/admin/destinations/page.tsx
+import { positionForForm } from '@/lib/admin/destinationCoordinates';
 import dbConnect from '@/lib/dbConnect';
 import Destination from '@/lib/models/Destination';
 import Tour from '@/lib/models/Tour';
@@ -53,15 +54,11 @@ async function getDestinations(): Promise<IDestination[]> {
     }
   });
 
-  // Sanitize all destinations by providing defaults for missing coordinates
   const sanitizedDestinations = destinations.map(destObj => {
     const destId = destObj._id?.toString() || '';
     return {
       ...destObj,
-      coordinates: {
-        lat: destObj.coordinates?.lat ?? 0,
-        lng: destObj.coordinates?.lng ?? 0
-      },
+      coordinates: positionForForm(destObj.coordinates),
       name: destObj.name || '',
       country: destObj.country || '',
       description: destObj.description || '',
