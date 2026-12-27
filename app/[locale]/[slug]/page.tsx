@@ -1,6 +1,8 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
 import { decideForSegment } from '@/lib/content/resolveContentBySlug';
+import { legacyTenantTourUrl } from '@/lib/content/legacyTenantTourRedirect';
+import { getTourBySlug } from './TourDetailContent';
 import { renderContentMatch, getContentMatchMetadata } from '@/lib/content/renderContentMatch';
 
 interface PageProps {
@@ -28,6 +30,9 @@ export async function generateStaticParams() {
 
 export default async function RootDetailPage({ params }: PageProps) {
   const { slug, locale } = await params;
+  // Most addresses here are trips: read it beside the lookup instead of after it. The same
+  // read serves the page below; its error, if any, is raised there.
+  if (!legacyTenantTourUrl(slug, locale)) getTourBySlug(slug, locale).catch(() => undefined);
   const decision = await decideForSegment(slug, SEGMENT, locale);
 
   if (decision.action === 'redirect') {

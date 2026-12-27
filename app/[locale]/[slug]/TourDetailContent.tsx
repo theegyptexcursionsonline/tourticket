@@ -26,6 +26,7 @@ import type { Review as ReviewData } from '@/types';
 import TourSchema from '@/components/schema/TourSchema';
 import ContextualDiscoveryLinks from '@/components/seo/ContextualDiscoveryLinks';
 import { localizedContentPath } from '@/lib/content/contentUrl';
+import { isPublicRecord, joinMany, joinOne, readTaxonomy } from '@/lib/content/taxonomyRead';
 
 const localizeTourFields = (tour: ITour, locale: string) =>
   localizeTour(tour as unknown as Record<string, unknown>, locale) as unknown as ITour;
@@ -39,72 +40,35 @@ const getEntityId = (value: unknown): string | undefined => {
   return value._id == null ? undefined : String(value._id);
 };
 
-async function readTourBySlug(slug: string, locale: string): Promise<{ tour: ITour; reviews: ReviewData[] } | null> {
+async function readTourBySlug(slug: string, locale: string): Promise<ITour | null> {
   try {
     await dbConnect();
 
-    const baseTour = await Tour.findOne({ slug, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
-      .populate({
-        path: 'destination',
-        select: 'name slug urlType parentPage translations',
-        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      })
-      .populate({
-        path: 'category',
-        select: 'name slug urlType parentPage translations',
-        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      })
-      .lean();
+    // Side by side: each wait on the database is a long way there and back (lib/content/taxonomyRead.ts).
+    const [matches, { destinations, categories }] = await Promise.all([
+      Tour.find({ slug, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER }).lean(),
+      readTaxonomy(locale),
+    ]);
+    const found = JSON.parse(JSON.stringify(matches.map((tour) => ({
+      ...tour,
+      destination: joinOne(destinations, tour.destination, isPublicRecord),
+      category: joinMany(categories, tour.category, isPublicRecord),
+    })))) as Record<string, unknown>[];
 
-    if (!baseTour && !locale.startsWith('de')) {
-      return null;
-    }
-
-    let selectedTour = JSON.parse(JSON.stringify(baseTour || null)) as Record<string, unknown> | null;
-
-    if (locale.startsWith('de')) {
-      const localizedTourMatches = await Tour.find({
-        slug,
-        ...DEFAULT_TENANT_FILTER,
-        ...PUBLIC_CONTENT_FILTER,
-      })
-        .populate({
-          path: 'destination',
-          select: 'name slug urlType parentPage translations',
-          match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-        })
-        .populate({
-          path: 'category',
-          select: 'name slug urlType parentPage translations',
-          match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-        })
-        .lean();
-
-      selectedTour = selectLocalizedTourCandidate(
-        JSON.parse(JSON.stringify(localizedTourMatches)) as Record<string, unknown>[],
-        locale
-      );
-    }
-
-    const tour = selectedTour as ITour | null;
-    if (!tour) {
-      return null;
-    }
-
-    const reviews = await Review.find({ tour: tour._id, ...PUBLIC_REVIEW_FILTER })
-      .select(PUBLIC_REVIEW_FIELDS)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    return {
-      tour: JSON.parse(JSON.stringify(tour)),
-      // Sent to the browser: public fields only, never the reviewer's address.
-      reviews: JSON.parse(JSON.stringify(reviews.map(toPublicReview))) as ReviewData[]
-    };
+    return ((locale.startsWith('de') ? selectLocalizedTourCandidate(found, locale) : found[0]) ?? null) as ITour | null;
   } catch (error) {
     console.error(`[TourDetail] Error loading tour "${slug}":`, error);
     throw error;
   }
+}
+
+/** Sent to the browser: public fields only, never the reviewer's address. */
+async function readReviews(tourId: string): Promise<ReviewData[]> {
+  const reviews = await Review.find({ tour: tourId, ...PUBLIC_REVIEW_FILTER })
+    .select(PUBLIC_REVIEW_FIELDS)
+    .sort({ createdAt: -1 })
+    .lean();
+  return JSON.parse(JSON.stringify(reviews.map(toPublicReview))) as ReviewData[];
 }
 
 // The page's head and its body need the same trip. One read per request, never kept for the
@@ -133,55 +97,35 @@ async function getRelatedTours(
     return [];
   }
 
-  const baseRelatedTours = await Tour.find({
-    category: { $in: categoryIdArray },
-    _id: { $ne: currentTourId },
-    ...PUBLIC_CONTENT_FILTER,
-    ...DEFAULT_TENANT_FILTER,
-  })
-    .populate('destination', 'name slug translations')
-    .populate('category', 'name translations')
-    // Of the translations, only this page's language: whole records are large.
-    .select('title slug urlType parentPage image discountPrice originalPrice discountPercent pricingSummary bookingOptions.price bookingOptions.type bookingOptions.applyTourDiscount bookingOptions.timeSlots.price duration destination category rating reviewCount tags translations.' + locale)
-    .limit(3)
-    .lean();
-
-  const serializedBaseRelatedTours = JSON.parse(JSON.stringify(baseRelatedTours)) as Record<string, unknown>[];
-  const candidateSlugs = serializedBaseRelatedTours
-    .map((tour) => String(tour.slug || ''))
-    .filter(Boolean);
-
-  let serializedRelatedCandidates = serializedBaseRelatedTours;
-
-  if (locale.startsWith('de') && candidateSlugs.length > 0) {
-    const localizedRelatedTours = await Tour.find({
+  const [relatedTours, { destinations, categories }] = await Promise.all([
+    Tour.find({
       category: { $in: categoryIdArray },
       _id: { $ne: currentTourId },
-      ...DEFAULT_TENANT_FILTER,
       ...PUBLIC_CONTENT_FILTER,
-      slug: { $in: candidateSlugs },
+      ...DEFAULT_TENANT_FILTER,
     })
-      .populate('destination', 'name slug translations')
-      .populate('category', 'name slug translations')
-      .select('title slug image discountPrice originalPrice discountPercent pricingSummary bookingOptions.price bookingOptions.type bookingOptions.applyTourDiscount bookingOptions.timeSlots.price duration destination category rating reviewCount tags translations tenantId')
-      .lean();
+      // Of the translations, only this page's language: whole records are large.
+      .select('title slug urlType parentPage image discountPrice originalPrice discountPercent pricingSummary bookingOptions.price bookingOptions.type bookingOptions.applyTourDiscount bookingOptions.timeSlots.price duration destination category rating reviewCount tags translations.' + locale)
+      .limit(3)
+      .lean(),
+    readTaxonomy(locale),
+  ]);
 
-    serializedRelatedCandidates = JSON.parse(JSON.stringify(localizedRelatedTours)) as Record<string, unknown>[];
-  }
-
-  return selectLocalizedTours(
-    serializedRelatedCandidates.filter((tour) => candidateSlugs.includes(String(tour.slug || ''))),
-    locale
-  ) as unknown as ITour[];
+  const serialized = JSON.parse(JSON.stringify(relatedTours.map((tour) => ({
+    ...tour,
+    destination: joinOne(destinations, tour.destination),
+    category: joinMany(categories, tour.category),
+  })))) as Record<string, unknown>[];
+  return selectLocalizedTours(serialized, locale) as unknown as ITour[];
 }
 
 // Metadata for a tour, with the canonical path supplied by the calling route
 // (so /tour/x, /experience/x and /x all advertise the right canonical URL).
 export async function getTourMetadata(slug: string, locale: string, canonicalPath: string): Promise<Metadata | null> {
-  const result = await getTourBySlug(slug, locale);
-  if (!result) return null;
+  const tour = await getTourBySlug(slug, locale);
+  if (!tour) return null;
 
-  const localizedTour = localizeTourFields(result.tour, locale);
+  const localizedTour = localizeTourFields(tour, locale);
   const destination = typeof localizedTour.destination === 'object'
     ? localizedTour.destination as unknown as { name?: string }
     : null;
@@ -193,7 +137,7 @@ export async function getTourMetadata(slug: string, locale: string, canonicalPat
     alternates: metadataAlternates(
       locale,
       canonicalPath,
-      explicitContentLocales(result.tour, ['title', 'description']),
+      explicitContentLocales(tour, ['title', 'description']),
     ),
     openGraph: {
       title: localizedTour.title,
@@ -205,13 +149,12 @@ export async function getTourMetadata(slug: string, locale: string, canonicalPat
 }
 
 export async function renderTourDetail(slug: string, locale: string): Promise<React.ReactElement | null> {
-  const result = await getTourBySlug(slug, locale);
-  if (!result) return null;
-
-  const { tour, reviews } = result;
+  const tour = await getTourBySlug(slug, locale);
+  if (!tour) return null;
 
   const tourIdString = String(tour._id || '');
-  const [relatedToursResult, initialStopSaleDates] = await Promise.all([
+  const [reviews, relatedToursResult, initialStopSaleDates] = await Promise.all([
+    readReviews(tourIdString),
     getRelatedTours(tour.category, tourIdString, locale).catch((error) => {
       console.error(`[TourDetail] Failed to load related tours for: ${slug}`, error);
       return [] as ITour[];

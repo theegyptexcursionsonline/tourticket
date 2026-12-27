@@ -46,8 +46,10 @@ describe('Month-2 SEO growth contracts', () => {
   });
 
   it('matches contextual taxonomies to public default-tenant records', () => {
+    const trip = read('app/[locale]/[slug]/TourDetailContent.tsx');
+    expect(trip).toContain('joinOne(destinations, tour.destination, isPublicRecord)');
+    expect(trip).toContain('joinMany(categories, tour.category, isPublicRecord)');
     for (const file of [
-      'app/[locale]/[slug]/TourDetailContent.tsx',
       'app/[locale]/destinations/[slug]/DestinationDetailContent.tsx',
       'app/[locale]/categories/[slug]/CategoryDetailContent.tsx',
     ]) {

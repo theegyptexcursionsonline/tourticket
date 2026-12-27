@@ -98,8 +98,17 @@ describe('P0 public content visibility', () => {
 
   it('scopes every primary and localized tour-detail query to the default tenant', () => {
     const source = read('app/[locale]/[slug]/TourDetailContent.tsx');
-    expect(source.match(/\.\.\.DEFAULT_TENANT_FILTER/g)).toHaveLength(8);
-    expect(source.match(/\.\.\.PUBLIC_CONTENT_FILTER/g)).toHaveLength(8);
+    // The trip and its related trips: every read of trips carries both filters.
+    const reads = source.split('Tour.find').slice(1).map((read) => read.slice(0, read.indexOf('.lean()')));
+    expect(reads).toHaveLength(2);
+    for (const query of reads) {
+      expect(query).toContain('...DEFAULT_TENANT_FILTER');
+      expect(query).toContain('...PUBLIC_CONTENT_FILTER');
+    }
+    // Its city and categories are joined in memory, from this site's own records only
+    // (behaviour: api/trip-page-reads.mongodb.test.tsx).
+    expect(read('lib/content/taxonomyRead.ts')).toContain('.find({ ...DEFAULT_TENANT_FILTER })');
+    expect(source).not.toMatch(/populate|findById|findOne/);
   });
 });
 

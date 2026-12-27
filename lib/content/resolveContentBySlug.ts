@@ -23,6 +23,7 @@ import {
 } from '@/lib/content/contentUrl';
 import { defaultLocale } from '@/i18n/config';
 import { legacyTenantTourUrl } from '@/lib/content/legacyTenantTourRedirect';
+import { joinOne, readCitySlugs } from '@/lib/content/taxonomyRead';
 import { cache } from 'react';
 
 export interface ContentMatch {
@@ -59,24 +60,25 @@ function citySlugOf(type: ContentType, doc: ContentDocument): string | undefined
 const queryContentMatches = async (slug: string): Promise<ContentMatch[]> => {
   await dbConnect();
 
-  const [tour, destination, category, attractionPage] = await Promise.all([
+  const [tour, destination, category, attractionPage, cities] = await Promise.all([
     Tour.findOne({ slug, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
       .select('slug urlType isPublished destination parentPage breadcrumbLabel')
-      .populate('destination', 'slug')
       .lean(),
     Destination.findOne({ slug, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER }).select('slug urlType isPublished parentPage breadcrumbLabel').lean(),
     Category.findOne({ slug, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
       .select('slug urlType isPublished cityDestination parentPage breadcrumbLabel')
-      .populate('cityDestination', 'slug')
       .lean(),
     // Both attraction pages and catalogue pages participate in urlType routing.
     // A catalogue page's default shape is /category/{slug}, so its canonical
     // segment is derived from pageType, not the shared content-type default.
     AttractionPage.findOne({ slug, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
       .select('slug urlType isPublished pageType cityDestination parentPage breadcrumbLabel')
-      .populate('cityDestination', 'slug')
       .lean(),
+    readCitySlugs(),
   ]);
+  const withCity = <T extends object>(doc: T | null, field: 'destination' | 'cityDestination') => (
+    doc ? { ...doc, [field]: joinOne(cities, (doc as Record<string, unknown>)[field]) } : null
+  );
 
   const matches: ContentMatch[] = [];
   const push = (type: ContentType, doc: ContentDocument | null) => {
@@ -104,10 +106,10 @@ const queryContentMatches = async (slug: string): Promise<ContentMatch[]> => {
     });
   };
 
-  push('tour', tour as ContentDocument | null);
+  push('tour', withCity(tour, 'destination') as unknown as ContentDocument | null);
   push('destination', destination as ContentDocument | null);
-  push('category', category as ContentDocument | null);
-  push('page', attractionPage as ContentDocument | null);
+  push('category', withCity(category, 'cityDestination') as unknown as ContentDocument | null);
+  push('page', withCity(attractionPage, 'cityDestination') as unknown as ContentDocument | null);
 
   return matches.sort(
     (a, b) => TYPE_PRIORITY.indexOf(a.type) - TYPE_PRIORITY.indexOf(b.type)

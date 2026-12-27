@@ -265,7 +265,8 @@ export default function BlogClientPage({ blogs, total = blogs.length, page = 1, 
             
             {/* Search Bar */}
             <div className="max-w-2xl mx-auto relative">
-              <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+              {/* Above the field: its glass effect blurs whatever lies behind it. */}
+              <Search aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-slate-200" />
               <input
                 type="text"
                 placeholder={t('list.searchPlaceholder')}

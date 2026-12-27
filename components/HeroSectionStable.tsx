@@ -221,12 +221,14 @@ export default function HeroSectionStable({ initialSettings }: HeroSectionStable
 
         <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: overlayBackground }} />
 
-        <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col items-center justify-center px-4 text-center sm:px-6 md:items-start md:text-left lg:px-8">
+        {/* On a low, wide window (a small laptop) the words would reach up under the logo:
+            there they are a size smaller and centred in the space below the header. */}
+        <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col items-center justify-center px-4 text-center sm:px-6 md:items-start md:text-left lg:px-8 [@media(min-width:1024px)_and_(max-height:699px)]:pt-20">
           <div className="relative max-w-xl">
-            <h1 className="text-4xl font-extrabold uppercase leading-tight tracking-wide drop-shadow-lg sm:text-5xl md:text-6xl lg:text-7xl">
+            <h1 className="text-4xl font-extrabold uppercase leading-tight tracking-wide drop-shadow-lg sm:text-5xl md:text-6xl lg:text-7xl [@media(min-width:1024px)_and_(max-height:699px)]:text-6xl">
               <span className="block">{heroMainText}</span>
               {heroHighlightText && (
-                <span className="mt-1 block text-3xl font-bold text-white/90 sm:text-4xl md:text-5xl lg:text-6xl">
+                <span className="mt-1 block text-3xl font-bold text-white/90 sm:text-4xl md:text-5xl lg:text-6xl [@media(min-width:1024px)_and_(max-height:699px)]:text-5xl">
                   {heroHighlightText}
                 </span>
               )}
