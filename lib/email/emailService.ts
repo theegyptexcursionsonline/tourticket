@@ -35,16 +35,7 @@ import type {
  * confirmations for one booking.
  */
 function isAttachmentRejection(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const status = Number((error as { status?: unknown }).status);
-  // 413 Payload Too Large / 400 Bad Request are the two Mailgun answers that a
-  // too-large or malformed attachment actually produces.
-  if (status !== 413 && status !== 400) return false;
-  const details = [
-    (error as { message?: unknown }).message,
-    (error as { details?: unknown }).details,
-  ].map((value) => String(value ?? '').toLowerCase()).join(' ');
-  return /attach|inline|size|too large|payload/.test(details);
+  return (error as { attachmentRejected?: unknown } | null)?.attachmentRejected === true;
 }
 
 /** No address at all for the team's copy of a booking event. Recorded on the booking, never ignored. */

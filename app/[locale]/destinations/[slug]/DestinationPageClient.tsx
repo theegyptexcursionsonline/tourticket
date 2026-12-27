@@ -34,7 +34,7 @@ import { buildContentBreadcrumbs } from '@/lib/content/breadcrumbs';
 import ContentBreadcrumbs from '@/components/navigation/ContentBreadcrumbs';
 import HostedAISearchEntry from '@/components/HostedAISearchEntry';
 import { contentPath, tourContentPath } from '@/lib/content/contentUrl';
-import { CANCELLATION_POLICY_SUMMARY } from '@/lib/bookings/cancellationPolicy';
+import { cancellationPolicySummary } from '@/lib/bookings/cancellationPolicy';
 import ContextualDiscoveryLinks from '@/components/seo/ContextualDiscoveryLinks';
 import type { ContextualDiscoveryLink } from '@/lib/seo/contextualDiscovery';
 import { listingFromPrice, listingCompareAtPrice } from '@/lib/pricing/effectivePrice';
@@ -332,7 +332,7 @@ const destinationPageCopy: Record<'en' | 'ar' | 'de' | 'fr' | 'es', DestinationP
     faqLastMinuteA:
       `While we recommend booking in advance for popular tours, many experiences can be booked last minute subject to availability. However, skip-the-line tours and special experiences often sell out, so early booking is advisable.`,
     faqCancelQ: 'What is your cancellation policy?',
-    faqCancelA: CANCELLATION_POLICY_SUMMARY,
+    faqCancelA: cancellationPolicySummary('en'),
     faqMealsQ: 'Are meals included in the tours?',
     faqMealsA:
       `It varies by tour. Some tours include meals or snacks, while others don't. Each tour description clearly states what's included. Food tours naturally include multiple tastings as part of the experience.`,
@@ -467,7 +467,7 @@ const destinationPageCopy: Record<'en' | 'ar' | 'de' | 'fr' | 'es', DestinationP
     faqLastMinuteA:
       `يمكن حجز كثير من الجولات في آخر لحظة حسب التوفر، لكن الجولات الأكثر طلبًا قد تنفد بسرعة لذلك يُفضّل الحجز المبكر.`,
     faqCancelQ: 'ما سياسة الإلغاء لديكم؟',
-    faqCancelA: 'يغلق الإلغاء الذاتي قبل 24 ساعة من المغادرة. الاسترداد 100٪ قبل 7 أيام أو أكثر، و50٪ بين 3 و7 أيام، و0٪ قبل أقل من 3 أيام.',
+    faqCancelA: cancellationPolicySummary('ar'),
     faqMealsQ: 'هل الوجبات مشمولة في الجولات؟',
     faqMealsA:
       `يعتمد ذلك على نوع الجولة. بعض الجولات تشمل وجبات أو وجبات خفيفة، بينما أخرى لا تشمل. التفاصيل موضحة في كل جولة.`,
@@ -591,7 +591,7 @@ const destinationPageCopy: Record<'en' | 'ar' | 'de' | 'fr' | 'es', DestinationP
     faqLastMinuteQ: 'Kann ich Touren kurzfristig buchen?',
     faqLastMinuteA: 'Beliebte Touren buchen Sie besser im Voraus. Viele Erlebnisse sind je nach Verfügbarkeit auch kurzfristig buchbar, besondere Touren sind jedoch oft früh ausverkauft.',
     faqCancelQ: 'Wie sind die Stornierungsbedingungen?',
-    faqCancelA: 'Die Selbstbedienungsstornierung endet 24 Stunden vor Abfahrt. Erstattung: 100 % ab 7 Tagen, 50 % bei 3-7 Tagen und 0 % unter 3 Tagen.',
+    faqCancelA: cancellationPolicySummary('de'),
     faqMealsQ: 'Sind Mahlzeiten in den Touren enthalten?',
     faqMealsA: 'Das hängt von der Tour ab. Manche enthalten Mahlzeiten oder Snacks, andere nicht. Die Tourbeschreibung nennt genau, was enthalten ist.',
     faqMeetingQ: 'Wie komme ich zum Treffpunkt?',
@@ -712,7 +712,7 @@ const destinationPageCopy: Record<'en' | 'ar' | 'de' | 'fr' | 'es', DestinationP
     faqLastMinuteQ: 'Puis-je réserver à la dernière minute ?',
     faqLastMinuteA: 'Mieux vaut réserver à l’avance les excursions populaires. Beaucoup restent possibles à la dernière minute selon les disponibilités, mais les plus demandées affichent vite complet.',
     faqCancelQ: 'Quelles sont vos conditions d’annulation ?',
-    faqCancelA: 'L’annulation en libre-service ferme 24 heures avant le départ. Remboursement : 100 % à 7 jours ou plus, 50 % entre 3 et 7 jours, 0 % à moins de 3 jours.',
+    faqCancelA: cancellationPolicySummary('fr'),
     faqMealsQ: 'Les repas sont-ils inclus ?',
     faqMealsA: 'Cela dépend de l’excursion. Certaines comprennent un repas ou une collation, d’autres non. Chaque description précise ce qui est inclus.',
     faqMeetingQ: 'Comment rejoindre le point de rendez-vous ?',
@@ -833,7 +833,7 @@ const destinationPageCopy: Record<'en' | 'ar' | 'de' | 'fr' | 'es', DestinationP
     faqLastMinuteQ: '¿Puedo reservar a última hora?',
     faqLastMinuteA: 'Recomendamos reservar con antelación los tours más populares. Muchos se pueden reservar a última hora según disponibilidad, pero las experiencias especiales suelen agotarse.',
     faqCancelQ: '¿Cuál es la política de cancelación?',
-    faqCancelA: 'La cancelación en línea cierra 24 horas antes de la salida. Reembolso: 100 % con 7 días o más, 50 % entre 3 y 7 días y 0 % con menos de 3 días.',
+    faqCancelA: cancellationPolicySummary('es'),
     faqMealsQ: '¿Las comidas están incluidas?',
     faqMealsA: 'Depende del tour. Algunos incluyen comidas o refrigerios y otros no. Cada descripción indica claramente lo que está incluido.',
     faqMeetingQ: '¿Cómo llego al punto de encuentro?',

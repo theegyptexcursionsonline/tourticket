@@ -905,7 +905,10 @@
       "noResultsBody": "Prueba a ajustar tu búsqueda o explora todas las categorías para descubrir contenido de viaje increíble.",
       "showAll": "Ver todos los artículos",
       "emptyTitle": "Aún no hay artículos",
-      "emptyBody": "Pronto publicaremos nuevas historias. Vuelve a visitarnos."
+      "emptyBody": "Pronto publicaremos nuevas historias. Vuelve a visitarnos.",
+      "showMore": "Mostrar más artículos",
+      "loading": "Cargando…",
+      "loadFailed": "No se pudieron cargar más artículos. Inténtalo de nuevo."
     },
     "featured": "Destacado",
     "readTime": "{n} min de lectura",

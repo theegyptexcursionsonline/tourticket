@@ -35,7 +35,7 @@ import { ITour } from '@/lib/models/Tour';
 import toast from 'react-hot-toast';
 import { toDateOnlyString } from '@/utils/date';
 import type { CartItem, Review as ReviewData, Tour as WishlistTour } from '@/types';
-import { CANCELLATION_POLICY_SUMMARY } from '@/lib/bookings/cancellationPolicy';
+import { cancellationPolicySummary } from '@/lib/bookings/cancellationPolicy';
 import { formatExperienceDescription } from '@/lib/content/experienceDescription';
 import { imageMetadataFor } from '@/lib/content/imageMetadata';
 import { contentPath } from '@/lib/content/contentUrl';
@@ -1051,6 +1051,7 @@ const mergeContentLists = (...lists: Array<string[] | undefined>): string[] => {
 };
 
 const OverviewSection = ({ tour, sectionRef }: { tour: ITour, sectionRef: React.RefObject<HTMLDivElement | null> }) => {
+  const locale = useLocale();
   const t = useTranslations();
   return (
   <div ref={sectionRef} id="overview" className="space-y-8 scroll-mt-40">
@@ -1115,7 +1116,7 @@ const OverviewSection = ({ tour, sectionRef }: { tour: ITour, sectionRef: React.
       <div className="bg-slate-50 p-5 rounded-lg text-center border border-slate-100">
         <Calendar className="w-8 h-8 text-red-600 mx-auto mb-2" />
         <h3 className="font-semibold text-slate-900">{t('tourPage.cancellationRefunds')}</h3>
-        <p className="text-sm text-slate-600">{CANCELLATION_POLICY_SUMMARY}</p>
+        <p className="text-sm text-slate-600">{cancellationPolicySummary(locale)}</p>
       </div>
       <div className="bg-slate-50 p-5 rounded-lg text-center border border-slate-100">
         <Smartphone className="w-8 h-8 text-red-600 mx-auto mb-2" />

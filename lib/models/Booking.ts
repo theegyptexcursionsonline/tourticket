@@ -74,9 +74,11 @@ export interface IBooking extends Document {
     originalCheckoutItemKey?: string;
   };
   confirmationSentAt?: Date;
+  confirmationClaimedAt?: Date;
   confirmationEmailFailedAt?: Date;
   confirmationEmailFailureCode?: string;
   operatorNotificationSentAt?: Date;
+  operatorNotificationClaimedAt?: Date;
   /** One-shot claims for the daily scheduled customer emails. */
   tripReminderSentAt?: Date;
   tripCompletionSentAt?: Date;
@@ -388,6 +390,9 @@ const BookingSchema: Schema<IBooking> = new Schema({
   confirmationSentAt: {
     type: Date,
   },
+  // Written before the payment webhook sends, so a repeated event cannot send twice.
+  confirmationClaimedAt: { type: Date },
+  operatorNotificationClaimedAt: { type: Date },
 
   // "Nothing silent": when the booking-confirmation email fails, the failure
   // is recorded here so the admin UI can surface it (cleared on a later

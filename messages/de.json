@@ -905,7 +905,10 @@
       "noResultsBody": "Passen Sie Ihre Suche an oder stöbern Sie in allen Kategorien, um spannende Reiseinhalte zu entdecken.",
       "showAll": "Alle Artikel anzeigen",
       "emptyTitle": "Noch keine Artikel",
-      "emptyBody": "Neue Geschichten sind unterwegs. Schauen Sie bald wieder vorbei."
+      "emptyBody": "Neue Geschichten sind unterwegs. Schauen Sie bald wieder vorbei.",
+      "showMore": "Weitere Artikel anzeigen",
+      "loading": "Wird geladen…",
+      "loadFailed": "Weitere Artikel konnten nicht geladen werden. Bitte versuchen Sie es erneut."
     },
     "featured": "Empfohlen",
     "readTime": "{n} Min. Lesezeit",

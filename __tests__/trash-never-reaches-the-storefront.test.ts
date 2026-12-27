@@ -53,7 +53,7 @@ describe('slug resolution cannot render or redirect to trash', () => {
 
 describe('blog links and sitemap do not surface trash', () => {
   it('blog populates filter the joined side', () => {
-    for (const file of ['app/[locale]/blog/[slug]/page.tsx', 'app/[locale]/blog/page.tsx']) {
+    for (const file of ['app/[locale]/blog/[slug]/page.tsx']) {
       const source = read(file);
       expect(source).toMatch(/\.populate\(blogRelatedPopulations\('(list|detail)'\)\)/);
       const helper = read('lib/content/blogReferences.ts');

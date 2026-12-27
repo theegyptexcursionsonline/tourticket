@@ -177,3 +177,27 @@ describe('isValidEmailAddress', () => {
     expect(isValidEmailAddress('a@b')).toBe(false);
   });
 });
+
+describe('a mail the provider did not take', () => {
+  it('never hands on or logs the provider text, which can name the guest', async () => {
+    const logged = jest.spyOn(console, 'error');
+    create.mockRejectedValueOnce(Object.assign(new Error('guest@example.com is not a valid address'), { status: 400, details: 'to: guest@example.com' }));
+    const error = await sendEmail({ ...message, to: 'guest@example.com' }).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ name: 'MailDeliveryError', status: 400, attachmentRejected: false, outcomeUnknown: false });
+    expect(`${(error as Error).message} ${(error as Error).stack} ${JSON.stringify(error)} ${logged.mock.calls.flat().join(' ')}`).not.toContain('guest@');
+  });
+
+  it('says when it was about the files, and when nobody knows whether it went out', async () => {
+    create.mockRejectedValueOnce(Object.assign(new Error('Attachment too large'), { status: 413 }));
+    await expect(sendEmail({ ...message, to: 'a@example.com' })).rejects.toMatchObject({ attachmentRejected: true });
+    create.mockRejectedValueOnce(new Error('socket hang up'));
+    await expect(sendEmail({ ...message, to: 'a@example.com' })).rejects.toMatchObject({ outcomeUnknown: true });
+  });
+
+  it('a missing key still says what is missing', async () => {
+    jest.resetModules();
+    delete process.env.MAILGUN_API_KEY;
+    const fresh = await import('@/lib/mailgun');
+    await expect(fresh.sendEmail({ ...message, to: 'a@example.com' })).rejects.toThrow(/MAILGUN_API_KEY/);
+  });
+});

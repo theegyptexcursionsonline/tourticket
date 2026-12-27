@@ -10,7 +10,7 @@ let clientProps: Record<string, unknown> | null = null;
 
 function chainable(value: unknown) {
   const chain: Record<string, unknown> = {};
-  for (const m of ['sort', 'limit', 'populate', 'select']) chain[m] = () => chain;
+  for (const m of ['sort', 'skip', 'limit', 'select', 'lean']) chain[m] = () => chain;
   chain.then = (resolve: (v: unknown) => unknown) => Promise.resolve(value).then(resolve);
   return chain;
 }
@@ -56,7 +56,7 @@ const params = Promise.resolve({ locale: 'en' });
 beforeEach(() => {
   process.env.MONGODB_URI = process.env.MONGODB_URI || 'mongodb://test';
   aggregate.mockReset();
-  countDocuments.mockReset();
+  countDocuments.mockReset().mockResolvedValue(5);
   clientProps = null;
 });
 
@@ -65,7 +65,8 @@ describe('blog index category counts', () => {
     aggregate.mockResolvedValue([{ _id: 'travel-tips', count: 3 }, { _id: 'food-culture', count: 2 }, { _id: 'not-a-category', count: 9 }]);
     const tree = await BlogIndexPage({ params });
     expect(aggregate).toHaveBeenCalledTimes(1);
-    expect(countDocuments).not.toHaveBeenCalled();
+    // Once for the whole list, never once per category.
+    expect(countDocuments).toHaveBeenCalledTimes(1);
     const [pipeline] = aggregate.mock.calls[0] as [Array<Record<string, any>>];
     expect(pipeline[0].$match.status).toBe('published');
     expect(pipeline[0].$match.$or).toEqual(DEFAULT_TENANT_FILTER.$or);

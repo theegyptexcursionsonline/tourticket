@@ -905,7 +905,10 @@
       "noResultsBody": "Try adjusting your search or browse all categories to discover amazing travel content.",
       "showAll": "Show All Articles",
       "emptyTitle": "No articles yet",
-      "emptyBody": "New stories are on the way. Please check back soon."
+      "emptyBody": "New stories are on the way. Please check back soon.",
+      "showMore": "Show more articles",
+      "loading": "Loading…",
+      "loadFailed": "More articles could not be loaded. Please try again."
     },
     "featured": "Featured",
     "readTime": "{n} min read",

@@ -1,7 +1,7 @@
 // Pure tour-detail renderer (no URL resolution). Route entry points decide
 // whether a given URL should render this or 301-redirect to the tour's
 // canonical path; they call renderTourDetail() only when it should render.
-import React from 'react';
+import React, { cache } from 'react';
 import { Metadata } from 'next';
 import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
@@ -23,6 +23,7 @@ import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
 import { localizeHtmlLinks } from '@/lib/i18n/localizeHtmlLinks';
 import type { Review as ReviewData } from '@/types';
+import TourSchema from '@/components/schema/TourSchema';
 import ContextualDiscoveryLinks from '@/components/seo/ContextualDiscoveryLinks';
 import { localizedContentPath } from '@/lib/content/contentUrl';
 
@@ -38,7 +39,7 @@ const getEntityId = (value: unknown): string | undefined => {
   return value._id == null ? undefined : String(value._id);
 };
 
-export async function getTourBySlug(slug: string, locale: string): Promise<{ tour: ITour; reviews: ReviewData[] } | null> {
+async function readTourBySlug(slug: string, locale: string): Promise<{ tour: ITour; reviews: ReviewData[] } | null> {
   try {
     await dbConnect();
 
@@ -105,6 +106,13 @@ export async function getTourBySlug(slug: string, locale: string): Promise<{ tou
     throw error;
   }
 }
+
+// The page's head and its body need the same trip. One read per request, never kept for the
+// next one: prices and availability stay as fresh as before.
+export const getTourBySlug = cache(readTourBySlug);
+
+/** The page is written in one language; the other four stay on the server (they were most of its data). */
+const spoken = <T,>(entry: T): T => (entry && typeof entry === 'object' ? { ...entry, translations: undefined } : entry);
 
 async function getRelatedTours(
   categoryIds: unknown,
@@ -212,7 +220,8 @@ export async function renderTourDetail(slug: string, locale: string): Promise<Re
   ]);
   const relatedTours: ITour[] = relatedToursResult;
 
-  const localizedTour = localizeTourFields(tour, locale);
+  // A copy: the trip read above is shared with the page's head.
+  const localizedTour = { ...localizeTourFields(tour, locale) } as ITour;
 
   if (localizedTour.destination && typeof localizedTour.destination === 'object') {
     localizedTour.destination = localizeTaxonomyFields(
@@ -292,8 +301,15 @@ export async function renderTourDetail(slug: string, locale: string): Promise<Re
     return { ...localizedRelated, translations: undefined } as unknown as ITour;
   });
 
+  const visibleTour = {
+    ...spoken(localizedTour),
+    destination: spoken(localizedTour.destination),
+    category: Array.isArray(localizedTour.category) ? localizedTour.category.map(spoken) : spoken(localizedTour.category),
+  } as ITour;
+
   return (
     <>
+      <TourSchema tour={localizedTour} reviews={reviews} locale={locale} />
       <Header2 startSolid />
       {/* A tour also renders at the site root when its slug resolves there, so
           the URL cannot identify one. Declaring the page type here lets
@@ -301,7 +317,7 @@ export async function renderTourDetail(slug: string, locale: string): Promise<Re
           search) key off the page itself rather than guessing from the path. */}
       <div data-page-type="tour">
         <TourDetailClientPage
-          tour={localizedTour}
+          tour={visibleTour}
           relatedTours={localizedRelatedTours}
           initialReviews={reviews}
           initialStopSaleDates={initialStopSaleDates}

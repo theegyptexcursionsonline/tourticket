@@ -29,7 +29,9 @@ const send = sendEmail as jest.Mock;
 const booking = () => ({ ...SAMPLES['booking-confirmation'].data }) as Record<string, unknown>;
 
 function providerError(status: number, message: string) {
-  return Object.assign(new Error(message), { status });
+  // As lib/mailgun hands it on: the provider's text stays there, its meaning comes along.
+  const { MailDeliveryError } = jest.requireActual('@/lib/mailgun');
+  return new MailDeliveryError(Object.assign(new Error(message), { status }));
 }
 
 describe('sendBookingConfirmation delivery', () => {

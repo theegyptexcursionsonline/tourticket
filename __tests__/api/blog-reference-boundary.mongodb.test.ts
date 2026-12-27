@@ -109,7 +109,12 @@ it('demonstrates the former unscoped join against real MongoDB', async () => {
   const after = await Blog.findOne(DEFAULT_TENANT_FILTER).populate(blogRelatedPopulations('admin')).lean();
   expect(after!.relatedDestinations).toHaveLength(0); expect(after!.relatedTours).toHaveLength(0);
 });
-it.each([['app/admin/blog/page.tsx','admin',1],['app/[locale]/blog/page.tsx','list',2],['app/[locale]/blog/[slug]/page.tsx','detail',1]])('wires scoped population into %s', (file, surface, count) => {
+it('the blog list reads no linked trips or destinations at all, so none can leak into it', () => {
+  for (const file of ['app/[locale]/blog/page.tsx', 'lib/blog/blogList.ts', 'app/api/blog/list/route.ts']) {
+    expect(fs.readFileSync(path.join(process.cwd(), file), 'utf8')).not.toMatch(/populate|relatedTours|relatedDestinations/);
+  }
+});
+it.each([['app/admin/blog/page.tsx','admin',1],['app/[locale]/blog/[slug]/page.tsx','detail',1]])('wires scoped population into %s', (file, surface, count) => {
   const source = fs.readFileSync(path.join(process.cwd(), String(file)), 'utf8');
   expect(source.split(`.populate(blogRelatedPopulations('${surface}'))`).length-1).toBe(count);
   expect(source).not.toMatch(/\.populate\([^\n]*related(?:Tours|Destinations)/);

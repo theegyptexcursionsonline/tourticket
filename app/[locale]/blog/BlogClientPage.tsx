@@ -1,16 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
 import { Calendar, Clock, User, Tag, Eye, Heart, Search, Filter } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { imageMetadataFor } from '@/lib/content/imageMetadata';
-import { blogCategoryLabel, countValues } from '@/lib/blog/blogDisplay';
+import { BLOG_PAGE_SIZE, blogCategoryLabel, countValues } from '@/lib/blog/blogDisplay';
 import type { BlogCardData } from '@/lib/blog/blogCards';
 
 interface BlogClientPageProps {
   blogs: BlogCardData[];
+  /** All published posts; without it the ones given are all there are. */
+  total?: number;
+  page?: number;
   categories: { value: string; count: number }[];
   featuredPosts: BlogCardData[];
 }
@@ -168,27 +171,84 @@ const FeaturedBlogCard = ({ blog }: { blog: BlogCardData }) => {
   );
 };
 
-export default function BlogClientPage({ blogs, categories, featuredPosts }: BlogClientPageProps) {
+interface Shown {
+  posts: BlogCardData[];
+  total: number;
+  /** The last page these posts reach. */
+  page: number;
+}
+
+export default function BlogClientPage({ blogs, total = blogs.length, page = 1, categories, featuredPosts }: BlogClientPageProps) {
   const t = useTranslations('blog');
+  const locale = useLocale();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [shown, setShown] = useState<Shown>({ posts: blogs, total, page });
+  const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const latest = useRef(0);
+  const asked = useRef({ page: 1, search: '', category: '' });
+
+  const load = useCallback(async (wanted: number, search: string, category: string) => {
+    const request = (latest.current += 1);
+    asked.current = { page: wanted, search, category };
+    setState('loading');
+    try {
+      const query = new URLSearchParams({ locale, page: String(wanted), ...(search ? { q: search } : {}), ...(category ? { category } : {}) });
+      const response = await fetch(`/api/blog/list?${query}`);
+      if (!response.ok) throw new Error(String(response.status));
+      const result = await response.json() as { posts: BlogCardData[]; total: number };
+      // An answer to an earlier question must not replace a newer one.
+      if (request !== latest.current) return;
+      setShown((before) => {
+        const known = new Set(wanted > 1 ? before.posts.map((post) => post._id) : []);
+        return {
+          posts: wanted > 1 ? [...before.posts, ...result.posts.filter((post) => !known.has(post._id))] : result.posts,
+          total: result.total,
+          page: wanted,
+        };
+      });
+      setState('idle');
+    } catch {
+      if (request === latest.current) setState('failed');
+    }
+  }, [locale]);
+
+  // The whole list is searched where it lives; when all of it is on the page already, here.
+  const wholeListHere = page === 1 && total <= blogs.length;
+  const choose = (search: string, category: string, wait = 0) => {
+    setSearchTerm(search);
+    setSelectedCategory(category);
+    if (timer.current) clearTimeout(timer.current);
+    if (wholeListHere) return;
+    if (!search.trim() && !category) {
+      latest.current += 1;
+      setState('idle');
+      setShown({ posts: blogs, total, page });
+      return;
+    }
+    timer.current = setTimeout(() => void load(1, search.trim(), category), wait);
+  };
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
   const filteredBlogs = React.useMemo(() => {
-    let filtered = blogs;
-    
-    if (searchTerm) {
-      filtered = filtered.filter(blog =>
-        blog.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        blog.excerpt.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        blog.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
-      );
-    }
-    
-    if (selectedCategory) {
-      filtered = filtered.filter(blog => blog.category === selectedCategory);
-    }
-    
-    return filtered;
-  }, [searchTerm, selectedCategory, blogs]);
+    if (!wholeListHere) return shown.posts;
+    const search = searchTerm.toLowerCase();
+    return blogs.filter((blog) =>
+      (!selectedCategory || blog.category === selectedCategory)
+      && (!search || [blog.title, blog.excerpt, ...blog.tags].some((value) => value.toLowerCase().includes(search))));
+  }, [wholeListHere, shown.posts, searchTerm, selectedCategory, blogs]);
+  const foundCount = wholeListHere ? filteredBlogs.length : shown.total;
+  const filtering = Boolean(searchTerm.trim() || selectedCategory);
+  // The first page opened may itself be a later one, so its place counts, not only what is shown.
+  const hasMore = !wholeListHere && shown.page * BLOG_PAGE_SIZE < shown.total;
+  const showMore = (event: React.MouseEvent) => {
+    event.preventDefault();
+    if (state === 'loading') return;
+    // After a failure: the same question again.
+    const next = state === 'failed' ? asked.current : { page: shown.page + 1, search: searchTerm.trim(), category: selectedCategory };
+    void load(next.page, next.search, next.category);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -211,7 +271,7 @@ export default function BlogClientPage({ blogs, categories, featuredPosts }: Blo
                 placeholder={t('list.searchPlaceholder')}
                 aria-label={t('list.searchPlaceholder')}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => choose(e.target.value, selectedCategory, 300)}
                 className="w-full ps-12 pe-6 py-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl placeholder-slate-300 text-white focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-transparent"
               />
             </div>
@@ -248,19 +308,19 @@ export default function BlogClientPage({ blogs, categories, featuredPosts }: Blo
                 </h3>
                 <div className="space-y-3">
                   <button
-                    onClick={() => setSelectedCategory('')}
+                    onClick={() => choose(searchTerm, '')}
                     className={`w-full text-start px-4 py-3 rounded-xl transition-all duration-200 ${
                       selectedCategory === '' 
                         ? 'bg-indigo-100 text-indigo-700 font-semibold' 
                         : 'text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    {t('list.allArticles', { count: String(blogs.length) })}
+                    {t('list.allArticles', { count: String(total) })}
                   </button>
                   {categories.map((category) => (
                     <button
                       key={category.value}
-                      onClick={() => setSelectedCategory(category.value)}
+                      onClick={() => choose(searchTerm, category.value)}
                       className={`w-full text-start px-4 py-3 rounded-xl transition-all duration-200 flex items-center justify-between ${
                         selectedCategory === category.value 
                           ? 'bg-indigo-100 text-indigo-700 font-semibold' 
@@ -286,7 +346,7 @@ export default function BlogClientPage({ blogs, categories, featuredPosts }: Blo
                   {POPULAR_TAGS.map((tag) => (
                     <button
                       key={tag}
-                      onClick={() => setSearchTerm(tag)}
+                      onClick={() => choose(tag, selectedCategory)}
                       className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-full text-sm hover:bg-indigo-100 hover:text-indigo-700 transition-colors duration-200"
                     >
                       #{tag}
@@ -306,7 +366,7 @@ export default function BlogClientPage({ blogs, categories, featuredPosts }: Blo
                   }
                 </h2>
                 <span className="text-slate-500">
-                  {t('list.articleCount', countValues(filteredBlogs.length))}
+                  {t('list.articleCount', countValues(foundCount))}
                 </span>
               </div>
 
@@ -316,7 +376,7 @@ export default function BlogClientPage({ blogs, categories, featuredPosts }: Blo
                     <BlogCard key={blog._id} blog={blog} />
                   ))}
                 </div>
-              ) : blogs.length === 0 ? (
+              ) : state !== 'idle' ? null : blogs.length === 0 ? (
                 // Nothing is published yet: there is no search to adjust and nothing to reset.
                 <div className="text-center py-16">
                   <h3 className="text-xl font-bold text-slate-700 mb-3">{t('list.emptyTitle')}</h3>
@@ -332,16 +392,33 @@ export default function BlogClientPage({ blogs, categories, featuredPosts }: Blo
                     {t('list.noResultsBody')}
                   </p>
                   <button
-                    onClick={() => {
-                      setSearchTerm('');
-                      setSelectedCategory('');
-                    }}
+                    onClick={() => choose('', '')}
                     className="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-colors duration-200"
                   >
                     {t('list.showAll')}
                   </button>
                 </div>
               )}
+
+              {state === 'failed' ? (
+                <div role="alert" className="mt-10 text-center">
+                  <p className="mb-4 text-slate-700">{t('list.loadFailed')}</p>
+                </div>
+              ) : null}
+              {hasMore || state !== 'idle' ? (
+                <div className="mt-10 text-center">
+                  {/* A real address: it also works before the page's code has arrived. */}
+                  <Link
+                    href={`/blog/page/${shown.page + 1}`}
+                    rel={filtering ? 'nofollow' : undefined}
+                    onClick={showMore}
+                    aria-busy={state === 'loading'}
+                    className="inline-flex min-h-[2.75rem] items-center rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition-colors duration-200 hover:bg-indigo-700"
+                  >
+                    {state === 'loading' ? t('list.loading') : t('list.showMore')}
+                  </Link>
+                </div>
+              ) : null}
             </main>
           </div>
         </div>

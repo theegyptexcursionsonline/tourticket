@@ -5,6 +5,9 @@
 /** Every value the Blog model accepts for `category`; each has a name in every language. */
 import { listingFromPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
 
+/** Posts on one page of the blog list. */
+export const BLOG_PAGE_SIZE = 12;
+
 export const BLOG_CATEGORIES = [
   'travel-tips',
   'destination-guides',

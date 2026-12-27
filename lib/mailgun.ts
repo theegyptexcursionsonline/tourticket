@@ -77,6 +77,31 @@ export class InvalidRecipientError extends Error {
   }
 }
 
+/** The provider did not accept a mail, or did not answer. Carries none of the provider's text. */
+export class MailDeliveryError extends Error {
+  /** The provider's answer; absent when there was none, so the mail may still have gone out. */
+  readonly status?: number;
+  /** Refused because of the files on it: the only case worth sending again without them. */
+  readonly attachmentRejected: boolean;
+
+  /** No clear refusal: the mail may have gone out, so nothing may send it again by itself. */
+  get outcomeUnknown(): boolean {
+    return !this.status || this.status >= 500;
+  }
+
+  constructor(cause: unknown) {
+    const { status: given, message, details } = (cause ?? {}) as { status?: unknown; message?: unknown; details?: unknown };
+    const status = Number.isInteger(Number(given)) && Number(given) > 0 ? Number(given) : undefined;
+    super(status ? `The mail provider did not accept the mail (${status}).` : 'The mail provider gave no answer.');
+    this.name = 'MailDeliveryError';
+    if (status) this.status = status;
+    // 413 Payload Too Large / 400 Bad Request are the two answers that a too-large or
+    // malformed attachment actually produces.
+    this.attachmentRejected = (status === 413 || status === 400)
+      && /attach|inline|size|too large|payload/i.test(`${message ?? ''} ${details ?? ''}`);
+  }
+}
+
 export function isValidEmailAddress(value: unknown): value is string {
   return typeof value === 'string' && EMAIL_PATTERN.test(value.trim());
 }
@@ -98,8 +123,9 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
   if (options.bcc && !isValidEmailAddress(options.bcc)) throw new InvalidRecipientError('bcc');
   if (options.replyTo && !isValidEmailAddress(options.replyTo)) throw new InvalidRecipientError('reply-to');
 
+  // Outside the try: a missing key is our own fault and says so itself.
+  const mg = getMailgunClient();
   try {
-    const mg = getMailgunClient();
     const DOMAIN = getDomain();
     const FROM_EMAIL = getFromEmail();
     const fromName = sanitizeDisplayName(options.fromName, 'Egypt Excursions Online');
@@ -155,7 +181,9 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
       ? String((error as { status?: unknown }).status || 'unknown')
       : 'unknown';
     console.error(`Email failed type=${options.type} status=${safeCode}`);
-    throw error;
+    // The provider's own text can name the recipient, and callers log this error and keep
+    // its message on the booking. Only the status and what it was about leave this file.
+    throw new MailDeliveryError(error);
   }
 }
 

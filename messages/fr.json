@@ -905,7 +905,10 @@
       "noResultsBody": "Essayez de modifier votre recherche ou parcourez toutes les catégories pour découvrir de superbes contenus de voyage.",
       "showAll": "Afficher tous les articles",
       "emptyTitle": "Pas encore d'articles",
-      "emptyBody": "De nouveaux récits arrivent bientôt. Revenez nous voir."
+      "emptyBody": "De nouveaux récits arrivent bientôt. Revenez nous voir.",
+      "showMore": "Afficher plus d'articles",
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger plus d'articles. Veuillez réessayer."
     },
     "featured": "À la une",
     "readTime": "{n} min de lecture",

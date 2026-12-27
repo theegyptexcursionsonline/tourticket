@@ -352,7 +352,10 @@ describe('P0 truthful structured data', () => {
       expect(read(file)).not.toContain('ReviewsStructuredData');
     }
     expect(fs.existsSync(path.join(process.cwd(), 'components/ReviewsStructuredData.tsx'))).toBe(false);
-    expect(fs.existsSync(path.join(process.cwd(), 'components/schema/TourSchema.tsx'))).toBe(false);
+    // The trip schema of today states the shown price and counts real reviews only
+    // (trip-structured-data.test.tsx); the old one invented a year of event dates.
+    const trip = read('components/schema/TourSchema.tsx');
+    expect(trip).not.toMatch(/'Event'|startDate|endDate|priceValidUntil|new Date\(|Date\.now|tour\.rating|tour\.reviewCount|\|\| 'Guest'/);
   });
 
   it('uses the shared normalized site origin in robots and every touched schema', () => {
@@ -362,6 +365,7 @@ describe('P0 truthful structured data', () => {
       'components/schema/CollectionSchema.tsx',
       'components/schema/DestinationSchema.tsx',
       'components/schema/OrganizationSchema.tsx',
+      'components/schema/TourSchema.tsx',
       'components/schema/ToursListSchema.tsx',
       'components/schema/WebSiteSchema.tsx',
     ]) {

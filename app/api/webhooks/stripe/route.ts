@@ -427,7 +427,9 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
           const pricingTax = pricingSubtotal * 0.05;
           const pricingDiscount = existingBooking.discountAmount || 0;
           
-          await EmailService.sendBookingConfirmation({
+          const { customer } = await deliverCheckoutNotifications({
+            bookingIds: existingBookings.map((booking) => booking._id),
+            sendCustomer: () => EmailService.sendBookingConfirmation({
             ...tenantEmailBranding,
             customerName: `${user.firstName} ${user.lastName}`,
             customerEmail: user.email,
@@ -469,20 +471,11 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
             dateBadge,
             // Promo code info
             discountCode: existingBooking.discountCode || undefined,
+            }),
           });
-          await Booking.updateMany(
-            { _id: { $in: existingBookings.map((booking) => booking._id) } },
-            { $set: { confirmationSentAt: new Date() }, $unset: { confirmationEmailFailedAt: 1, confirmationEmailFailureCode: 1 } },
-          );
-          
-          console.log(`[Webhook] Sent customer confirmation for updated booking ${existingBooking.bookingReference}`);
+          console.log(`[Webhook] Customer confirmation for updated booking ${existingBooking.bookingReference}: ${customer}`);
         } catch (emailError) {
-          console.error(`[Webhook] Failed to send customer email for updated booking:`, emailError);
-          const failureCode = (emailError instanceof Error ? emailError.message : 'unknown_error').slice(0, 200);
-          await Booking.updateMany(
-            { _id: { $in: existingBookings.map((booking) => booking._id) } },
-            { $set: { confirmationEmailFailedAt: new Date(), confirmationEmailFailureCode: failureCode } },
-          ).catch(() => undefined);
+          console.error(`[Webhook] Failed to prepare the customer email for updated booking:`, emailError);
         }
       }
       await recordDiscountUsage();
@@ -871,10 +864,6 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
       selectedBookingOption: item.booking.selectedBookingOption || undefined,
     }));
 
-    const bookingFilter = {
-      _id: { $in: createdBookings.map(({ booking }) => booking._id) },
-    };
-
     const sendCustomerConfirmation = async () => {
       await EmailService.sendBookingConfirmation({
       ...tenantEmailBranding,
@@ -932,11 +921,6 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
         ? metadata.discount_code.toUpperCase() 
         : undefined,
       });
-      await Booking.updateMany(
-        bookingFilter,
-        { $set: { confirmationSentAt: new Date() }, $unset: { confirmationEmailFailedAt: 1, confirmationEmailFailureCode: 1 } },
-      );
-      console.log('[Webhook] Sent booking confirmation');
     };
 
     // Extract discount info for admin email
@@ -1005,27 +989,14 @@ async function processSuccessfulPayment(paymentIntent: Stripe.PaymentIntent, suc
       discountCode: emailDiscountCode,
       discountAmount: emailDiscountAmount > 0 ? formatMoney(emailDiscountAmount) : undefined,
       });
-      await Booking.updateMany(
-        bookingFilter,
-        { $set: { operatorNotificationSentAt: new Date() }, $unset: { operatorNotificationFailedAt: 1, operatorNotificationFailureCode: 1 } },
-      );
-      console.log(`[Webhook] Sent admin alert for booking ${bookingId}`);
     };
 
-    await deliverCheckoutNotifications({
+    const delivery = await deliverCheckoutNotifications({
+      bookingIds: createdBookings.map(({ booking }) => booking._id),
       sendCustomer: sendCustomerConfirmation,
       sendOperator: sendOperatorAlert,
-      onFailure: async (channel, error) => {
-        const failureCode = (error instanceof Error ? error.message : 'unknown_error').slice(0, 200);
-        console.error(`[Webhook] Failed to send ${channel} notification:`, error);
-        const update = channel === 'customer'
-          ? { $set: { confirmationEmailFailedAt: new Date(), confirmationEmailFailureCode: failureCode } }
-          : { $set: { operatorNotificationFailedAt: new Date(), operatorNotificationFailureCode: failureCode } };
-        await Booking.updateMany(bookingFilter, update).catch((persistError) => {
-          console.error(`[Webhook] Could not record ${channel}-notification failure:`, persistError);
-        });
-      },
     });
+    console.log(`[Webhook] Notifications for ${bookingId}: customer ${delivery.customer}, team ${delivery.operator}`);
   } catch (notificationPreparationError) {
     console.error('[Webhook] Failed to prepare booking notifications:', notificationPreparationError);
   }

@@ -27,7 +27,7 @@ import {
 import Image from 'next/image';
 import toast from 'react-hot-toast';
 import QRCode from 'qrcode';
-import { CANCELLATION_POLICY_SUMMARY } from '@/lib/bookings/cancellationPolicy';
+import { cancellationPolicySummary } from '@/lib/bookings/cancellationPolicy';
 import { contentPath } from '@/lib/content/contentUrl';
 import { storedAddOnUnits } from '@/lib/checkout/addOnPricing';
 import { bookingBreakdown, breakdownRowLabel } from '@/lib/checkout/bookingBreakdown';
@@ -770,7 +770,7 @@ const UserBookingDetailPage = () => {
                 </li>
                 <li className="flex items-start">
                   <span className="me-2">•</span>
-                  <span>{CANCELLATION_POLICY_SUMMARY}</span>
+                  <span>{cancellationPolicySummary(locale)}</span>
                 </li>
               </ul>
             </div>
