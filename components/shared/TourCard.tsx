@@ -51,6 +51,7 @@ const TourCard: React.FC<TourCardProps> = ({
   const handleWishlistToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (e.detail > 1) return; // the second click of a double click must not undo the first
 
     if (tourIsWishlisted) {
       removeFromWishlist(tour._id);

@@ -1172,6 +1172,7 @@ export default function TourPageClient({ tour, relatedTours, initialReviews = []
 
   const handleWishlistToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (e.detail > 1) return; // the second click of a double click must not undo the first
     if (tourIsWishlisted) {
       removeFromWishlist(String(tour._id));
       toast.success(t('tourPage.removedFromWishlist'));
