@@ -138,12 +138,16 @@ export default function CategoryForm({ categoryId }: CategoryFormProps) {
   const [destinations, setDestinations] = useState<Array<{ _id: string; name: string; slug?: string }>>([]);
   const [selectedPages, setSelectedPages] = useState<ContentListingOption[]>([]);
 
+  const [listsFailed, setListsFailed] = useState(false);
+  const [listsTry, setListsTry] = useState(0);
   useEffect(() => {
     let cancelled = false;
     fetch('/api/admin/tours/destinations')
       .then((response) => response.json())
       .then((data) => {
-        if (!cancelled && data.success && Array.isArray(data.data)) {
+        if (!data.success || !Array.isArray(data.data)) throw new Error('The destinations could not be read');
+        if (!cancelled) {
+          setListsFailed(false);
           setDestinations(data.data.map((destination: { _id: unknown; name?: unknown; slug?: unknown }) => ({
             _id: String(destination._id),
             name: String(destination.name || 'Untitled destination'),
@@ -151,9 +155,9 @@ export default function CategoryForm({ categoryId }: CategoryFormProps) {
           })));
         }
       })
-      .catch(() => undefined);
+      .catch(() => { if (!cancelled) setListsFailed(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [listsTry]);
 
   // Without the stored record there is no form: a blank one could be saved over it.
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -510,6 +514,7 @@ export default function CategoryForm({ categoryId }: CategoryFormProps) {
 
                 {/* Form Content */}
                 <form onSubmit={handleSubmit} className="flex-1">
+                  {listsFailed && <div className="px-6 pt-4"><ReadFailed compact what="The list of destinations" onRetry={() => setListsTry((count) => count + 1)} /></div>}
                   <div className="p-8 space-y-8">
                     
                     {/* Basic Info Tab */}

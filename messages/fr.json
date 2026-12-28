@@ -715,6 +715,8 @@
     "showMore": "Afficher plus d’excursions"
   },
   "reviewsForm": {
+    "notChecked": "Nous n’avons pas pu vérifier si vous pouvez donner votre avis sur cette excursion.",
+    "tryAgain": "Réessayer",
     "errors": {
       "selectRating": "Veuillez sélectionner une note.",
       "commentMinLength": "Le commentaire doit contenir au moins 10 caractères si renseigné.",

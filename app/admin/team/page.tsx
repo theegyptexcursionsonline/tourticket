@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import ReadFailed from '@/components/admin/ReadFailed';
 import toast from 'react-hot-toast';
 import {
@@ -196,8 +196,13 @@ const TeamPage = () => {
     updateMember(member._id, { permissions });
   };
 
+  // The button turns from "Revoke" into "Restore" at once: the second click of a double click must not undo the first.
+  const [changingAccess, setChangingAccess] = useState<string | null>(null);
+  const changing = useRef(new Set<string>());
   const toggleStatus = async (member: TeamMember) => {
-    if (!token) return;
+    if (!token || changing.current.has(member._id)) return;
+    changing.current.add(member._id);
+    setChangingAccess(member._id);
     const previous = member.isActive;
     setMembers((prev) =>
       prev.map((item) =>
@@ -224,6 +229,9 @@ const TeamPage = () => {
           item._id === member._id ? { ...item, isActive: previous } : item,
         ),
       );
+    } finally {
+      changing.current.delete(member._id);
+      setChangingAccess(null);
     }
   };
 
@@ -624,7 +632,8 @@ const TeamPage = () => {
                     {!member.invitationPending && !member.accessRemoved && (
                     <button
                       onClick={() => toggleStatus(member)}
-                      className={`inline-flex items-center justify-center gap-2 px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-xl border transition ${
+                      disabled={changingAccess === member._id}
+                      className={`inline-flex items-center justify-center gap-2 px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-xl border transition disabled:cursor-progress disabled:opacity-60 ${
                         member.isActive
                           ? 'border-red-200 text-red-600 hover:bg-red-50'
                           : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'

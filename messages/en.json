@@ -715,6 +715,8 @@
     "showMore": "Show more tours"
   },
   "reviewsForm": {
+    "notChecked": "We could not check just now whether you can review this tour.",
+    "tryAgain": "Try again",
     "errors": {
       "selectRating": "Please select a rating.",
       "commentMinLength": "Review comment must be at least 10 characters if provided.",

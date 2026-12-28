@@ -1682,6 +1682,7 @@ const addItineraryItem = () => {
     return (
         <div className="space-y-8">
             {!isPanelOpen && <TranslationRunNotice modelType="tour" entityId={tourToEdit?._id as string | undefined} />}
+            {!isPanelOpen && listsFailed && <ReadFailed compact what="The lists of destinations, categories and attractions" onRetry={() => setListsTry((count) => count + 1)} />}
             {!isPanelOpen && TourOverview()}
             
             {/* Backdrop Overlay */}

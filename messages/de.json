@@ -715,6 +715,8 @@
     "showMore": "Mehr Touren anzeigen"
   },
   "reviewsForm": {
+    "notChecked": "Wir konnten gerade nicht prüfen, ob Sie diese Tour bewerten können.",
+    "tryAgain": "Erneut versuchen",
     "errors": {
       "selectRating": "Bitte eine Bewertung auswählen.",
       "commentMinLength": "Der Kommentar muss mindestens 10 Zeichen haben, falls angegeben.",

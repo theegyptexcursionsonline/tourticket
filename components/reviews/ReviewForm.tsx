@@ -29,6 +29,8 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ tourId, onReviewSubmitted, onBo
   const [hasExistingReview, setHasExistingReview] = useState<Review | null>(null);
   const [canReview, setCanReview] = useState(false);
   const [eligibilityReason, setEligibilityReason] = useState<string | null>(null);
+  const [notChecked, setNotChecked] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [isCheckingExisting, setIsCheckingExisting] = useState(false);
 
   // Check if user has already reviewed this tour
@@ -64,15 +66,16 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ tourId, onReviewSubmitted, onBo
           signal: controller.signal,
         });
 
-        if (response.ok) {
-          const data = await response.json();
-          if (isMounted) {
-            setHasExistingReview(data.hasReview ? data.review : null);
-            setCanReview(Boolean(data.canReview));
-            setEligibilityReason(data.reason || null);
-          }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (isMounted) {
+          setNotChecked(false);
+          setHasExistingReview(data.hasReview ? data.review : null);
+          setCanReview(Boolean(data.canReview));
+          setEligibilityReason(data.reason || null);
         }
       } catch (error) {
+        if (isMounted) setNotChecked(true);
         if ((error as Error)?.name !== 'AbortError') {
           console.error('Error checking existing review:', error);
         }
@@ -96,7 +99,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ tourId, onReviewSubmitted, onBo
         clearTimeout(timeoutId);
       }
     };
-  }, [isAuthenticated, user, token, tourId]);
+  }, [isAuthenticated, user, token, tourId, attempt]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -293,6 +296,21 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ tourId, onReviewSubmitted, onBo
             </div>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (notChecked) {
+    return (
+      <div role="alert" className="mt-8 rounded-2xl border border-gray-200 bg-white p-6 text-center">
+        <p className="text-gray-700">{t('notChecked')}</p>
+        <button
+          type="button"
+          onClick={() => setAttempt((count) => count + 1)}
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border border-gray-300 px-6 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+        >
+          {t('tryAgain')}
+        </button>
       </div>
     );
   }

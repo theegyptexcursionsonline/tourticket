@@ -116,12 +116,17 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
   const [categories, setCategories] = useState<Category[]>([]);
   const [cityDestinations, setCityDestinations] = useState<Array<{ _id: string; name: string; slug?: string }>>([]);
 
+  const [destinationsFailed, setDestinationsFailed] = useState(false);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [listsTry, setListsTry] = useState(0);
   useEffect(() => {
     let cancelled = false;
     fetch('/api/admin/tours/destinations')
       .then((response) => response.json())
       .then((data) => {
-        if (!cancelled && data.success && Array.isArray(data.data)) {
+        if (!data.success || !Array.isArray(data.data)) throw new Error('The destinations could not be read');
+        if (!cancelled) {
+          setDestinationsFailed(false);
           setCityDestinations(data.data.map((destination: { _id: unknown; name?: unknown; slug?: unknown }) => ({
             _id: String(destination._id),
             name: String(destination.name || 'Untitled destination'),
@@ -129,9 +134,9 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
           })));
         }
       })
-      .catch(() => undefined);
+      .catch(() => { if (!cancelled) setDestinationsFailed(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [listsTry]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,11 +153,12 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
       // published-category set (the same contract used by TourForm).
       const response = await fetch('/api/categories?includeEmpty=true');
       const data = await response.json();
-      if (data.success) {
-        setCategories(data.data);
-      }
+      if (!data.success) throw new Error(data.error || `HTTP ${response.status}`);
+      setCategories(data.data);
+      setCategoriesFailed(false);
     } catch (err) {
       console.error('Error fetching categories:', err);
+      setCategoriesFailed(true);
     }
   }, []);
 
@@ -585,6 +591,9 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
 
                 {/* Form Content */}
                 <form onSubmit={handleSubmit} className="flex-1">
+                  {(destinationsFailed || categoriesFailed) && (
+                    <div className="px-6 pt-4"><ReadFailed compact what="The lists of destinations and categories" onRetry={() => { setListsTry((count) => count + 1); void fetchCategories(); }} /></div>
+                  )}
                   <div className="p-8 space-y-8">
                     
                     {/* Basic Info Tab */}

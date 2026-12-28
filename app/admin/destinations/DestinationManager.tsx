@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useEffect, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import type { MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -191,14 +192,18 @@ export default function DestinationManager({ initialDestinations }: { initialDes
   const [availableTours, setAvailableTours] = useState<Tour[]>([]);
   const [tourSearch, setTourSearch] = useState('');
 
+  const [toursFailed, setToursFailed] = useState(false);
+  const [toursTry, setToursTry] = useState(0);
   // Fetch available tours on component mount
   useEffect(() => {
     const fetchTours = async () => {
       try {
         const response = await fetch('/api/admin/tours?includeArchived=false', { headers: getAuthHeaders() });
         const data = await response.json();
+        if (!response.ok || !Array.isArray(data.data)) throw new Error(`HTTP ${response.status}`);
+        setToursFailed(false);
         if (data.success) {
-          const tours = Array.isArray(data.data) ? (data.data as TourApiRecord[]).filter(isSelectableTour) : [];
+          const tours = (data.data as TourApiRecord[]).filter(isSelectableTour);
           setAvailableTours(tours.map((tour) => ({
             _id: tour._id,
             title: tour.title,
@@ -207,10 +212,11 @@ export default function DestinationManager({ initialDestinations }: { initialDes
         }
       } catch (error) {
         console.error('Error fetching tours:', error);
+        setToursFailed(true);
       }
     };
     fetchTours();
-  }, [getAuthHeaders]);
+  }, [getAuthHeaders, toursTry]);
 
   const resetForm = () => {
     setSavedUrlType(null);
@@ -1756,7 +1762,8 @@ setTimeout(() => router.refresh(), 0);
                             </div>
                           );
                         })}
-                        {filteredTours.length === 0 && <p className="p-4 text-sm text-slate-500">No tours match this search.</p>}
+                        {toursFailed && <div className="p-4"><ReadFailed compact what="The list of tours" onRetry={() => setToursTry((count) => count + 1)} /></div>}
+                        {!toursFailed && filteredTours.length === 0 && <p className="p-4 text-sm text-slate-500">No tours match this search.</p>}
                       </div>
                     </div>
 

@@ -111,3 +111,24 @@ it('a booking is "not found" only when the answer says so', async () => {
   expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
   first.unmount();
 });
+
+it('"Revoke access" double-clicked sends once: the second click must not give the access back', async () => {
+  const member = { _id: 'm1', firstName: 'Sara', lastName: 'Q', email: 's@example.com', role: 'operations', permissions: ['manageTours'], isActive: true };
+  const sent: string[] = [];
+  let done: () => void = () => undefined;
+  global.fetch = jest.fn((url: string, init?: RequestInit) => {
+    if (!init?.method) return Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [member] }), text: async () => JSON.stringify({ data: [member] }), headers: new Headers({ 'content-type': 'application/json' }) });
+    sent.push(String(init.body));
+    return new Promise((resolve) => { done = () => resolve({ ok: true, status: 200, json: async () => ({}) }); });
+  }) as never;
+  render(<Team />);
+  const button = (await screen.findByTitle('Temporarily revoke access')) as HTMLButtonElement;
+  await act(async () => { fireEvent.click(button); });
+  await act(async () => { fireEvent.click(button); });
+  expect(sent).toEqual(['{"isActive":false}']);
+  expect(button).toBeDisabled();
+  await act(async () => { done(); });
+  // Answered: now giving it back is a press of its own.
+  await act(async () => { fireEvent.click(screen.getByTitle('Restore access')); });
+  expect(sent).toEqual(['{"isActive":false}', '{"isActive":true}']);
+});
