@@ -428,12 +428,11 @@ const AvailabilityPage = () => {
           </button>
         </div>
 
-        {unread === shown && (
+        {unread === shown ? (
           <div className="p-6"><ReadFailed what="The days of this month" onRetry={fetchAvailability} /></div>
-        )}
-
+        ) : <>
         {/* Week Days Header */}
-        <div hidden={unread === shown} className="grid grid-cols-7 border-b border-slate-200">
+        <div className="grid grid-cols-7 border-b border-slate-200">
           {weekDays.map(day => (
             <div key={day} className="p-3 text-center text-sm font-semibold text-slate-500 bg-slate-50">
               {day}
@@ -518,6 +517,7 @@ const AvailabilityPage = () => {
             );
           })}
         </div>
+        </>}
       </div>
 
       {/* Instructions */}

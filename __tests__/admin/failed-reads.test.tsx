@@ -51,7 +51,7 @@ afterEach(() => jest.restoreAllMocks());
 
 const cases: Array<[string, React.ReactElement, RegExp, RegExp]> = [
   ['special offers', <SpecialOffers key="1" />, /The special offers could not be loaded/, /No offers found/],
-  ['pages', <Pages key="2" />, /The pages could not be loaded/, /Never shown/],
+  ['pages', <Pages key="2" />, /The pages could not be loaded/, /No pages found/],
   ['internal links', <InternalLinks key="3" />, /The internal links could not be loaded/, /Save changes|Add link group/],
   ['discounts', <Discounts key="4" />, /The discount codes could not be loaded/, /No discount codes yet/],
   ['hero settings', <Hero key="5" />, /The hero settings could not be loaded/, /Save/],
@@ -94,11 +94,14 @@ it('availability: a month that could not be read is never drawn as one without a
     : failure);
   render(<Availability />);
   await screen.findByText(/The days of this month could not be loaded/);
-  expect(screen.getByText('Mon').closest('[hidden]')).not.toBeNull();
+  // Not one day is drawn: an open-looking day could be sold.
+  expect(screen.queryByText('Mon')).toBeNull();
+  expect(screen.queryByText('15')).toBeNull();
   answer = () => ({ ok: true, status: 200, json: async () => ({ success: true, data: [] }) });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Try again/ })); });
   await waitFor(() => expect(screen.queryByText(/could not be loaded/)).toBeNull());
-  expect(screen.getByText('Mon').closest('[hidden]')).toBeNull();
+  expect(screen.getByText('Mon')).toBeInTheDocument();
+  expect(screen.getByText('15')).toBeInTheDocument();
 });
 
 it('a booking is "not found" only when the answer says so', async () => {
