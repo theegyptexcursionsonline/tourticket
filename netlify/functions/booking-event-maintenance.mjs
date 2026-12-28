@@ -29,4 +29,5 @@ const bookingEventMaintenance = async () => {
 };
 
 export default bookingEventMaintenance;
-export const config = { schedule: '*/5 * * * *' };
+// Every five minutes, in a minute of its own (see keep-warm.mjs).
+export const config = { schedule: '2-59/5 * * * *' };

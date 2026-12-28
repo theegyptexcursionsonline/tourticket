@@ -34,6 +34,9 @@ describe('page metadata checks the locale before building SEO data', () => {
     'app/[locale]/destinations/page.tsx',
     'app/[locale]/blog/page.tsx',
     'app/[locale]/interests/page.tsx',
+    // 27 Dec 2026: /.well-known/traffic-advice asked the database for words in the language ".well-known".
+    'app/[locale]/[slug]/page.tsx',
+    'app/[locale]/[slug]/[child]/page.tsx',
   ];
   it.each(pages)('%s', (file) => {
     const source = fs.readFileSync(path.join(process.cwd(), file), 'utf8');

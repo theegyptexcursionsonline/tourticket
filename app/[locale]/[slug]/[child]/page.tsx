@@ -1,5 +1,6 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
+import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 import { decideForCityPath } from '@/lib/content/resolveContentBySlug';
 import { renderContentMatch, getContentMatchMetadata } from '@/lib/content/renderContentMatch';
 
@@ -13,6 +14,7 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug: city, child, locale } = await params;
+  requireRouteLocale(locale);
   const decision = await decideForCityPath(city, child, locale);
   if (decision.action === 'render') {
     return (await getContentMatchMetadata(decision.match, locale)) || { title: 'Not Found' };
@@ -27,6 +29,7 @@ export async function generateStaticParams() {
 
 export default async function CityDetailPage({ params }: PageProps) {
   const { slug: city, child, locale } = await params;
+  requireRouteLocale(locale);
   const decision = await decideForCityPath(city, child, locale);
 
   if (decision.action === 'redirect') {

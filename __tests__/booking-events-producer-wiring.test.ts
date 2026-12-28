@@ -31,7 +31,7 @@ describe('booking-event producer wiring', () => {
     const maintenance = source('lib/integrations/bookingEventMaintenance.ts');
     expect(route).toContain('verifyCron(request)');
     expect(route).toContain('runBookingEventMaintenance()');
-    expect(schedule).toContain("schedule: '*/5 * * * *'");
+    expect(schedule).toContain("schedule: '2-59/5 * * * *'");
     expect(maintenance).toContain("type: 'service_reminder_24h' as const");
     expect(maintenance).toContain("type: 'service_completed'");
     expect(maintenance).toContain('foreignField: \'eventId\'');

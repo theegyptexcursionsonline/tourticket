@@ -67,6 +67,20 @@ describe('indexes in the housekeeping job', () => {
   });
 });
 
+describe('starting a server', () => {
+  const source = (file: string) => readFileSync(join(process.cwd(), file), 'utf8');
+
+  it('does not load the code of every page before the first visitor gets one', () => {
+    expect(source('next.config.ts')).toContain('experimental: { preloadEntriesOnStart: false }');
+  });
+
+  it('gives each scheduled job its own minute, so they share one server', () => {
+    const minutes = ['keep-warm', 'revenue-maintenance', 'booking-event-maintenance']
+      .map((job) => /schedule: '(\S+) \* \* \* \*'/.exec(source(`netlify/functions/${job}.mjs`))?.[1]);
+    expect(minutes).toEqual(['*/5', '1-59/5', '2-59/5']);
+  });
+});
+
 describe('opening the connection while the server loads', () => {
   const run = (over: Record<string, string | undefined>, connect: jest.Mock) => {
     const before = { ...env };

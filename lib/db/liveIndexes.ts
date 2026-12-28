@@ -2,8 +2,9 @@
 //
 // Mongoose would do this on every server start, on the connections the first visitor is waiting
 // for (well over a hundred questions to a database 0.12 s away). In production that is off
-// (lib/dbConnect.ts) and the five-minute housekeeping job calls this instead, once per server.
+// (lib/dbConnect.ts) and the five-minute housekeeping job calls this instead, once per release.
 // Asking for an index that exists changes nothing.
+import mongoose from 'mongoose';
 import AbuseRateLimit from '@/lib/models/AbuseRateLimit';
 import AdminLoginAudit from '@/lib/models/AdminLoginAudit';
 import AdminMutationAudit from '@/lib/models/AdminMutationAudit';
@@ -85,6 +86,7 @@ export const INDEXED_MODELS = [
   WebhookProcessingLog,
 ] as unknown as IndexedModel[];
 
+const MARK = 'live-indexes';
 let running: Promise<string[]> | null = null;
 
 async function ensure(): Promise<string[]> {
@@ -102,8 +104,27 @@ async function ensure(): Promise<string[]> {
   return refused;
 }
 
-/** Never throws: an index that cannot be created is reported, and the job's own work stands. */
-export function ensureLiveIndexesOnce(): Promise<string[]> {
-  running ??= ensure();
+/**
+ * Once per release: the job runs on whichever server is free, and asking takes that server
+ * several seconds. A note in the database says which release has asked already. Without a
+ * release name (a local copy) it is once per server.
+ *
+ * Never throws: an index that cannot be created is reported, and the job's own work stands.
+ */
+export function ensureLiveIndexesOnce(release = process.env.COMMIT_REF): Promise<string[]> {
+  running ??= (async () => {
+    const notes = mongoose.connection.db?.collection<{ _id: string; release?: string }>('maintenance_notes');
+    if (!release || !notes) return ensure();
+    try {
+      if ((await notes.findOne({ _id: MARK }))?.release === release) return [];
+      const refused = await ensure();
+      await notes.updateOne({ _id: MARK }, { $set: { release, refused, at: new Date() } }, { upsert: true });
+      return refused;
+    } catch (error) {
+      console.warn('[live-indexes] Not finished:', error instanceof Error ? error.name : 'error');
+      running = null;
+      return [];
+    }
+  })();
   return running;
 }

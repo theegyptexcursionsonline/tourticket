@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Tour, Review } from '@/types';
 import TourCard from '@/components/shared/TourCard';
+import { listingFromPrice } from '@/lib/pricing/effectivePrice';
 import RelatedInterests from '@/components/RelatedInterests';
 import PopularInterestsGrid from '@/components/PopularInterestsGrid';
 import { imageMetadataFor } from '@/lib/content/imageMetadata';
@@ -418,10 +419,10 @@ const AttractionLandingPage: React.FC<AttractionLandingPageProps> = ({ attractio
 
     switch (sortBy) {
       case 'price_low':
-        filtered.sort((a, b) => (a.discountPrice || a.price || 0) - (b.discountPrice || b.price || 0));
+        filtered.sort((a, b) => (listingFromPrice(a) ?? Number.POSITIVE_INFINITY) - (listingFromPrice(b) ?? Number.POSITIVE_INFINITY));
         break;
       case 'price_high':
-        filtered.sort((a, b) => (b.discountPrice || b.price || 0) - (a.discountPrice || a.price || 0));
+        filtered.sort((a, b) => (listingFromPrice(b) ?? -1) - (listingFromPrice(a) ?? -1));
         break;
       case 'rating':
         filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));

@@ -1,5 +1,6 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
+import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 import { decideForSegment } from '@/lib/content/resolveContentBySlug';
 import { legacyTenantTourUrl } from '@/lib/content/legacyTenantTourRedirect';
 import { getTourBySlug } from './TourDetailContent';
@@ -16,6 +17,7 @@ const SEGMENT = '';
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, locale } = await params;
+  requireRouteLocale(locale);
   const decision = await decideForSegment(slug, SEGMENT, locale);
   if (decision.action === 'render') {
     return (await getContentMatchMetadata(decision.match, locale)) || { title: 'Not Found' };
@@ -30,6 +32,7 @@ export async function generateStaticParams() {
 
 export default async function RootDetailPage({ params }: PageProps) {
   const { slug, locale } = await params;
+  requireRouteLocale(locale);
   // Most addresses here are trips: read it beside the lookup instead of after it. The same
   // read serves the page below; its error, if any, is raised there.
   if (!legacyTenantTourUrl(slug, locale)) getTourBySlug(slug, locale).catch(() => undefined);

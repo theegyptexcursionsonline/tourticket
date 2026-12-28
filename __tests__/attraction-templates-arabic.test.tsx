@@ -220,3 +220,20 @@ describe('Karnak rating (17 Nov): a score only when reviews back it', () => {
     expect(screen.queryByText('Average Rating')).toBeNull();
   });
 });
+
+describe('sorting by price', () => {
+  // The card shows the cheapest option; the trip's own headline figure can be another number.
+  const priced = (n: number, headline: number, option: number) =>
+    tour(n, { isFeatured: false, discountPrice: headline, bookingOptions: [{ type: 'Per Person', label: 'Shared', price: option }] });
+
+  it.each([
+    ['price_low', ['Karnak trip 3', 'Karnak trip 2', 'Karnak trip 1']],
+    ['price_high', ['Karnak trip 1', 'Karnak trip 2', 'Karnak trip 3']],
+  ])('%s follows the price on the cards', (order, titles) => {
+    mockLocale = 'en';
+    render(<AttractionLandingPage attraction={{ ...attraction, tours: [priced(1, 400, 582), priced(2, 450, 450), priced(3, 460, 156)] }} linkedPages={[]} />);
+    const select = screen.getAllByRole('combobox').find((box) => box.querySelector('option[value="price_low"]'))!;
+    fireEvent.change(select, { target: { value: order } });
+    expect(screen.getAllByRole('article').map((card) => card.textContent).filter((text) => text?.startsWith('Karnak trip'))).toEqual(titles);
+  });
+});

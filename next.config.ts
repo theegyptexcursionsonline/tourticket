@@ -65,6 +65,11 @@ const contentSecurityPolicy = [
 const nextConfig = {
   reactStrictMode: true,
 
+  // Not on this hosting: a new server would first load the code of all ~200 pages and routes,
+  // and its first visitor, who is waiting already, would wait for them too. Each page's code is
+  // loaded when it is first asked for; keep-warm asks for the ones guests use most.
+  experimental: { preloadEntriesOnStart: false },
+
   // Heavy pages (/[locale]/egypt, /[locale]/interests, /[locale]) do
   // MongoDB-backed data fetches during SSG and blow past the 60s default
   // on Netlify's build image. Raise the per-page timeout to 300s so the
