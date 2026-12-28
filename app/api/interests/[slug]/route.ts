@@ -79,13 +79,13 @@ export async function GET(
         path: 'destination',
         model: Destination,
         select: 'name slug country image description',
-        match: DEFAULT_TENANT_FILTER,
+        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
       })
       .populate({
         path: 'category',
         model: Category,
         select: 'name slug',
-        match: DEFAULT_TENANT_FILTER,
+        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
       })
       .sort({ isFeatured: -1, rating: -1, bookings: -1 })
       .lean() as unknown as InterestTour[];
@@ -123,13 +123,13 @@ export async function GET(
           path: 'destination',
           model: Destination,
           select: 'name slug country image description',
-          match: DEFAULT_TENANT_FILTER,
+          match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
         })
         .populate({
           path: 'category',
           model: Category,
           select: 'name slug',
-          match: DEFAULT_TENANT_FILTER,
+          match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
         })
         .sort({ isFeatured: -1, rating: -1, bookings: -1 })
         .limit(50)

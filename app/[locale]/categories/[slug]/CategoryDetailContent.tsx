@@ -23,14 +23,15 @@ import { CATEGORY_PAGES_TAG } from '@/lib/storefront/revalidateTourStorefront';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { contentPath, localizedContentPath, tourContentPath } from '@/lib/content/contentUrl';
 import { resolveLinkedPageCards } from '@/lib/attractionPages/pageContent';
+import { categoryTourPlace, localizeCategoryTour } from '@/lib/content/categoryTour';
 import { buildContentBreadcrumbs } from '@/lib/content/breadcrumbs';
 import {
-  CATEGORY_TOUR_SELECT,
-  categoryTourCategorySelect,
-  categoryTourDestinationSelect,
+  CATEGORY_CARD_SELECT,
   spokenFields,
   spokenTourSelect,
-  toCategoryTourPayload,
+  toCategoryCardPayload,
+  withFirstHighlights,
+  withSharedPlaces,
   withoutTranslations,
 } from '@/lib/content/storefrontTourPayload';
 
@@ -124,7 +125,7 @@ async function getPageData(slug: string, locale: string) {
   }
 
   const categoryIds = serializedCategories.map((category) => String(category._id));
-  // Project to the card + booking-sidebar contract. Full tour documents with
+  // Project to the card contract; the booking panel reads its one trip itself. Full tour documents with
   // fully populated destinations/categories (every language's translations,
   // itineraries, FAQs, travel tips) made this page several megabytes (#2591).
   const readTours = TourModel.find({
@@ -132,17 +133,8 @@ async function getPageData(slug: string, locale: string) {
     ...PUBLIC_CONTENT_FILTER,
     ...DEFAULT_TENANT_FILTER,
   })
-    .select(spokenTourSelect(CATEGORY_TOUR_SELECT, locale))
-    .populate({
-      path: 'destination',
-      match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      select: categoryTourDestinationSelect(locale),
-    })
-    .populate({
-      path: 'category',
-      match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      select: categoryTourCategorySelect(locale),
-    })
+    .select(spokenTourSelect(CATEGORY_CARD_SELECT, locale))
+    .populate(categoryTourPlace(locale))
     .lean();
   // Side by side: each wait on the database is a long way there and back.
   const [baseTours, relatedInterests, linkedPages] = await Promise.all([
@@ -168,42 +160,9 @@ async function getPageData(slug: string, locale: string) {
     categoryStructuredFields,
   );
 
-  const localizedTours = selectLocalizedTours(serializedBaseTours, locale).map((tour: Record<string, unknown>) => {
-    const localizedTour = localizeEntityFields(tour, locale, [
-      'title',
-      'description',
-      'longDescription',
-      'location',
-      'duration',
-      'includes',
-      'highlights',
-      'whatsIncluded',
-      'whatsNotIncluded',
-      'tags',
-      'metaTitle',
-      'metaDescription',
-    ]);
-
-    if (localizedTour.destination && typeof localizedTour.destination === 'object') {
-      localizedTour.destination = localizeEntityFields(
-        localizedTour.destination as Record<string, unknown>,
-        locale,
-        ['name', 'description', 'country']
-      );
-    }
-
-    // `category` is an array of refs; localize each one (spreading the array
-    // itself into localizeEntityFields turned it into an index-keyed object).
-    const localizeCategoryRef = (value: unknown) =>
-      value && typeof value === 'object' && !Array.isArray(value)
-        ? localizeEntityFields(value as Record<string, unknown>, locale, ['name'])
-        : value;
-    localizedTour.category = Array.isArray(localizedTour.category)
-      ? localizedTour.category.map(localizeCategoryRef)
-      : localizeCategoryRef(localizedTour.category);
-
-    return toCategoryTourPayload(localizedTour);
-  });
+  const localizedTours = withFirstHighlights(
+    selectLocalizedTours(serializedBaseTours, locale).map((tour) => toCategoryCardPayload(localizeCategoryTour(tour, locale))),
+  );
 
   return {
     category: localizedCategory,
@@ -376,7 +335,7 @@ export async function renderCategoryDetail(slug: string, locale: string): Promis
       />
       <CategoryPageClient
         category={clientCategory as unknown as CategoryType}
-        categoryTours={categoryTours as unknown as TourType[]}
+        categoryTours={withSharedPlaces(categoryTours) as unknown as TourType[]}
         relatedInterests={relatedInterests}
         linkedPages={linkedPages}
         contextualLinks={contextualLinks}

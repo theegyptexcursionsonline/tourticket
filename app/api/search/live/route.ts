@@ -5,7 +5,7 @@ import mongoose, { type QueryFilter } from 'mongoose';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { rankLiveSearchResults } from '@/lib/search/liveSearchRanking';
 import { CUSTOMER_PRICE_FIELDS, withCustomerPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
-import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
+import { PUBLIC_CONTENT_FILTER, publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
 
 /** What a search result shows; a whole tour record is thirty times larger and holds internal fields. */
 const RESULT_FIELDS = 'title slug urlType parentPage image rating reviews reviewCount destination location tags duration tenantId';
@@ -93,8 +93,8 @@ export async function GET(req: NextRequest) {
 
             const tours = await Tour.find(query)
                 .select(`${QUERY_FIELDS} category`)
-                .populate('category', 'name')
-                .populate('destination', 'name slug')
+                .populate(publicKinds('name'))
+                .populate(publicPlace('name slug'))
                 .sort(sortOption)
                 .limit(50)
                 .lean();
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
             $and: [searchConditions, DEFAULT_TENANT_FILTER],
         })
             .select(QUERY_FIELDS)
-            .populate('destination', 'name slug')
+            .populate(publicPlace('name slug'))
             .sort({ rating: -1, bookings: -1 }) // Prioritize high-rated popular tours
             .limit(30)
             .lean();

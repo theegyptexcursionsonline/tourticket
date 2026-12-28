@@ -34,3 +34,15 @@ export function publicContentQuery<T extends Record<string, unknown>>(
     : { ...NOT_ARCHIVED_FILTER };
   return { ...query, ...filter };
 }
+
+/**
+ * The place of a trip, as a guest may see it: `.populate(publicPlace('name slug'))`.
+ *
+ * A trip keeps pointing at its place after staff take that place offline. Without this the
+ * withdrawn name would stay on the trip, with a link to "not found" (#3325, seen on the tour
+ * sites with a test place on seven trips). Such a trip simply has no place.
+ */
+export const publicPlace = (select: string) => ({ path: 'destination', select, match: { ...PUBLIC_CONTENT_FILTER } });
+
+/** The same for the kinds of trip it belongs to: a withdrawn one leaves the list. */
+export const publicKinds = (select: string) => ({ path: 'category', select, match: { ...PUBLIC_CONTENT_FILTER } });

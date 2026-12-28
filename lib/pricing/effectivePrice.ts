@@ -390,3 +390,24 @@ export function compactPriceOptions(options: unknown): PricedBookingOption[] | u
     };
   });
 }
+
+/**
+ * The same for the cards of a list page, without what cannot change the price shown there:
+ * a start time without a price of its own, a price that comes twice, an option equal to another.
+ */
+export function cardPriceOptions(options: unknown): PricedBookingOption[] | undefined {
+  const compact = compactPriceOptions(options);
+  if (!compact) return undefined;
+  const different = new Map<string, PricedBookingOption>();
+  for (const { price, type, applyTourDiscount, timeSlots } of compact) {
+    const slots = Array.from(new Set((timeSlots ?? []).map((slot) => slot.price ?? null)));
+    const option: PricedBookingOption = {
+      price,
+      ...(type ? { type } : {}),
+      ...(applyTourDiscount ? { applyTourDiscount } : {}),
+      ...(slots.some((slot) => slot !== null) ? { timeSlots: slots.map((slot) => ({ price: slot })) } : {}),
+    };
+    different.set(JSON.stringify(option), option);
+  }
+  return Array.from(different.values());
+}

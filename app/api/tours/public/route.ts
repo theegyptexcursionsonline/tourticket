@@ -4,7 +4,7 @@ import Tour from '@/lib/models/Tour';
 import { NextResponse } from 'next/server';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { CUSTOMER_PRICE_FIELDS, withCustomerPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
-import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
+import { PUBLIC_CONTENT_FILTER, publicPlace } from '@/lib/content/publicContentFilter';
 
 export async function GET() {
   await dbConnect();
@@ -26,7 +26,7 @@ export async function GET() {
       },
     )
       .select(`destination title duration ${CUSTOMER_PRICE_FIELDS}`)
-      .populate('destination', 'name slug')
+      .populate(publicPlace('name slug'))
       .lean();
     
     const response = NextResponse.json({

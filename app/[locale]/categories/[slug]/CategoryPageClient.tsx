@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useTripPanel } from '@/hooks/useTripPanel';
 import { averageProvableRating, tourCardRating } from '@/lib/tours/ratingDisplay';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
-import { Star, Clock, ShoppingCart, Search, MapPin, Users, TrendingUp, CheckCircle2, Tag, Compass, ChevronDown } from 'lucide-react';
+import { Star, Clock, ShoppingCart, Search, MapPin, Users, TrendingUp, CheckCircle2, Tag, Compass, ChevronDown, Loader2 } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import RelatedInterests from '@/components/RelatedInterests';
@@ -942,10 +943,15 @@ const CategoryHeroSection = ({
 const TourCard = ({
   tour,
   onAddToCartClick,
+  onAddToCartNear,
+  opening = false,
   copy,
 }: {
   tour: Tour;
   onAddToCartClick: (tour: Tour) => void;
+  /** The guest is about to press the button. */
+  onAddToCartNear?: (tour: Tour) => void;
+  opening?: boolean;
   copy: CategoryPageCopy;
 }) => {
   const { formatPrice } = useSettings();
@@ -968,10 +974,13 @@ const TourCard = ({
             e.preventDefault();
             onAddToCartClick(tour);
           }}
+          onPointerEnter={() => onAddToCartNear?.(tour)}
+          onFocus={() => onAddToCartNear?.(tour)}
+          aria-busy={opening || undefined}
           className="absolute bottom-3 right-3 bg-white/90 p-2 rounded-full hover:bg-white transition-colors hover:scale-110"
           aria-label={copy.addToCartAria}
         >
-          <ShoppingCart size={16} className="text-red-600" />
+          {opening ? <Loader2 size={16} className="animate-spin text-red-600" /> : <ShoppingCart size={16} className="text-red-600" />}
         </button>
       </div>
       <div className="p-4 flex-grow flex flex-col">
@@ -1026,22 +1035,11 @@ export default function CategoryPageClient({
     const rtl = isRTL(locale);
     const copy = categoryPageCopyFor(locale);
     const { formatPrice } = useSettings();
-    const [selectedTour, setSelectedTour] = useState<Tour | null>(null);
-    const [isBookingSidebarOpen, setBookingSidebarOpen] = useState(false);
+    const { trip: selectedTour, isOpen: isBookingSidebarOpen, openingId, prepare, open: handleTourSelect, close: closeSidebar } = useTripPanel<Tour>(locale);
     const [searchQuery, setSearchQuery] = useState('');
     const [sortBy, setSortBy] = useState('recommended');
     const [selectedDuration, setSelectedDuration] = useState('');
     const [priceRange, setPriceRange] = useState('');
-
-    const handleTourSelect = (tour: Tour) => {
-        setSelectedTour(tour);
-        setBookingSidebarOpen(true);
-    };
-
-    const closeSidebar = () => {
-        setBookingSidebarOpen(false);
-        setTimeout(() => setSelectedTour(null), 300);
-    };
 
     const categoryInsights = useMemo(() => {
         const destinationMap = new Map<string, CategoryInsightDestination>();
@@ -1265,7 +1263,7 @@ export default function CategoryPageClient({
                         {filteredAndSortedTours.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
                                 {filteredAndSortedTours.map(tour => (
-                                  <TourCard key={tour._id} tour={tour} onAddToCartClick={handleTourSelect} copy={copy} />
+                                  <TourCard key={tour._id} tour={tour} onAddToCartClick={handleTourSelect} onAddToCartNear={prepare} opening={openingId === tour._id} copy={copy} />
                                 ))}
                             </div>
                         ) : categoryTours.length > 0 ? (

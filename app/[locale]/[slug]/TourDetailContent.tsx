@@ -113,8 +113,8 @@ async function getRelatedTours(
 
   const serialized = JSON.parse(JSON.stringify(relatedTours.map((tour) => ({
     ...tour,
-    destination: joinOne(destinations, tour.destination),
-    category: joinMany(categories, tour.category),
+    destination: joinOne(destinations, tour.destination, isPublicRecord),
+    category: joinMany(categories, tour.category, isPublicRecord),
   })))) as Record<string, unknown>[];
   return selectLocalizedTours(serialized, locale) as unknown as ITour[];
 }

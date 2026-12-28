@@ -134,19 +134,20 @@ const calls: QueryCall[] = [];
 
 const project = (doc: Doc, select?: string): Doc => {
   if (!select) return doc;
-  // As the database does it: "translations.ar.title" keeps that one word of the map.
+  // As the database does it: "translations.ar.title" keeps that one word of the map, and
+  // "bookingOptions.price" that one field of every option in the list.
+  const take = (from: Doc, steps: string[], to: Doc) => {
+    const [step, ...rest] = steps;
+    if (!(step in from)) return;
+    const value = from[step];
+    if (rest.length === 0) { to[step] = value; return; }
+    if (Array.isArray(value)) {
+      const list = (to[step] ??= value.map(() => ({}))) as Doc[];
+      value.forEach((entry, index) => take(entry as Doc, rest, list[index]));
+    } else if (value && typeof value === 'object') take(value as Doc, rest, (to[step] ??= {}) as Doc);
+  };
   const kept: Doc = {};
-  for (const path of ['_id', ...select.split(/\s+/).filter(Boolean)]) {
-    const steps = path.split('.');
-    let from: unknown = doc;
-    let to = kept;
-    steps.forEach((step, index) => {
-      if (!from || typeof from !== 'object' || !(step in from)) { from = undefined; return; }
-      from = (from as Doc)[step];
-      if (index === steps.length - 1) to[step] = from;
-      else to = (to[step] ??= {}) as Doc;
-    });
-  }
+  for (const field of ['_id', ...select.split(/\s+/).filter(Boolean)]) take(doc, field.split('.'), kept);
   return kept;
 };
 
@@ -229,7 +230,7 @@ describe('category page data stays lean (#2591)', () => {
 
     // The fixture's full records weigh ~0.5 MB; the page needs a few KB of them.
     expect(bytes(TOURS)).toBeGreaterThan(300_000);
-    expect(bytes(client.categoryTours)).toBeLessThan(8_000);
+    expect(bytes(client.categoryTours)).toBeLessThan(3_000);
     // The category keeps its own Arabic copy (~3.5 KB in the fixture), not four more languages.
     expect(bytes(client.category)).toBeLessThan(6_000);
 
@@ -250,7 +251,7 @@ describe('category page data stays lean (#2591)', () => {
     expect(client.contextualLinks[0]).toEqual({ label: 'أسوان', href: '/ar/aswan' });
   });
 
-  it('keeps everything the cards, popular destinations and booking sidebar read', async () => {
+  it('keeps everything the cards and popular destinations read, and nothing of the booking panel', async () => {
     const { client } = await renderedProps('en');
     const tour = client.categoryTours[1];
 
@@ -265,31 +266,16 @@ describe('category page data stays lean (#2591)', () => {
       discountPrice: 82,
       originalPrice: 122,
       discountPercent: 0,
-      pricingSummary: { fromPrice: 77, currency: 'USD' },
+      pricingSummary: { fromPrice: 77 },
       duration: '6 hours',
       rating: 4.5,
       reviews: 3,
       bookings: 20,
       highlights: ['Highlight 2'],
-      includes: ['Guide'],
-      whatsIncluded: ['Water'],
-      tags: ['nile'],
-      bookingOptions: [{ id: 'opt-2', label: 'Private', price: 82 }],
-      addOns: [{ name: 'Lunch', price: 10 }],
-      availability: TOURS[1].availability,
-      bookingCutoffMinutes: 120,
-      maxGroupSize: 12,
-      languages: ['English'],
-      meetingPoint: 'Hotel lobby',
-      operatedBy: 'EEO',
-      revenueGuestPrices: { adult: 82, child: 40, infant: 0 },
+      bookingOptions: [{ price: 82 }],
       destination: { _id: 'dest-aswan', name: 'Aswan', slug: 'aswan', image: '/aswan.jpg', urlType: 'direct', parentPage: null },
     });
-    expect(tour.category).toEqual([
-      { _id: 'cat-aswan', name: 'Aswan Tours', slug: 'aswan-tours', icon: 'compass', urlType: 'direct', parentPage: null },
-      { _id: 'cat-nile', name: 'Nile Trips', slug: 'nile-trips', icon: 'compass', urlType: 'direct', parentPage: null },
-      { _id: 'cat-day', name: 'Day Trips', slug: 'day-trips', icon: 'compass', urlType: 'direct', parentPage: null },
-    ]);
+    expect(Object.keys(tour)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(category|addOns|availability|revenueGuestPrices|includes|whatsIncluded|languages)$/)]));
     // The category itself keeps what the page renders.
     expect(client.category).toMatchObject({ name: 'Aswan Tours', heroImage: '/hero.jpg', pageTemplate: 'immersive', faqs: categoryDoc.faqs });
   });
@@ -299,7 +285,7 @@ describe('category page data stays lean (#2591)', () => {
     const tourQuery = calls.find((call) => call.model === 'Tour');
     expect(tourQuery?.filter).toMatchObject({ category: { $in: ['cat-aswan'] }, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER });
     expect(tourQuery?.select).toBeDefined();
-    expect(tourQuery?.select).not.toMatch(/\b(itinerary|faq|images|needToKnow|pricingSearchProjection)\b/);
+    expect(tourQuery?.select).not.toMatch(/\b(addOns|availability|revenueGuestPrices|itinerary|faq|images|needToKnow|pricingSearchProjection)\b/);
     // Four fifths of what this page fetched were the words of the other languages.
     await renderedProps('ar');
     for (const select of calls.flatMap((call) => [call.select, ...call.populate.map((populate) => populate.select)])) {

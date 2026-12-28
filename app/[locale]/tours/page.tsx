@@ -12,8 +12,9 @@ import { ITour } from '@/lib/models/Tour';
 import { localizeEntityFields, localizeReferences } from '@/lib/i18n/contentLocalization';
 import { selectLocalizedTours } from '@/lib/i18n/localizedCollections';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
 import { metadataAlternates } from '@/lib/i18n/seoAlternates';
-import { spokenFields, spokenTourSelect, toToursIndexPayload } from '@/lib/content/storefrontTourPayload';
+import { spokenFields, spokenTourSelect, toToursIndexPayload, withSharedPlaces } from '@/lib/content/storefrontTourPayload';
 import { unstable_cache } from 'next/cache';
 import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 
@@ -114,8 +115,8 @@ async function loadAllTours(locale: string): Promise<ITour[]> {
         'tenantId',
         'createdAt',
       ].join(' '), locale))
-      .populate('destination', `name slug ${spokenFields(locale, ['name'])}`)
-      .populate('category', `name ${spokenFields(locale, ['name'])}`)
+      .populate(publicPlace(`name slug ${spokenFields(locale, ['name'])}`))
+      .populate(publicKinds(`name ${spokenFields(locale, ['name'])}`))
       .sort({ featured: -1, createdAt: -1 }) // Featured first, then most recent
       .lean();
 
@@ -186,7 +187,7 @@ export default async function ToursIndexPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const tours = await getAllTours(locale);
+  const tours = withSharedPlaces(await getAllTours(locale) as unknown as Record<string, unknown>[]) as unknown as ITour[];
   const schemaListName = locale.startsWith('de')
     ? 'Alle Touren Entdecken'
     : locale.startsWith('ar')

@@ -3,7 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { CUSTOMER_PRICE_FIELDS, withCustomerPrice, type CustomerPricedTour } from '@/lib/pricing/effectivePrice';
-import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
+import { PUBLIC_CONTENT_FILTER, publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
 
 interface PopulatedTaxonomy {
   _id?: { toString(): string } | string;
@@ -17,8 +17,8 @@ export async function GET() {
 
     // Fetch tours from default tenant only (exclude German/other tenant tours)
     const tours = await Tour.find({ ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
-      .populate('destination', 'name slug')
-      .populate('category', 'name slug')
+      .populate(publicPlace('name slug'))
+      .populate(publicKinds('name slug'))
       .select(`title slug urlType parentPage description ${CUSTOMER_PRICE_FIELDS} duration difficulty isPublished isFeatured image`)
       .lean()
       .sort({ createdAt: -1 });

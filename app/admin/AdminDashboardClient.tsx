@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import withAuth from '@/components/admin/withAuth';
+import { timeSince } from '@/lib/admin/timeSince';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {
@@ -49,7 +50,7 @@ interface DashboardStats {
   totalUsers: number;
   recentBookingsCount: number;
   /** Absent while only the figures kept in this browser are shown. */
-  recentActivities?: { id: string; text: string }[];
+  recentActivities?: { id: string; text: string; createdAt?: string }[];
   monthlyRevenue?: MonthlyRevenue[];
   trends?: {
     bookings: TrendValue;
@@ -231,8 +232,15 @@ QuickActionCard.displayName = 'QuickActionCard';
 /** One entry per colleague: they may share a computer, and may not see the same things. */
 const cacheKeyOf = (userId: string | undefined) => (userId ? `admin-dashboard-cache:v2:${userId}` : null);
 
+/** The buttons to other pages, each with the permission its page asks for. */
+const QUICK_ACTIONS = [
+  { href: '/admin/bookings', permission: 'manageBookings', icon: Calendar, color: 'blue', title: 'Manage Bookings', description: 'View, edit, and track all tour bookings and customer reservations.' },
+  { href: '/admin/tours', permission: 'manageTours', icon: List, color: 'green', title: 'Manage Tours', description: 'Create, edit, and organize your tour offerings and itineraries.' },
+  { href: '/admin/blog', permission: 'manageContent', icon: PenSquare, color: 'purple', title: 'Manage Blog', description: 'Create engaging content and manage your travel blog posts.' },
+];
+
 const AdminDashboard = () => {
-  const { user } = useAdminAuth();
+  const { user, hasPermission } = useAdminAuth();
   const cacheKey = cacheKeyOf(user?.id);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [reportData, setReportData] = useState<ReportData | null>(null);
@@ -393,6 +401,7 @@ const AdminDashboard = () => {
   }
 
   const seesRevenue = stats.totalRevenue !== undefined;
+  const quickActions = QUICK_ACTIONS.filter((action) => hasPermission(action.permission));
 
   return (
     <div className="p-6 lg:p-8 bg-slate-50/30 min-h-screen">
@@ -410,14 +419,14 @@ const AdminDashboard = () => {
           </div>
           <p className="text-slate-600 text-lg">Welcome back! Here&apos;s what&apos;s happening with your business today.</p>
         </div>
-        <Link
+        {hasPermission('manageTours') && <Link
           href="/admin/tours/new"
           prefetch={false}
           className="mt-4 sm:mt-0 inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-105 font-semibold"
         >
           <Plus className="h-5 w-5" />
           Create New Tour
-        </Link>
+        </Link>}
       </div>
 
       {/* Stats Cards */}
@@ -453,7 +462,7 @@ const AdminDashboard = () => {
       </div>
 
       {/* Quick Actions */}
-      <div className="mb-8">
+      {quickActions.length > 0 && <div className="mb-8">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-2 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl">
             <Zap className="h-5 w-5 text-white" />
@@ -461,31 +470,11 @@ const AdminDashboard = () => {
           <h2 className="text-2xl font-bold text-slate-800">Quick Actions</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <QuickActionCard
-            href="/admin/bookings"
-            icon={Calendar}
-            title="Manage Bookings"
-            description="View, edit, and track all tour bookings and customer reservations."
-            color="blue"
-          />
-          <QuickActionCard
-            href="/admin/tours"
-            icon={List}
-            title="Manage Tours"
-            description="Create, edit, and organize your tour offerings and itineraries."
-            color="green"
-          />
-         <QuickActionCard
-  href="/admin/blog"
-  icon={PenSquare}
-  title="Manage Blog"
-  description="Create engaging content and manage your travel blog posts."
-  color="purple"
-/>
-
-
+          {quickActions.map(({ href, icon, color, title, description }) => (
+            <QuickActionCard key={href} href={href} icon={icon} color={color} title={title} description={description} />
+          ))}
         </div>
-      </div>
+      </div>}
 
       {/* Charts and Activities */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -576,7 +565,7 @@ const AdminDashboard = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-slate-700 leading-relaxed">{activity.text}</p>
-                    <p className="text-xs text-slate-500 mt-1">Just now</p>
+                    {activity.createdAt && <time dateTime={activity.createdAt} title={new Date(activity.createdAt).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' })} className="mt-1 block text-xs text-slate-500">{timeSince(activity.createdAt)}</time>}
                   </div>
                 </div>
               ))

@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { tourCardRating } from '@/lib/tours/ratingDisplay';
 import { Link, useRouter } from '@/i18n/routing';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import {
   Star, Clock, Users, MapPin, Heart, ShoppingCart, ArrowRight,
   Languages, Award, Zap, Mountain,
@@ -20,7 +19,6 @@ import ListingPrice from '@/components/pricing/ListingPrice';
 
 interface TourCardProps {
   tour: Tour;
-  index?: number;
   variant?: 'default' | 'compact' | 'featured';
   showQuickAdd?: boolean;
   className?: string;
@@ -29,7 +27,6 @@ interface TourCardProps {
 
 const TourCard: React.FC<TourCardProps> = ({
   tour,
-  index = 0,
   showQuickAdd = true,
   className = '',
   onAddToCartClick
@@ -37,7 +34,6 @@ const TourCard: React.FC<TourCardProps> = ({
   const { formatPrice, t } = useSettings();
   const router = useRouter();
   const { addToWishlist, removeFromWishlist, isWishlisted } = useWishlist();
-  const [isHovered, setIsHovered] = useState(false);
 
   const destination = typeof tour.destination === 'object' ? tour.destination : null;
 
@@ -82,39 +78,14 @@ const TourCard: React.FC<TourCardProps> = ({
     router.push(tourContentPath(tour));
   };
 
-  const cardVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: { delay: index * 0.1, duration: 0.5 }
-    }
-  };
-
-  const imageVariants = {
-    hover: { scale: 1.1 },
-    initial: { scale: 1 }
-  };
-
   return (
-    <motion.div
-      variants={cardVariants}
-      initial="hidden"
-      animate="visible"
-      className={`group ${className}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
+    // Plain markup: an entrance effect kept every card invisible until the page's scripts had run.
+    <div className={`group ${className}`}>
       <Link href={contentPath('tour', tour.slug, (tour as { urlType?: string }).urlType, destination?.slug)} className="block">
         <div className="bg-white rounded-2xl overflow-hidden transition-all duration-500 sm:hover:-translate-y-2 border border-slate-100">
           {/* Image Section */}
           <div className="relative h-56 overflow-hidden">
-            <motion.div
-              variants={imageVariants}
-              animate={isHovered ? "hover" : "initial"}
-              transition={{ duration: 0.5 }}
-              className="w-full h-full"
-            >
+            <div className="h-full w-full transition-transform duration-500 group-hover:scale-110">
               <Image
                 src={tour.image}
                 alt={tour.title}
@@ -122,7 +93,7 @@ const TourCard: React.FC<TourCardProps> = ({
                 className="object-cover"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               />
-            </motion.div>
+            </div>
             
             {/* Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
@@ -170,15 +141,13 @@ const TourCard: React.FC<TourCardProps> = ({
               </button>
 
               {showQuickAdd && (
-                <motion.button
+                <button
                   onClick={handleQuickAdd}
-                  className="p-2 bg-white/90 backdrop-blur-sm rounded-full text-slate-600 hover:bg-green-600 hover:text-white transition-all duration-200 opacity-0 group-hover:opacity-100"
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
+                  className="p-2 bg-white/90 backdrop-blur-sm rounded-full text-slate-600 hover:bg-green-600 hover:text-white transition-all duration-200 opacity-0 hover:scale-110 active:scale-95 group-hover:opacity-100"
                   aria-label="Choose booking options"
                 >
                   <ShoppingCart size={16} />
-                </motion.button>
+                </button>
               )}
             </div>
 
@@ -304,7 +273,7 @@ const TourCard: React.FC<TourCardProps> = ({
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 };
 

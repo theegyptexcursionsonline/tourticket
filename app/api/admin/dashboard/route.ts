@@ -128,12 +128,14 @@ export async function GET(request: NextRequest) {
 
               return {
                 id: booking._id.toString(),
+                createdAt: booking.createdAt,
                 text: `New booking for "${tourTitle}"${guest ? ` by ${guest}` : ''}`,
               };
             } catch (err) {
               console.error('Error processing booking activity:', err);
               return {
                 id: booking._id.toString(),
+                createdAt: booking.createdAt,
                 text: 'New booking received',
               };
             }

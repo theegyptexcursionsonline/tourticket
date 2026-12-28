@@ -3,6 +3,7 @@ import Fuse from 'fuse.js';
 import Tour, { type ITour } from '@/lib/models/Tour';
 import Category from '@/lib/models/Category';
 import Destination from '@/lib/models/Destination';
+import { publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import { defaultLocale, locales } from '@/i18n/config';
 import { escapeRegex } from '@/lib/utils/escapeRegex';
@@ -110,8 +111,8 @@ async function readPage(options: {
   ] as PipelineStage[];
   const rows = await Tour.aggregate(pipeline);
   await Tour.populate(rows, [
-    { path: 'category', model: Category, select: 'name' },
-    { path: 'destination', model: Destination, select: 'name slug' },
+    { ...publicKinds('name'), model: Category },
+    { ...publicPlace('name slug'), model: Destination },
   ]);
   return rows.map((row: Record<string, unknown>) => {
     if (locale === defaultLocale) return row;

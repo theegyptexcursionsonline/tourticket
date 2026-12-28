@@ -558,8 +558,8 @@ const AttractionLandingPage: React.FC<AttractionLandingPageProps> = ({ attractio
 
             {filteredAndSortedTours.length > 0 ? (
               <div className={`grid grid-cols-1 ${gridColumns} gap-6`}>
-                {filteredAndSortedTours.map((tour, index) => (
-                  <TourCard key={tour._id} tour={tour} index={index} />
+                {filteredAndSortedTours.map((tour) => (
+                  <TourCard key={tour._id} tour={tour} />
                 ))}
               </div>
             ) : (

@@ -1,4 +1,4 @@
-import { compactPriceOptions } from '@/lib/pricing/effectivePrice';
+import { cardPriceOptions, OPTION_PRICE_FIELDS } from '@/lib/pricing/effectivePrice';
 type UnknownRecord = Record<string, unknown>;
 
 const asRecord = (value: unknown): UnknownRecord | null =>
@@ -152,19 +152,109 @@ export function toCategoryTourPayload(tour: UnknownRecord): UnknownRecord {
   };
 }
 
+/** What only the booking panel reads: the list pages do not fetch it (see tripPanel.ts). */
+const PANEL_ONLY = new Set([
+  'category', 'availability', 'bookingOptions', 'addOns', 'groupSize', 'instantConfirmation', 'meetingPoint',
+  'operatedBy', 'revenueGuestPrices', 'tieredRefunds', 'bookingCutoffMinutes', 'pricingKey',
+]);
+
+/**
+ * Database projection for the cards of a category page. The words stay complete: the choice
+ * between two records of one address reads them, also the ones no card shows.
+ */
+export const CATEGORY_CARD_SELECT = [
+  ...CATEGORY_TOUR_SELECT.split(' ').filter((field) => !PANEL_ONLY.has(field)), ...OPTION_PRICE_FIELDS,
+].join(' ');
+
+/** The three numbers of the price summary that customerFromPrice reads. */
+const cardPriceSummary = (value: unknown) => {
+  const summary = asRecord(value);
+  return summary ? { fromPrice: summary.fromPrice, version: summary.version, validThrough: summary.validThrough } : value;
+};
+
+/** What a trip card on any list page draws, searches, sorts, links and prices with. */
+function cardFields(tour: UnknownRecord): UnknownRecord {
+  return {
+    _id: tour._id == null ? undefined : String(tour._id),
+    title: tour.title,
+    description: tour.description,
+    slug: tour.slug,
+    urlType: tour.urlType,
+    parentPage: tour.parentPage,
+    image: tour.image,
+    pricingSummary: cardPriceSummary(tour.pricingSummary),
+    price: tour.price,
+    discountPrice: tour.discountPrice,
+    originalPrice: tour.originalPrice,
+    discountPercent: tour.discountPercent,
+    bookingOptions: cardPriceOptions(tour.bookingOptions),
+    duration: tour.duration,
+    rating: tour.rating,
+    reviewCount: tour.reviewCount,
+    reviews: tour.reviews,
+    bookings: tour.bookings,
+    highlights: tour.highlights,
+  };
+}
+
+/** A card of a category page. The booking panel fetches its own record when a guest opens it. */
+export const toCategoryCardPayload = (tour: UnknownRecord): UnknownRecord => ({
+  ...cardFields(tour),
+  destination: categoryPageDestinationRef(tour.destination),
+});
+
+/** The page lists the first few different highlights of its trips: the trips after those need not carry any. */
+export function withFirstHighlights<T extends UnknownRecord>(tours: T[], count = 6): T[] {
+  const seen = new Set<string>();
+  return tours.map((tour) => {
+    if (seen.size >= count) return { ...tour, highlights: undefined };
+    for (const highlight of Array.isArray(tour.highlights) ? tour.highlights : []) {
+      if (typeof highlight === 'string' && highlight.trim()) seen.add(highlight.trim());
+    }
+    return tour;
+  });
+}
+
+/**
+ * One object per place (or kind) instead of an equal copy on every trip: what a page sends to the
+ * browser writes a shared object once. Call it last; storing the list anywhere makes copies again.
+ */
+export function withSharedPlaces<T extends UnknownRecord>(tours: T[]): T[] {
+  const known = new Map<string, unknown>();
+  const shared = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(shared);
+    if (!asRecord(value)) return value;
+    const key = JSON.stringify(value);
+    if (!known.has(key)) known.set(key, value);
+    return known.get(key);
+  };
+  return tours.map((tour) => ({
+    ...tour,
+    ...(tour.destination ? { destination: shared(tour.destination) } : {}),
+    ...(tour.category ? { category: shared(tour.category) } : {}),
+    ...(tour.categories ? { categories: shared(tour.categories) } : {}),
+  }));
+}
+
 /**
  * Database projection for the trips of an attraction or catalogue page: the category page's
- * fields and the two its cards add, with the words of the page's own language only.
+ * cards and what these add, with the words of the page's own language only.
  */
 export const attractionTourSelect = (locale: string) =>
-  `${spokenTourSelect(CATEGORY_TOUR_SELECT, locale, ['difficulty', 'bookingOptions', 'addOns'])} difficulty createdAt`;
+  `${spokenTourSelect(CATEGORY_CARD_SELECT, locale, ['difficulty'])} category difficulty createdAt`;
 
-/** What those cards draw and sort by. Whole records made one page 2.7 MB in five languages. */
+/** What those cards draw, search and sort by. Whole records made one page 2.7 MB in five languages. */
 export function toAttractionTourPayload(tour: UnknownRecord): UnknownRecord {
+  const place = asRecord(tour.destination);
   return {
-    ...toCategoryTourPayload(tour),
-    destination: tour.destination,
+    ...cardFields(tour),
+    destination: place ? { _id: place._id, name: place.name, slug: place.slug } : tour.destination,
     category: tour.category,
+    isFeatured: tour.isFeatured,
+    specialOffer: tour.specialOffer,
+    tags: tour.tags,
+    languages: tour.languages,
+    maxGroupSize: tour.maxGroupSize,
     difficulty: tour.difficulty,
     createdAt: tour.createdAt,
   };
@@ -187,12 +277,12 @@ export function toToursIndexPayload(tour: UnknownRecord): UnknownRecord {
     urlType: tour.urlType,
     parentPage: tour.parentPage,
     image: tour.image,
-    pricingSummary: tour.pricingSummary,
+    pricingSummary: cardPriceSummary(tour.pricingSummary),
     discountPrice: tour.discountPrice,
     originalPrice: tour.originalPrice,
     discountPercent: tour.discountPercent,
     // The option prices the card needs to show the trip page figure.
-    bookingOptions: compactPriceOptions(tour.bookingOptions),
+    bookingOptions: cardPriceOptions(tour.bookingOptions),
     rating: tour.rating,
     reviewCount: tour.reviewCount,
     duration: tour.duration,

@@ -8,13 +8,13 @@ import AttractionPage from '@/lib/models/AttractionPage';
 import Tour from '@/lib/models/Tour';
 import Category from '@/lib/models/Category';
 import Destination from '@/lib/models/Destination';
-import { attractionTourSelect, spokenFields, toAttractionTourPayload } from '@/lib/content/storefrontTourPayload';
+import { attractionTourSelect, spokenFields, toAttractionTourPayload, withSharedPlaces } from '@/lib/content/storefrontTourPayload';
 import { escapeRegex } from '@/lib/utils/escapeRegex';
 import { attractionPagePath, contentPath } from '@/lib/content/contentUrl';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import { localizeTour } from '@/lib/i18n/localizeTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
-import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
+import { PUBLIC_CONTENT_FILTER, publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
 
 export const ATTRACTION_PAGE_LOCALIZED_FIELDS = [
   'title',
@@ -33,8 +33,8 @@ export const ATTRACTION_PAGE_LOCALIZED_FIELDS = [
 type LeanRecord = Record<string, unknown>;
 
 const TOUR_CARD_POPULATE = [
-  { path: 'destination', model: Destination, select: 'name slug country image description' },
-  { path: 'category', model: Category, select: 'name slug' },
+  { ...publicPlace('name slug country image description'), model: Destination },
+  { ...publicKinds('name slug'), model: Category },
 ];
 
 /**
@@ -51,7 +51,7 @@ export function localizeAttractionTours<T extends LeanRecord>(tours: T[], locale
 export async function resolveAttractionPageCards(page: PageLike, locale: string) {
   const { tours, totalTours } = await resolveAttractionPageTours(page, attractionTourSelect(locale));
   return {
-    tours: JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale).map(toAttractionTourPayload))) as LeanRecord[],
+    tours: withSharedPlaces(JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale).map(toAttractionTourPayload))) as LeanRecord[]),
     totalTours,
   };
 }

@@ -31,6 +31,8 @@ import { Destination, Category } from '@/types';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { useNavData } from '@/contexts/NavDataContext';
 import { useSettings } from '@/hooks/useSettings';
+import { useOnSale } from '@/hooks/useOnSale';
+import type { OnSale } from '@/lib/search/onSale';
 import { liteClient as algoliasearch } from 'algoliasearch/lite';
 import { InstantSearch, Index, useSearchBox, useHits, Configure } from 'react-instantsearch';
 import { filterVisibleTaxonomyEntries } from '@/lib/utils/taxonomy';
@@ -127,15 +129,19 @@ function CustomSearchBox({ searchQuery }: { searchQuery: string }) {
   return null;
 }
 
-function TourHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limit?: number }) {
+function TourHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; limit?: number; onSale: OnSale | null }) {
   const locale = useLocale();
+  const { formatPrice } = useSettings();
   const { hits } = useHits();
   const tenantHits = filterTourSearchHitsByTenant(
     hits as unknown as SearchHit[],
     DEFAULT_SEARCH_TENANT,
     locale
   );
-  const limitedHits = tenantHits.slice(0, limit);
+  // The index also remembers withdrawn trips, and prices of an earlier day.
+  const limitedHits = tenantHits
+    .filter((hit) => onSale && String(hit.objectID) in onSale.trips)
+    .slice(0, limit);
 
   if (limitedHits.length === 0) return null;
 
@@ -150,7 +156,7 @@ function TourHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limit?: 
             Tours
           </span>
           <span className="ml-auto text-[10px] md:text-xs font-medium text-gray-400 bg-gray-100/80 backdrop-blur-sm px-2 md:px-2.5 py-0.5 md:py-1 rounded-full">
-            {tenantHits.length}
+            {limitedHits.length}
           </span>
         </div>
       </div>
@@ -200,12 +206,12 @@ function TourHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limit?: 
                 {hit.duration && (
                   <span className="flex items-center gap-1 md:gap-1.5 bg-gray-50/80 backdrop-blur-sm px-1.5 md:px-2.5 py-0.5 md:py-1 rounded-md md:rounded-lg">
                     <Clock className="w-2.5 md:w-3 h-2.5 md:h-3 text-gray-400" strokeWidth={2.5} />
-                    <span className="font-medium">{hit.duration} days</span>
+                    <span className="font-medium">{hit.duration}</span>
                   </span>
                 )}
-                {(hit.price || hit.discountPrice) && (
+                {onSale?.trips[String(hit.objectID)] != null && (
                   <span className="flex items-center gap-1 bg-gradient-to-r from-blue-50 to-indigo-50 px-1.5 md:px-2.5 py-0.5 md:py-1 rounded-md md:rounded-lg font-bold text-blue-600 text-[10px] md:text-xs">
-                    ${hit.discountPrice || hit.price}
+                    {formatPrice(onSale.trips[String(hit.objectID)] as number)}
                   </span>
                 )}
               </div>
@@ -338,10 +344,10 @@ function CategoryHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limi
   );
 }
 
-function BlogHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limit?: number }) {
+function BlogHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; limit?: number; onSale: OnSale | null }) {
   const { hits } = useHits();
   const tenantHits = filterSearchHitsByTenant(hits as unknown as SearchHit[], DEFAULT_SEARCH_TENANT);
-  const limitedHits = tenantHits.slice(0, limit);
+  const limitedHits = tenantHits.filter((hit) => onSale?.articles.includes(String(hit.objectID))).slice(0, limit);
 
   if (limitedHits.length === 0) return null;
 
@@ -356,7 +362,7 @@ function BlogHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limit?: 
             Blog Posts
           </span>
           <span className="ml-auto text-[10px] md:text-xs font-medium text-gray-400 bg-gray-100/80 backdrop-blur-sm px-2 md:px-2.5 py-0.5 md:py-1 rounded-full">
-            {tenantHits.length}
+            {limitedHits.length}
           </span>
         </div>
       </div>
@@ -403,6 +409,7 @@ function BlogHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limit?: 
 const MobileInlineSearch: FC<{ isOpen: boolean; onClose: () => void }> = React.memo(({ isOpen, onClose }) => {
   const [inputValue, setInputValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const onSale = useOnSale(isOpen);
   const containerRef = useRef<HTMLDivElement>(null);
   const locale = useLocale();
   const router = useRouter();
@@ -550,8 +557,8 @@ const MobileInlineSearch: FC<{ isOpen: boolean; onClose: () => void }> = React.m
                       <CustomSearchBox searchQuery={searchQuery} />
 
                       <Index indexName={INDEX_TOURS}>
-                        <Configure hitsPerPage={5} />
-                        <TourHits onHitClick={onClose} limit={5} />
+                        <Configure hitsPerPage={15} />
+                        <TourHits onHitClick={onClose} limit={5} onSale={onSale} />
                       </Index>
 
                       <Index indexName={INDEX_DESTINATIONS}>
@@ -565,8 +572,8 @@ const MobileInlineSearch: FC<{ isOpen: boolean; onClose: () => void }> = React.m
                       </Index>
 
                       <Index indexName={INDEX_BLOGS}>
-                        <Configure hitsPerPage={3} />
-                        <BlogHits onHitClick={onClose} limit={3} />
+                        <Configure hitsPerPage={12} />
+                        <BlogHits onHitClick={onClose} limit={3} onSale={onSale} />
                       </Index>
                     </InstantSearch>
                   ) : (

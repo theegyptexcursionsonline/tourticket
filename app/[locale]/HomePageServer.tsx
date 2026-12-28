@@ -23,6 +23,7 @@ import { escapeRegex } from '@/lib/utils/escapeRegex';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import { selectLocalizedTaxonomyEntries } from '@/lib/i18n/localizedCollections';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { publicPlace } from '@/lib/content/publicContentFilter';
 import type { Category as CategoryData, Destination as DestinationData, Tour as TourData } from '@/types';
 import { filterVisibleTaxonomyEntries } from '@/lib/utils/taxonomy';
 import { toDestinationTourPayload } from '@/lib/content/storefrontTourPayload';
@@ -86,7 +87,7 @@ async function loadHomePageData(locale: string) {
 
       // Featured tours (exclude German tenant tours)
       Tour.find({ isPublished: true, isFeatured: true, archivedAt: null, ...DEFAULT_TENANT_FILTER })
-        .populate('destination', 'name slug')
+        .populate(publicPlace('name slug'))
         .select('title slug urlType parentPage image discountPrice originalPrice discountPercent pricingSummary bookingOptions.price bookingOptions.type bookingOptions.applyTourDiscount bookingOptions.timeSlots.price duration rating reviewCount bookings translations')
         .sort({ updatedAt: -1, createdAt: -1 })
         .limit(8)
@@ -132,7 +133,7 @@ async function loadHomePageData(locale: string) {
 
       // Day trips (all published tours, limited to 12, exclude German tenant tours)
       Tour.find({ isPublished: true, archivedAt: null, ...DEFAULT_TENANT_FILTER })
-        .populate('destination', 'name slug')
+        .populate(publicPlace('name slug'))
         .select('title slug urlType parentPage destination image discountPrice originalPrice discountPercent pricingSummary bookingOptions.price bookingOptions.type bookingOptions.applyTourDiscount bookingOptions.timeSlots.price duration rating reviewCount bookings tags translations')
         .sort({ updatedAt: -1, createdAt: -1 })
         .limit(12)

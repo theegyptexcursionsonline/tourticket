@@ -7,11 +7,12 @@
  * books.
  */
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import {
   CATEGORY_TOUR_SELECT,
   categoryTourCategorySelect,
   categoryTourDestinationSelect,
+  toCategoryCardPayload,
   toCategoryTourPayload,
 } from '@/lib/content/storefrontTourPayload';
 
@@ -45,7 +46,9 @@ jest.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: { src: string; alt: string }) => <img src={props.src} alt={props.alt} />,
 }));
+const mockPush = jest.fn();
 jest.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ push: mockPush }),
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>{children}</a>
   ),
@@ -90,7 +93,8 @@ const fullTour = (n: number, extra: Doc = {}): Doc => ({
   ...extra,
 });
 
-const tours = [1, 2, 3, 4, 5].map((n) => toCategoryTourPayload(project(fullTour(n), CATEGORY_TOUR_SELECT)));
+const tours = [1, 2, 3, 4, 5].map((n) => toCategoryCardPayload(fullTour(n)));
+const panel = (n: number) => toCategoryTourPayload(project(fullTour(n), CATEGORY_TOUR_SELECT));
 const pageCategory = { _id: 'cat-aswan', name: 'Aswan Tours', slug: 'aswan-tours', description: 'Aswan', heroImage: '/hero.jpg', images: [] };
 
 describe('category trip cards render from the lean payload (#2591)', () => {
@@ -141,12 +145,26 @@ describe('category trip cards render from the lean payload (#2591)', () => {
     expect(within(card).queryByText('$121.00')).not.toBeInTheDocument();
   });
 
-  it('quick book opens the sidebar with the booking fields of that trip', () => {
-    render(<CategoryPageClient category={pageCategory} categoryTours={tours} />);
-    const card = screen.getAllByRole('link', { name: 'Aswan trip 2' })
+  const pressCart = (n: number) => {
+    const card = screen.getAllByRole('link', { name: `Aswan trip ${n}` })
       .map((link) => link.closest('div.bg-white'))
       .find(Boolean) as HTMLElement;
-    fireEvent.click(within(card).getByRole('button'));
+    const button = within(card).getByRole('button');
+    fireEvent.click(button);
+    return button;
+  };
+
+  it('the page itself carries no extras, days or option names', () => {
+    expect(JSON.stringify(tours)).not.toMatch(/addOns|availability|opt-\d|bookingCutoffMinutes/);
+  });
+
+  it('quick book reads that trip and opens the sidebar with its booking fields', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => panel(2) })) as never;
+    render(<CategoryPageClient category={pageCategory} categoryTours={tours} />);
+    const button = pressCart(2);
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    await waitFor(() => expect(sidebarTours.length).toBeGreaterThan(0));
+    expect(global.fetch).toHaveBeenCalledWith('/api/tours/tour-2/panel?locale=en', { cache: 'no-store' });
 
     const opened = sidebarTours[sidebarTours.length - 1];
     expect(opened).toMatchObject({
@@ -160,5 +178,33 @@ describe('category trip cards render from the lean payload (#2591)', () => {
     });
     expect(opened).not.toHaveProperty('itinerary');
     expect(opened).not.toHaveProperty('translations');
+    expect(button).not.toHaveAttribute('aria-busy');
+    // Pressed again: the trip is known by now.
+    await act(async () => { fireEvent.click(button); });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes to the trip page when the trip cannot be read, and opens no half-filled panel', async () => {
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    global.fetch = jest.fn(async () => ({ ok: false, status: 500 })) as never;
+    render(<CategoryPageClient category={pageCategory} categoryTours={tours} />);
+    pressCart(1);
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/aswan-trip-1'));
+    expect(sidebarTours).toHaveLength(0);
+    quiet.mockRestore();
+  });
+
+  it('opens the trip pressed last when an earlier answer comes late', async () => {
+    const answers: Record<string, () => void> = {};
+    global.fetch = jest.fn((url: string) => new Promise((resolve) => {
+      const n = Number(/tour-(\d)/.exec(url)![1]);
+      answers[n] = () => resolve({ ok: true, json: async () => panel(n) });
+    })) as never;
+    render(<CategoryPageClient category={pageCategory} categoryTours={tours} />);
+    pressCart(1);
+    pressCart(2);
+    await act(async () => { answers[2](); });
+    await act(async () => { answers[1](); });
+    expect(new Set(sidebarTours.map((tour) => tour._id))).toEqual(new Set(['tour-2']));
   });
 });

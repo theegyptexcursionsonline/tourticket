@@ -9,6 +9,7 @@ import mongoose from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
 import {
   buildCatalogueDoc,
   catalogueCursorFilter,
@@ -37,8 +38,8 @@ export async function GET(request: Request) {
       ...cursorFilter,
     })
       .select(CATALOGUE_TOUR_PROJECTION)
-      .populate('destination', 'name slug')
-      .populate('category', 'name slug')
+      .populate(publicPlace('name slug'))
+      .populate(publicKinds('name slug'))
       .sort({ _id: 1 })
       .limit(limit)
       .lean();

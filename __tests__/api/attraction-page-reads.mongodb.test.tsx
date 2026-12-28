@@ -77,7 +77,7 @@ describe.each(kinds)('%s page', (_kind, slug, render, metadata, prop) => {
     expect(page.tours.map((tour) => tour.title)).toEqual(['رحلة 5', 'رحلة 4']);
     expect(page.tours[0]).toMatchObject({
       slug: 'trip-5', duration: 'ثلاث ساعات', difficulty: 'سهل', image: '/t.jpg', rating: 5, reviewCount: 2, discountPrice: 50, highlights: ['View'], tags: ['Nile'],
-      createdAt: '2026-05-01T00:00:00.000Z', destination: { name: 'Cairo', slug: 'cairo', country: 'Egypt' }, category: [{ name: 'Sea', slug: 'sea' }], bookingOptions: [{ price: 50 }],
+      createdAt: '2026-05-01T00:00:00.000Z', destination: { name: 'Cairo', slug: 'cairo' }, category: [{ name: 'Sea', slug: 'sea' }], bookingOptions: [{ price: 50 }],
     });
     expect(JSON.stringify(page)).not.toMatch(/FRENCH|HEAVY|translations/);
   });

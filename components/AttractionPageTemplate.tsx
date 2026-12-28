@@ -29,17 +29,15 @@ interface AttractionPageTemplateProps {
   linkedPages?: LinkedPageCardData[];
 }
 
-const TourCard = ({ tour, index }: { tour: Tour; index: number }) => {
+const TourCard = ({ tour }: { tour: Tour }) => {
   const copy = useAttractionTemplateCopy();
   const { formatPrice } = useSettings();
   const destination = typeof tour.destination === 'object' ? tour.destination : null;
   
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-    >
+    // Plain markup: an entrance effect kept every card invisible until the page's scripts had run,
+    // and each one a tenth of a second longer than the one before it.
+    <div>
       <Link
         href={tourContentPath(tour)}
         className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 block"
@@ -143,21 +141,17 @@ const TourCard = ({ tour, index }: { tour: Tour; index: number }) => {
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 };
 
-const TourListItem = ({ tour, index }: { tour: Tour; index: number }) => {
+const TourListItem = ({ tour }: { tour: Tour }) => {
   const copy = useAttractionTemplateCopy();
   const { formatPrice } = useSettings();
   const destination = typeof tour.destination === 'object' ? tour.destination : null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.05 }}
-    >
+    <div>
       <Link href={tourContentPath(tour)} className="group">
         <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-200 flex items-center gap-6">
           <div className="relative w-32 h-24 rounded-lg overflow-hidden flex-shrink-0">
@@ -219,7 +213,7 @@ const TourListItem = ({ tour, index }: { tour: Tour; index: number }) => {
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 };
 
@@ -713,7 +707,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
               </div>
 
               {/* Tours Display */}
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 {viewMode === 'grid' ? (
                   <motion.div 
                     key="grid"
@@ -722,8 +716,8 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
                     exit={{ opacity: 0 }}
                     className={`grid ${gridClass} gap-8 mb-16`}
                   >
-                    {filteredAndSortedTours.map((tour, index) => (
-                      <TourCard key={tour._id} tour={tour} index={index} />
+                    {filteredAndSortedTours.map((tour) => (
+                      <TourCard key={tour._id} tour={tour} />
                     ))}
                   </motion.div>
                 ) : (
@@ -734,8 +728,8 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
                     exit={{ opacity: 0 }}
                     className="space-y-6 mb-16"
                   >
-                    {filteredAndSortedTours.map((tour, index) => (
-                      <TourListItem key={tour._id} tour={tour} index={index} />
+                    {filteredAndSortedTours.map((tour) => (
+                      <TourListItem key={tour._id} tour={tour} />
                     ))}
                   </motion.div>
                 )}
