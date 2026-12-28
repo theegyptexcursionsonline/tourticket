@@ -231,7 +231,7 @@ export default function DestinationsClientPage({ destinations }: DestinationsCli
 
       {filteredDestinations.length > 0 ? (
         <motion.div
-          initial={{ opacity: 0 }}
+          initial={false}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8"
@@ -239,7 +239,7 @@ export default function DestinationsClientPage({ destinations }: DestinationsCli
           {filteredDestinations.map((dest, index) => (
             <motion.div
               key={String(dest._id)}
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: index * 0.05 }}
             >

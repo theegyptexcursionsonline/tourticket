@@ -285,7 +285,7 @@ const ReviewsSection = ({ reviews }: { reviews: Review[] }) => {
     <section className="py-16 bg-white">
       <div className="container mx-auto px-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           className="mb-10"
         >
@@ -301,7 +301,7 @@ const ReviewsSection = ({ reviews }: { reviews: Review[] }) => {
           {displayedReviews.map((review, index) => (
             <motion.div
               key={review._id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
               className="bg-slate-50 p-6 rounded-xl border border-slate-200 hover:border-slate-300 transition-all"
@@ -462,7 +462,7 @@ const AttractionLandingPage: React.FC<AttractionLandingPageProps> = ({ attractio
         
         <div className={`relative z-10 container mx-auto flex px-6 ${ATTRACTION_HERO_CONTENT[pageTemplate]}`}>
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             className={`min-w-0 ${pageTemplate === 'editorial' ? 'max-w-2xl rounded-[2rem] border border-white/15 bg-slate-950/80 p-7 shadow-2xl backdrop-blur-md sm:p-10' : pageTemplate === 'immersive' ? 'max-w-5xl lg:pb-6' : 'max-w-4xl'}`}
           >

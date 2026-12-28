@@ -247,7 +247,7 @@ const QuickStats = ({ page }: { page: CategoryPageData }) => {
         {copy.whyThousandsChooseUs}
       </h3>
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
         className={`grid grid-cols-1 ${gridColumns} gap-8 max-w-6xl mx-auto`}
@@ -357,7 +357,7 @@ const ReviewsSection = ({ reviews }: { reviews: Review[] }) => {
     <section className="py-16 bg-gradient-to-r from-slate-50 to-white">
       <div className="container mx-auto px-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-12"
         >
@@ -373,7 +373,7 @@ const ReviewsSection = ({ reviews }: { reviews: Review[] }) => {
           {displayedReviews.map((review, index) => (
             <motion.div
               key={review._id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
               className="bg-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
@@ -535,7 +535,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
           <div className={`relative z-10 h-full flex ${CATALOGUE_HERO_CONTENT_SPACING} ${pageTemplate === 'immersive' ? 'items-center lg:items-end' : 'items-center'} ${pageTemplate === 'editorial' ? 'justify-start' : 'justify-center'}`}>
             <div className={`${pageTemplate === 'editorial' ? 'text-left max-w-3xl ml-[max(1.5rem,calc((100vw-1280px)/2))]' : 'text-center max-w-5xl mx-auto'} min-w-0 text-white px-6 ${pageTemplate === 'immersive' ? 'lg:pb-16' : ''}`}>
               <motion.div
-                initial={{ opacity: 0, y: 50 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-6"
               >
@@ -560,7 +560,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
             {/* Long Description */}
             {page.longDescription && (
               <motion.div 
-                initial={{ opacity: 0, y: 30 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 className={`max-w-4xl mx-auto mb-16 ${pageTemplate === 'editorial' ? 'text-left' : 'text-center'}`}
               >
@@ -578,7 +578,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
             {page.highlights && page.highlights.length > 0 && (
               <div className="max-w-6xl mx-auto mb-16">
                 <motion.h2 
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   className="text-4xl font-bold text-center mb-12 text-slate-900"
                 >
@@ -588,7 +588,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
                   {page.highlights.map((highlight, index) => (
                     <motion.div 
                       key={index}
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={false}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1 }}
                       className="bg-white p-8 rounded-2xl shadow-lg text-center hover:shadow-xl transition-shadow duration-300"
@@ -607,7 +607,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
             {page.features && page.features.length > 0 && (
               <div className="max-w-5xl mx-auto mb-16">
                 <motion.h2 
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   className="text-4xl font-bold text-center mb-12 text-slate-900"
                 >
@@ -617,7 +617,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
                   {page.features.map((feature, index) => (
                     <motion.div 
                       key={index}
-                      initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
+                      initial={false}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: index * 0.1 }}
                       className="flex items-start gap-6 bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
@@ -671,7 +671,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
               {/* Grid Header */}
               <div className="text-center mb-12">
                 <motion.h2 
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   className="text-5xl font-bold text-slate-900 mb-6"
                 >
@@ -679,7 +679,7 @@ export default function AttractionPageTemplate({ page, linkedPages = [] }: Attra
                 </motion.h2>
                 {page.gridSubtitle && (
                   <motion.p 
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1 }}
                     className="text-xl text-slate-600 max-w-3xl mx-auto"

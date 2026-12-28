@@ -151,32 +151,31 @@ const TourCard: React.FC<TourCardProps> = ({
               )}
             </div>
 
-            {/* Bottom Right Rating & Price */}
-            <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
-              {tourCardRating(tour) !== null && (
-                <div className="bg-white/95 backdrop-blur-sm text-slate-900 px-3 py-1 text-sm rounded-full flex items-center gap-1 shadow-lg">
-                  <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                  {tourCardRating(tour)!.toFixed(1)}
-                </div>
-              )}
-
-              <div className="bg-white/95 backdrop-blur-sm px-3 py-2 rounded-xl shadow-lg text-right">
-                <div className="text-lg font-bold text-slate-900">
-                  <ListingPrice value={displayedPrice} formatPrice={formatPrice} fromClassName="text-[10px] font-medium text-slate-500" />
-                </div>
-                {listingCompareAtPrice(tour) !== null && (
-                  <div className="text-xs text-slate-500 line-through">
-                    {formatPrice(listingCompareAtPrice(tour) ?? 0)}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Bottom Left Quick Info */}
-            <div className="absolute bottom-4 left-4">
-              <div className="bg-black/50 backdrop-blur-sm text-white px-3 py-1 text-sm rounded-full">
+            {/* Duration, rating and price: on a narrow card the duration moves above the price, never over it. */}
+            <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-end gap-2">
+              <div className="rounded-full bg-black/50 px-3 py-1 text-sm text-white backdrop-blur-sm">
                 <Clock className="w-3 h-3 inline mr-1" />
                 {tour.duration}
+              </div>
+              {/* Rating and price */}
+              <div className="ml-auto flex flex-col items-end gap-2">
+                {tourCardRating(tour) !== null && (
+                  <div className="bg-white/95 backdrop-blur-sm text-slate-900 px-3 py-1 text-sm rounded-full flex items-center gap-1 shadow-lg">
+                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                    {tourCardRating(tour)!.toFixed(1)}
+                  </div>
+                )}
+
+                <div className="bg-white/95 backdrop-blur-sm px-3 py-2 rounded-xl shadow-lg text-right">
+                  <div className="text-lg font-bold text-slate-900">
+                    <ListingPrice value={displayedPrice} formatPrice={formatPrice} fromClassName="text-[10px] font-medium text-slate-500" />
+                  </div>
+                  {listingCompareAtPrice(tour) !== null && (
+                    <div className="text-xs text-slate-500 line-through">
+                      {formatPrice(listingCompareAtPrice(tour) ?? 0)}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

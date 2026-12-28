@@ -69,7 +69,7 @@ export default function EgyptHeroClient() {
       <div className="relative z-10 container mx-auto px-6 md:px-8 pt-32 md:pt-48 pb-28 md:pb-40">
         <div className="max-w-4xl mx-auto text-center text-white">
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >

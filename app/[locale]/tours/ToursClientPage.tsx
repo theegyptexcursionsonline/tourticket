@@ -362,7 +362,7 @@ export default function ToursClientPage({ tours }: ToursClientPageProps) {
       <div className="bg-slate-950 px-4 py-16 text-white">
         <div className="container mx-auto max-w-7xl">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
             className="text-center"
