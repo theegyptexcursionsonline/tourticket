@@ -1,5 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from '@/lib/dbConnect';
 import Destination from '@/lib/models/Destination';
 import Tour from '@/lib/models/Tour';
@@ -72,13 +73,7 @@ export async function generateMetadata({
 
 // Server-side function to fetch all destinations and their tour counts
 async function getDestinationsWithTourCounts(locale: string): Promise<IDestination[]> {
-  // Skip database fetch during build if MONGODB_URI is not set
-  if (!process.env.MONGODB_URI) {
-    console.warn('⚠️ Skipping destinations fetch - MONGODB_URI not set');
-    return [];
-  }
-
-  try {
+  return readForKeptPage('the destinations', async () => {
     await dbConnect();
     
     // Fetch all destinations (default site only — tenant docs stay on their sites)
@@ -138,10 +133,7 @@ async function getDestinationsWithTourCounts(locale: string): Promise<IDestinati
         'metaDescription',
       ])
     ) as unknown as IDestination[];
-  } catch (error) {
-    console.error('Failed to fetch destinations:', error);
-    return [];
-  }
+  }, []);
 }
 
 // The main server component for the /destinations route

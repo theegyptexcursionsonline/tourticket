@@ -5,6 +5,7 @@ import CareersClientPage from "./CareersClientPage";
 import OrganizationSchema from "@/components/schema/OrganizationSchema";
 import WebSiteSchema from "@/components/schema/WebSiteSchema";
 import { englishOnlyMetadataAlternates } from '@/lib/i18n/seoAlternates';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from "@/lib/dbConnect";
 import Job from "@/lib/models/Job";
 import { Job as JobType } from "@/types";
@@ -30,20 +31,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 async function getJobs(): Promise<JobType[]> {
-    // Skip database fetch during build if MONGODB_URI is not set
-    if (!process.env.MONGODB_URI) {
-        console.warn('⚠️ Skipping job fetch - MONGODB_URI not set');
-        return [];
-    }
-    
-    try {
+    return readForKeptPage('the open positions', async () => {
         await dbConnect();
         const jobs = await Job.find({ isActive: true }).sort({ createdAt: -1 }).lean();
-        return JSON.parse(JSON.stringify(jobs));
-    } catch (error) {
-        console.error("Failed to fetch job openings:", error);
-        return [];
-    }
+        return JSON.parse(JSON.stringify(jobs)) as JobType[];
+    }, []);
 }
 
 export default async function CareersPage() {

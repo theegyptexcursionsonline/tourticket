@@ -15,6 +15,7 @@ import CartSidebar from "@/components/CartSidebar";
 import WishlistSidebar from "@/components/WishlistSidebar";
 import AppToaster from '@/components/ui/AppToaster';
 import dbConnect from "@/lib/dbConnect";
+import { unstable_noStore as noStore } from 'next/cache';
 import Destination from "@/lib/models/Destination";
 import Category from "@/lib/models/Category";
 import Tour from "@/lib/models/Tour";
@@ -175,6 +176,16 @@ async function getNavData(locale: string): Promise<NavCache> {
     return result;
   } catch (error) {
     console.error('Failed to fetch nav data in layout:', error);
+    // The last menu this server had, if any.
+    if (cached) return cached;
+    if (process.env.MONGODB_URI) {
+      // A build that cannot read the menu must stop, not publish.
+      if (process.env.NEXT_PHASE === 'phase-production-build') throw error;
+      // A page made for this one visitor (a checkout, say) is still better with an empty menu
+      // than not at all, but no such page may be kept: noStore() refuses that, and the last
+      // good page stays.
+      noStore();
+    }
     return { destinations: [], categories: [] };
   }
 }

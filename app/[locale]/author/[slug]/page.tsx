@@ -167,11 +167,7 @@ export async function generateMetadata({
     };
   } catch (error) {
     console.error('Author metadata error:', error);
-    return {
-      title: 'Author | Egypt Excursions Online',
-      description: 'Explore travel articles and destination guides from Egypt Excursions Online.',
-      robots: { index: false, follow: true },
-    };
+    throw error;
   }
 }
 

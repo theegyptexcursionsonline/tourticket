@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import SearchClient from './SearchClient';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from '@/lib/dbConnect';
 import Category from '@/lib/models/Category';
 import Destination from '@/lib/models/Destination';
@@ -48,13 +49,7 @@ const filterChoices = (items: Array<Record<string, unknown>>) =>
     items.map(({ _id, name, slug }) => ({ _id, name, slug })) as never[];
 
 async function getFilters(locale: string) {
-    // Skip database fetch during build if MONGODB_URI is not set
-    if (!process.env.MONGODB_URI) {
-        console.warn('⚠️ Skipping search filters fetch - MONGODB_URI not set');
-        return { categories: [], destinations: [], hasRatings: false };
-    }
-
-    try {
+    return readForKeptPage('the search filters', async () => {
         await dbConnect();
         const tours = await Tour.find({ ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER })
             .select('category destination rating reviewCount')
@@ -135,10 +130,7 @@ async function getFilters(locale: string) {
               )
             )))),
         };
-    } catch (error) {
-        console.error("Failed to fetch filters:", error);
-        return { categories: [], destinations: [], hasRatings: false };
-    }
+    }, { categories: [], destinations: [], hasRatings: false });
 }
 
 // A fallback component to show while the client component is loading

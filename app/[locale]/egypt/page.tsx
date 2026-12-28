@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { CheckCircle } from 'lucide-react';
 import { Tour, Category } from '@/types';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from '@/lib/dbConnect';
 import TourModel from '@/lib/models/Tour';
 import CategoryModel from '@/lib/models/Category';
@@ -72,7 +73,7 @@ const FAQS = [
 
 /* ---------- Server-side Data Fetching ---------- */
 async function fetchTours(): Promise<Tour[]> {
-  try {
+  return readForKeptPage('the trips of /egypt', async () => {
     await dbConnect();
 
     const tours = await TourModel.find({ isPublished: true, archivedAt: null, ...DEFAULT_TENANT_FILTER })
@@ -83,14 +84,11 @@ async function fetchTours(): Promise<Tour[]> {
 
     // Convert MongoDB documents to plain objects
     return JSON.parse(JSON.stringify(tours));
-  } catch (error) {
-    console.error('Failed to fetch tours:', error);
-    return [];
-  }
+  }, []);
 }
 
 async function fetchCategories(): Promise<Category[]> {
-  try {
+  return readForKeptPage('the categories of /egypt', async () => {
     await dbConnect();
 
     const categories = await CategoryModel.find({
@@ -122,14 +120,11 @@ async function fetchCategories(): Promise<Category[]> {
 
     // Convert MongoDB documents to plain objects
     return publishedCategories.slice(0, 8);
-  } catch (error) {
-    console.error('Failed to fetch categories:', error);
-    return [];
-  }
+  }, []);
 }
 
 async function fetchAttractions(): Promise<EgyptAttractionSummary[]> {
-  try {
+  return readForKeptPage('the attractions of /egypt', async () => {
     await dbConnect();
     const pages = await AttractionPageModel.find({
       isPublished: true,
@@ -145,10 +140,7 @@ async function fetchAttractions(): Promise<EgyptAttractionSummary[]> {
     return (JSON.parse(JSON.stringify(pages)) as EgyptAttractionSummary[])
       .filter((page) => Boolean(page.heroImage))
       .slice(0, 8);
-  } catch (error) {
-    console.error('Failed to fetch attraction pages:', error);
-    return [];
-  }
+  }, []);
 }
 
 /* ---------- Server Component (Main Page) ---------- */

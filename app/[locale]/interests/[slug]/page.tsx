@@ -76,8 +76,9 @@ async function getInterestData(slug: string): Promise<InterestData | null> {
     
     return null;
   } catch (error) {
+    // Not "not found": this answer would be kept for half an hour.
     console.error('Error fetching interest data:', error);
-    return null;
+    throw error;
   }
 }
 

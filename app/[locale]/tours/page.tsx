@@ -1,6 +1,7 @@
 // app/tours/page.tsx
 import React from 'react';
 import { Metadata } from 'next';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from '@/lib/dbConnect';
 import Tour from '@/lib/models/Tour';
 import Header from '@/components/Header';
@@ -78,13 +79,7 @@ export async function generateMetadata({
 
 // Server-side function to fetch all tours with populated data
 async function loadAllTours(locale: string): Promise<ITour[]> {
-  // Skip database fetch during build if MONGODB_URI is not set
-  if (!process.env.MONGODB_URI) {
-    console.warn('⚠️ Skipping tours fetch - MONGODB_URI not set');
-    return [];
-  }
-
-  try {
+  return readForKeptPage('the trips', async () => {
     await dbConnect();
 
     // The index only renders card/search fields. Loading every tour's full
@@ -173,11 +168,7 @@ async function loadAllTours(locale: string): Promise<ITour[]> {
       const rightCreated = new Date(right.createdAt || 0).getTime();
       return rightCreated - leftCreated;
     });
-  } catch (error) {
-    // Never an empty catalogue: this answer is kept for half an hour.
-    console.error('Failed to fetch tours:', error);
-    throw error;
-  }
+  }, []);
 }
 
 function getAllTours(locale: string): Promise<ITour[]> {

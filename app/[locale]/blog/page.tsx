@@ -1,3 +1,4 @@
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import React from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -50,24 +51,14 @@ async function load(locale: string, page: number) {
     categories: [] as { value: string; count: number }[],
     featured: [] as BlogCardData[],
   };
-  // Skip the database during a build without one.
-  if (!process.env.MONGODB_URI) {
-    console.warn('⚠️ Skipping blog fetch - MONGODB_URI not set');
-    return nothing;
-  }
-  try {
+  return readForKeptPage('blog', async () => {
     const [list, categories, featured] = await Promise.all([
       readBlogPage({ locale, page }),
       readBlogCategories(),
       page === 1 ? readFeaturedPosts(locale) : [],
     ]);
     return { ...list, categories, featured };
-  } catch (error) {
-    console.error('Failed to fetch blogs:', error);
-    // An empty later page means "no such page"; a failed read must not be kept as that.
-    if (page > 1) throw error;
-    return nothing;
-  }
+  }, nothing);
 }
 
 export default async function BlogIndexPage({ params }: Props) {

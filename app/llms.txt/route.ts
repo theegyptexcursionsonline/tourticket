@@ -4,6 +4,7 @@
 // so AI assistants can discover and cite EEO content accurately.
 
 import { NextResponse } from 'next/server';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from '@/lib/dbConnect';
 import DestinationModel from '@/lib/models/Destination';
 import BlogModel from '@/lib/models/Blog';
@@ -30,7 +31,7 @@ export async function GET() {
     '',
   ];
 
-  try {
+  await readForKeptPage('the lists of llms.txt', async () => {
     await dbConnect();
 
     const dests = await DestinationModel.find(
@@ -63,9 +64,7 @@ export async function GET() {
       }
       lines.push('');
     }
-  } catch {
-    // Fall through with the static sections if the DB is unavailable.
-  }
+  }, undefined);
 
   lines.push('## More');
   lines.push(`- [XML sitemap](${BASE}/sitemap.xml)`);

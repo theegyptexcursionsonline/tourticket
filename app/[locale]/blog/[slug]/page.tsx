@@ -1,3 +1,4 @@
+import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 import { blogRelatedPopulations } from '@/lib/content/blogReferences';
 // app/blog/[slug]/page.tsx
 import { notFound } from 'next/navigation';
@@ -43,6 +44,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }) {
   const { slug, locale } = await params;
+  requireRouteLocale(locale);
   const t = await getTranslations({ locale, namespace: 'blog.meta' });
   try {
     await dbConnect();
@@ -90,8 +92,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
       },
     };
   } catch (err) {
+    // Kept for half an hour with the page: no general title in place of the article's own.
     console.error('generateMetadata error:', err);
-    return { title: t('fallbackTitle') };
+    throw err;
   }
 }
 

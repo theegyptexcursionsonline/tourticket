@@ -1,5 +1,6 @@
 // app/HomePageServer.tsx
 import React from 'react';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from '@/lib/dbConnect';
 import Destination from '@/lib/models/Destination';
 import Tour from '@/lib/models/Tour';
@@ -59,8 +60,7 @@ type CategoryPageSummary = {
 // while still updating content every 60 seconds in the background
 export const revalidate = 1800; // 30 min — storefront content; edge serves stale-while-revalidate so clicks stay instant
 
-async function getHomePageData(locale: string) {
-  try {
+async function loadHomePageData(locale: string) {
     await dbConnect();
 
     // Only show tours from the main (default) tenant — exclude German/other tenant tours
@@ -423,21 +423,21 @@ async function getHomePageData(locale: string) {
       heroSettings: heroSettings ? JSON.parse(JSON.stringify(heroSettings)) : null,
       dayTrips: localizedDayTrips as unknown as TourData[]
     };
-  } catch (error) {
-    console.error('Error fetching homepage data:', error);
-    return {
-      destinations: [],
-      tours: [],
-      categories: [],
-      featuredInterests: [],
-      categoryPages: [],
-      headerDestinations: [],
-      headerCategories: [],
-      heroSettings: null,
-      dayTrips: []
-    };
-  }
 }
+
+type HomePageData = Awaited<ReturnType<typeof loadHomePageData>>;
+const EMPTY_HOME: HomePageData = {
+  destinations: [],
+  tours: [],
+  categories: [],
+  featuredInterests: [],
+  categoryPages: [],
+  headerDestinations: [],
+  headerCategories: [],
+  heroSettings: null,
+  dayTrips: [],
+};
+const getHomePageData = (locale: string) => readForKeptPage('the home page', () => loadHomePageData(locale), EMPTY_HOME);
 
 export default async function HomePageServer() {
   const locale = await getLocale();

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { readForKeptPage } from '@/lib/content/keptPageRead';
 import dbConnect from '@/lib/dbConnect';
 import Category from '@/lib/models/Category';
 import Tour from '@/lib/models/Tour';
@@ -48,13 +49,7 @@ interface CategoryWithCount extends ICategory {
 
 // Server-side function to fetch all categories and their tour counts
 async function getCategoriesWithTourCounts(locale: string): Promise<CategoryWithCount[]> {
-  // Skip database fetch during build if MONGODB_URI is not set
-  if (!process.env.MONGODB_URI) {
-    console.warn('⚠️ Skipping interests fetch - MONGODB_URI not set');
-    return [];
-  }
-
-  try {
+  return readForKeptPage('the interests', async () => {
     await dbConnect();
     
     // Fetch all published categories
@@ -91,10 +86,7 @@ async function getCategoriesWithTourCounts(locale: string): Promise<CategoryWith
     ) as unknown as CategoryWithCount[];
 
     return filterVisibleTaxonomyEntries(localizedCategories, { requireTours: true });
-  } catch (error) {
-    console.error('Failed to fetch interests:', error);
-    return [];
-  }
+  }, []);
 }
 
 // The main server component for the /interests route
