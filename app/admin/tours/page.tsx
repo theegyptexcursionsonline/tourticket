@@ -2,6 +2,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import Link from 'next/link';
 import withAuth from '@/components/admin/withAuth';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
@@ -89,10 +90,7 @@ function ToursPage() {
           </div>
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-          <p className="text-red-600 font-semibold mb-1">Error loading tours</p>
-          <p className="text-red-500 text-sm">{error}</p>
-        </div>
+        <ReadFailed what="The tours" detail={error} onRetry={fetchTours} />
       ) : tours.length === 0 ? (
         <div className="text-center py-8 text-slate-500">
           <p>No tours found. Create your first tour to get started.</p>

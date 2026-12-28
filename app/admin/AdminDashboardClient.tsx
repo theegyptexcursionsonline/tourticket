@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import withAuth from '@/components/admin/withAuth';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { timeSince } from '@/lib/admin/timeSince';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -375,13 +376,7 @@ const AdminDashboard = () => {
   if (error) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="bg-red-50 border border-red-200 rounded-3xl p-8 text-center">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Activity className="h-8 w-8 text-red-500" />
-          </div>
-          <h3 className="text-lg font-semibold text-red-800 mb-2">Error Loading Dashboard</h3>
-          <p className="text-red-600">{error}</p>
-        </div>
+        <ReadFailed what="The dashboard" detail={error} onRetry={() => void fetchDashboardData()} />
       </div>
     );
   }

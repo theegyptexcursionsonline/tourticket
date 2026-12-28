@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState, useRef } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import BookingCutoffFields from '@/components/admin/BookingCutoffFields';
 import { isMissingMainImage, MAIN_IMAGE_REQUIRED_MESSAGE } from '@/lib/admin/tourMainImage';
 import { cutoffAwareTourPayload, isValidBookingCutoff } from '@/lib/bookings/bookingCutoff';
@@ -778,7 +779,12 @@ export default function TourForm({ tourToEdit, onSave }: { tourToEdit?: Tour, on
             if ((initialData.faqs?.length ?? 0) > 0) setExpandedFaqIndex(0);
             });
         }
+    }, [tourToEdit]);
 
+    // On its own: trying the lists again must not put the form back to what was stored.
+    const [listsFailed, setListsFailed] = useState(false);
+    const [listsTry, setListsTry] = useState(0);
+    useEffect(() => {
         const fetchData = async () => {
             try {
                 const [destRes, catRes, attractionsRes] = await Promise.all([
@@ -792,10 +798,13 @@ export default function TourForm({ tourToEdit, onSave }: { tourToEdit?: Tour, on
                 if (!destRes.ok) throw new Error(`Failed to fetch destinations: ${destRes.statusText}`);
                 if (!catRes.ok) throw new Error(`Failed to fetch categories: ${catRes.statusText}`);
 
+                if (!attractionsRes.ok) throw new Error(`Failed to fetch attractions: ${attractionsRes.statusText}`);
+
                 const destData = await destRes.json();
                 const catData = await catRes.json();
                 const attractionsData = await attractionsRes.json();
 
+                setListsFailed(false);
                 if (destData?.success) {
                     const destinationOptions: Destination[] = destData.data || [];
                     setDestinations(destinationOptions);
@@ -821,11 +830,11 @@ export default function TourForm({ tourToEdit, onSave }: { tourToEdit?: Tour, on
                 }
             } catch (err) {
                 console.error('Error fetching data:', err);
-                toast.error('Failed to load form data.');
+                setListsFailed(true);
             }
         };
         fetchData();
-    }, [tourToEdit]);
+    }, [tourToEdit, listsTry]);
 
     const resetForm = () => {
         setSavedUrlType(null);
@@ -1750,6 +1759,7 @@ const addItineraryItem = () => {
 
                         {/* Form Content */}
                         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+                            {listsFailed && <div className="px-6 pt-4"><ReadFailed compact what="The lists of destinations, categories and attractions" onRetry={() => setListsTry((count) => count + 1)} /></div>}
                             <div className="p-8 space-y-8">
                                 <TranslationRunNotice modelType="tour" entityId={tourToEdit?._id as string | undefined} />
                                 {/* Basic Info Tab */}

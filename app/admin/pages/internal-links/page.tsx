@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { ArrowLeft, ArrowDown, ArrowUp, Eye, EyeOff, Link2, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import {
   INTERNAL_LINK_LOCALES,
@@ -24,16 +25,23 @@ export default function InternalLinksAdminPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetch('/api/admin/internal-link-block')
-      .then(async (response) => {
-        const payload = await response.json() as { success?: boolean; data?: InternalLinkBlockValue; error?: string };
-        if (!response.ok || !payload.success) throw new Error(payload.error || 'Failed to load internal links');
-        setValue(payload.data || EMPTY);
-      })
-      .catch((error) => toast.error(error instanceof Error ? error.message : 'Failed to load internal links'))
-      .finally(() => setLoading(false));
+  // Without the stored block there is no form: an empty one could be saved over it.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/admin/internal-link-block');
+      const payload = await response.json() as { success?: boolean; data?: InternalLinkBlockValue; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || `HTTP ${response.status}`);
+      setValue(payload.data || EMPTY);
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Network error');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const previewGroup = useMemo(() => value.groups.find((group) => group.enabled) || value.groups[0], [value.groups]);
 
@@ -72,6 +80,9 @@ export default function InternalLinksAdminPage() {
 
   if (loading) {
     return <div className="flex min-h-[50vh] items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-indigo-600" /></div>;
+  }
+  if (loadError) {
+    return <div className="mx-auto max-w-7xl px-4 py-6"><ReadFailed what="The internal links" detail={loadError} onRetry={load} /></div>;
   }
 
   return (

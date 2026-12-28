@@ -44,8 +44,8 @@ afterAll(async () => { await mongoose.disconnect(); await server?.stop(); proces
 beforeEach(async () => {
   nextVisit();
   for (const model of [Tour, Destination, Category, AttractionPage]) await model.collection.deleteMany({});
-  await Destination.collection.insertOne({ _id: city, name: 'Cairo', slug: 'cairo', country: 'Egypt', isPublished: true } as never);
-  await Category.collection.insertOne({ _id: sea, name: 'Sea', slug: 'sea', isPublished: true } as never);
+  await Destination.collection.insertOne({ _id: city, name: 'Cairo', slug: 'cairo', country: 'Egypt', isPublished: true, translations: { ar: { name: 'القاهرة' }, fr: { name: 'FRENCH' } } } as never);
+  await Category.collection.insertOne({ _id: sea, name: 'Sea', slug: 'sea', isPublished: true, translations: { ar: { name: 'بحر' }, fr: { name: 'FRENCH' } } } as never);
   const page = { heroImage: '/h.jpg', gridTitle: 'Trips', urlType: 'direct', isPublished: true, longDescription: 'Long', translations: { ar: { title: 'الأهرامات' }, fr: { title: 'FRENCH' } } };
   await AttractionPage.collection.insertMany([
     { ...page, _id: attraction, slug: 'pyramids', title: 'Pyramids', pageType: 'attraction' },
@@ -77,7 +77,7 @@ describe.each(kinds)('%s page', (_kind, slug, render, metadata, prop) => {
     expect(page.tours.map((tour) => tour.title)).toEqual(['رحلة 5', 'رحلة 4']);
     expect(page.tours[0]).toMatchObject({
       slug: 'trip-5', duration: 'ثلاث ساعات', difficulty: 'سهل', image: '/t.jpg', rating: 5, reviewCount: 2, discountPrice: 50, highlights: ['View'], tags: ['Nile'],
-      createdAt: '2026-05-01T00:00:00.000Z', destination: { name: 'Cairo', slug: 'cairo' }, category: [{ name: 'Sea', slug: 'sea' }], bookingOptions: [{ price: 50 }],
+      createdAt: '2026-05-01T00:00:00.000Z', destination: { name: 'القاهرة', slug: 'cairo' }, category: [{ name: 'بحر', slug: 'sea' }], bookingOptions: [{ price: 50 }],
     });
     expect(JSON.stringify(page)).not.toMatch(/FRENCH|HEAVY|translations/);
   });

@@ -13,6 +13,7 @@ import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import Image from 'next/image';
 import { storefrontPreviewUrl } from '@/lib/admin/storefrontPreviewUrl';
 import { fetchJsonWithRetry } from '@/lib/admin/fetchJsonWithRetry';
+import ReadFailed from '@/components/admin/ReadFailed';
 
 type PageKind = 'attraction' | 'category-landing' | 'category';
 
@@ -361,13 +362,13 @@ export default function UnifiedPagesAdmin() {
       </div>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
-          {error}
+        <div className="mb-4">
+          <ReadFailed what={rows.length > 0 ? 'The latest list of pages' : 'The pages'} detail={error} onRetry={() => void fetchPage(null, false)} />
         </div>
       )}
 
       {/* Pages Table */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div hidden={Boolean(error) && rows.length === 0} className="bg-white rounded-lg shadow overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, FormEvent } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import withAuth from '@/components/admin/withAuth';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import { 
@@ -67,6 +68,7 @@ const DiscountsPage = () => {
       if (!response.ok) throw new Error(data.error || `Failed to fetch discounts (${response.status})`);
       if (data.success) {
         setDiscounts(data.data);
+        setError(null);
       } else {
         throw new Error(data.error || 'API returned an error');
       }
@@ -364,17 +366,7 @@ const DiscountsPage = () => {
               </div>
             </div>
           ) : error ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="text-center space-y-4">
-                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto">
-                  <AlertCircle className="h-8 w-8 text-red-500" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-800 mb-2">Error Loading Discounts</h3>
-                  <p className="text-red-600">{error}</p>
-                </div>
-              </div>
-            </div>
+            <div className="p-6"><ReadFailed what="The discount codes" detail={error} onRetry={fetchDiscounts} /></div>
           ) : discounts.length === 0 ? (
             <div className="text-center py-16">
               <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-slate-100 to-slate-200 rounded-full flex items-center justify-center">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import toast from 'react-hot-toast';
 import {
   Shield,
@@ -90,6 +91,7 @@ const TeamPage = () => {
     return fetch(input, { ...init, headers });
   };
 
+  const [loadError, setLoadError] = useState<string | null>(null);
   const fetchMembers = async () => {
     if (!token) return;
     setIsLoading(true);
@@ -103,8 +105,9 @@ const TeamPage = () => {
         'Failed to load team members.',
       );
       setMembers(data.data || []);
+      setLoadError(null);
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Unable to load team'));
+      setLoadError(getErrorMessage(error, 'Unable to load team'));
     } finally {
       setIsLoading(false);
     }
@@ -397,7 +400,7 @@ const TeamPage = () => {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 md:px-6 py-3 md:py-4 w-full sm:w-auto text-center sm:text-right flex-shrink-0">
           <p className="text-xs uppercase tracking-wide text-slate-400">Active team</p>
           <p className="text-xl md:text-2xl font-semibold text-slate-900">
-            {activeMembers.length} <span className="text-sm text-slate-500">/ {members.length}</span>
+            {loadError ? '–' : activeMembers.length} <span className="text-sm text-slate-500">/ {loadError ? '–' : members.length}</span>
           </p>
           <p className="text-xs text-slate-400">
             Managed by {user?.firstName || 'you'}
@@ -512,7 +515,7 @@ const TeamPage = () => {
             <div className="min-w-0 flex-1">
               <h2 className="text-lg md:text-xl font-semibold text-slate-900">Current team</h2>
               <p className="text-xs md:text-sm text-slate-500">
-                {members.length} total · {activeMembers.length} currently active
+                {loadError ? 'Not known just now' : `${members.length} total · ${activeMembers.length} currently active`}
               </p>
             </div>
           </div>
@@ -521,6 +524,8 @@ const TeamPage = () => {
             <div className="flex items-center justify-center py-20 text-slate-400">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
+          ) : loadError ? (
+            <ReadFailed what="The team" detail={loadError} onRetry={fetchMembers} />
           ) : members.length === 0 ? (
             <div className="py-16 text-center text-slate-500">
               Invite your first teammate to get started.

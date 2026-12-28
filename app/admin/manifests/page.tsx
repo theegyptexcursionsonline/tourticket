@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import withAuth from '@/components/admin/withAuth';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import {
@@ -64,33 +65,34 @@ const ManifestsPage = () => {
   }, [token]);
 
   // Fetch only the lightweight fields required by the dropdown selector.
-  useEffect(() => {
-    const fetchTours = async () => {
-      try {
-        const response = await fetch('/api/admin/tours/options', {
-          headers: getAuthHeaders(),
-        });
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || 'Failed to fetch tours');
-        }
-        const data = await response.json();
-
-        if (data.success && Array.isArray(data.data)) {
-          setTours(data.data);
-          if (data.data.length > 0) {
-            setSelectedTour(data.data[0]._id);
-          }
-        } else {
-          throw new Error('Fetched data for tours is not in the expected format.');
-        }
-      } catch (err) {
-        console.error("Error fetching tours:", err);
-        setError('The tour list could not be loaded. Refresh the page to try again.');
+  const [toursFailed, setToursFailed] = useState(false);
+  const fetchTours = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/tours/options', {
+        headers: getAuthHeaders(),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to fetch tours');
       }
-    };
-    fetchTours();
+      const data = await response.json();
+
+      if (data.success && Array.isArray(data.data)) {
+        setTours(data.data);
+        setToursFailed(false);
+        if (data.data.length > 0) {
+          setSelectedTour(data.data[0]._id);
+        }
+      } else {
+        throw new Error('Fetched data for tours is not in the expected format.');
+      }
+    } catch (err) {
+      console.error("Error fetching tours:", err);
+      setToursFailed(true);
+    }
   }, [getAuthHeaders]);
+
+  useEffect(() => { void Promise.resolve().then(fetchTours); }, [fetchTours]);
 
   const handleGenerateManifest = async () => {
     if (!selectedTour || !selectedDate) {
@@ -211,6 +213,8 @@ const ManifestsPage = () => {
               )}
             </button>
           </div>
+
+          {toursFailed && <div className="mt-6"><ReadFailed compact what="The tour list" onRetry={fetchTours} /></div>}
 
           {/* Error Message */}
           {error && (

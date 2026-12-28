@@ -12,6 +12,7 @@ import Login from '@/components/admin/Login';
 import MandatoryTwoFactorShell from '@/components/admin/MandatoryTwoFactorShell';
 import { AdminAuthProvider, useAdminAuth } from '@/contexts/AdminAuthContext';
 import AppToaster from '@/components/ui/AppToaster';
+import { watchPresses, watchRequests } from '@/lib/one-press';
 
 // 2. Create a component for the protected content
 const ProtectedAdminContent = ({ children }: { children: React.ReactNode }) => {
@@ -84,6 +85,11 @@ export default function AdminClientLayout({
 }: {
     children: React.ReactNode
 }) {
+    // The staff area only: a guest's page also writes by itself (cart, held places).
+    useEffect(() => {
+      const offPresses = watchPresses(), offRequests = watchRequests();
+      return () => { offPresses(); offRequests(); };
+    }, []);
     return (
       <AdminAuthProvider>
         <AdminApplicationBoundary>{children}</AdminApplicationBoundary>

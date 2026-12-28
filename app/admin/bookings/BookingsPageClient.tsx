@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import withAuth from '@/components/admin/withAuth';
 import { useRouter } from 'next/navigation';
 import { Search, Calendar, Users, RefreshCw, Eye, Download, AlertTriangle, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Plus } from 'lucide-react';
@@ -155,6 +156,7 @@ const BookingsPage = () => {
 
   // Tour options for filter dropdown
   const [tourOptions, setTourOptions] = useState<TourOption[]>([]);
+  const [tourOptionsFailed, setTourOptionsFailed] = useState(false);
   const [tourOptionsLoading, setTourOptionsLoading] = useState(false);
 
   const router = useRouter();
@@ -174,9 +176,12 @@ const BookingsPage = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
-      if (data?.success) setTourOptions(data.data || []);
-    } catch {
-      console.warn('Failed to load tour options');
+      if (!response.ok || !data?.success) throw new Error(`HTTP ${response.status}`);
+      setTourOptions(data.data || []);
+      setTourOptionsFailed(false);
+    } catch (error) {
+      console.warn('Failed to load tour options', error);
+      setTourOptionsFailed(true);
     } finally {
       setTourOptionsLoading(false);
     }
@@ -586,6 +591,7 @@ const BookingsPage = () => {
                 <option key={t.id} value={t.id}>{t.title}</option>
               ))}
             </select>
+            {tourOptionsFailed && <ReadFailed compact what="The list of tours" onRetry={fetchTourOptions} />}
           </div>
         </div>
 

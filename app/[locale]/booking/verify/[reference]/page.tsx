@@ -31,32 +31,32 @@ export default function BookingVerificationPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // "Not found" only when the answer says so: a ticket is not invalid because a read failed.
+  const [missing, setMissing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    async function fetchBooking() {
+    if (!reference) return;
+    let left = false;
+    void (async () => {
+      setLoading(true);
+      setError(null);
+      setMissing(false);
       try {
-        setLoading(true);
         const response = await fetch(`/api/booking/verify/${reference}`);
-        
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error('Booking not found');
-          }
-          throw new Error('Failed to load booking details');
-        }
-
+        if (left) return;
+        if (response.status === 404) { setMissing(true); return; }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        setBooking(data.booking);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
+        if (!left) setBooking(data.booking);
+      } catch {
+        if (!left) setError('The booking could not be read just now. This says nothing about the booking itself.');
       } finally {
-        setLoading(false);
+        if (!left) setLoading(false);
       }
-    }
-
-    if (reference) {
-      fetchBooking();
-    }
-  }, [reference]);
+    })();
+    return () => { left = true; };
+  }, [reference, attempt]);
 
   if (loading) {
     return (
@@ -78,8 +78,17 @@ export default function BookingVerificationPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Booking Not Found</h1>
-          <p className="text-gray-600 mb-6">{error || 'The booking reference could not be verified.'}</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">{error ? 'Could Not Check This Booking' : 'Booking Not Found'}</h1>
+          <p className="text-gray-600 mb-6">{error || (missing ? 'Booking not found' : 'The booking reference could not be verified.')}</p>
+          {error && (
+            <button
+              type="button"
+              onClick={() => setAttempt((count) => count + 1)}
+              className="mb-3 inline-block w-full rounded-lg border border-blue-600 px-6 py-3 text-blue-700 hover:bg-blue-50"
+            >
+              Try again
+            </button>
+          )}
           <Link 
             href="/" 
             className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"

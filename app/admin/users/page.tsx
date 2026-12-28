@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import withAuth from '@/components/admin/withAuth';
 import { Users, Mail, Calendar, BookOpen, TrendingUp, Activity, UserX, Loader2, Search, X, RefreshCw, MailCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -102,10 +103,10 @@ const UsersPage = () => {
       }
       const data = await response.json();
       setUsers(data);
+      setError(null);
       setStats(computeStats(data));
     } catch (err) {
       setError((err as Error).message);
-      toast.error('Failed to load users');
     } finally {
       setIsLoading(false);
     }
@@ -243,10 +244,7 @@ const UsersPage = () => {
   if (error) {
     return (
       <div className="p-6">
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-          <div className="text-red-600 text-lg font-semibold mb-2">Error Loading Users</div>
-          <p className="text-red-500">{error}</p>
-        </div>
+        <ReadFailed what="The users" detail={error} onRetry={fetchUsers} />
       </div>
     );
   }

@@ -23,6 +23,7 @@
   "search": {
     "placeholder": "Où allez-vous ?",
     "noResults": "Aucun tour trouvé pour \"{query}\". Essayez une recherche différente.",
+    "notAnswering": "La recherche n’a pas répondu. Veuillez réessayer dans un instant.",
     "searching": "Recherche...",
     "tours": "Excursions",
     "mostPopular": "Les plus populaires",

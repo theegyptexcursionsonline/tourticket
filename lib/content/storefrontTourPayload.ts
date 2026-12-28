@@ -245,11 +245,15 @@ export const attractionTourSelect = (locale: string) =>
 
 /** What those cards draw, search and sort by. Whole records made one page 2.7 MB in five languages. */
 export function toAttractionTourPayload(tour: UnknownRecord): UnknownRecord {
-  const place = asRecord(tour.destination);
+  const named = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(named);
+    const record = asRecord(value);
+    return record ? { _id: record._id, name: record.name, slug: record.slug } : value;
+  };
   return {
     ...cardFields(tour),
-    destination: place ? { _id: place._id, name: place.name, slug: place.slug } : tour.destination,
-    category: tour.category,
+    destination: named(tour.destination),
+    category: named(tour.category),
     isFeatured: tour.isFeatured,
     specialOffer: tour.specialOffer,
     tags: tour.tags,

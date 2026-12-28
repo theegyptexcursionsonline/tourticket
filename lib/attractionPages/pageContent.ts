@@ -32,10 +32,16 @@ export const ATTRACTION_PAGE_LOCALIZED_FIELDS = [
 
 type LeanRecord = Record<string, unknown>;
 
-const TOUR_CARD_POPULATE = [
-  { ...publicPlace('name slug country image description'), model: Destination },
-  { ...publicKinds('name slug'), model: Category },
-];
+/** For the cards of a page with the names in its language; without one as the public API gives them. */
+const cardReferences = (locale?: string) => (locale
+  ? [
+    { ...publicPlace(`name slug ${spokenFields(locale, ['name'])}`), model: Destination },
+    { ...publicKinds(`name slug ${spokenFields(locale, ['name'])}`), model: Category },
+  ]
+  : [
+    { ...publicPlace('name slug country image description'), model: Destination },
+    { ...publicKinds('name slug'), model: Category },
+  ]);
 
 /**
  * Trip cards on attraction and catalogue pages in the visitor's language
@@ -44,12 +50,18 @@ const TOUR_CARD_POPULATE = [
  * templates printed every trip in English on Arabic pages.
  */
 export function localizeAttractionTours<T extends LeanRecord>(tours: T[], locale: string): T[] {
-  return tours.map((tour) => localizeTour(tour as Parameters<typeof localizeTour>[0], locale) as unknown as T);
+  const named = (value: unknown): unknown => (Array.isArray(value)
+    ? value.map(named)
+    : value && typeof value === 'object' ? localizeEntityFields(value as LeanRecord, locale, ['name']) : value);
+  return tours.map((tour) => {
+    const localized = localizeTour(tour as Parameters<typeof localizeTour>[0], locale) as unknown as T;
+    return { ...localized, destination: named(localized.destination), category: named(localized.category) };
+  });
 }
 
 /** The trips of a page as its cards need them, in the page's language. */
 export async function resolveAttractionPageCards(page: PageLike, locale: string) {
-  const { tours, totalTours } = await resolveAttractionPageTours(page, attractionTourSelect(locale));
+  const { tours, totalTours } = await resolveAttractionPageTours(page, attractionTourSelect(locale), locale);
   return {
     tours: withSharedPlaces(JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale).map(toAttractionTourPayload))) as LeanRecord[]),
     totalTours,
@@ -76,7 +88,8 @@ interface PageLike {
  *
  * `fields` keeps the read to what the caller sends on; empty reads whole records.
  */
-export async function resolveAttractionPageTours(page: PageLike, fields = '') {
+export async function resolveAttractionPageTours(page: PageLike, fields = '', locale?: string) {
+  const references = cardReferences(locale);
   await dbConnect();
 
   const curatedIds = (page.linkedTourIds || []).filter((id) => Types.ObjectId.isValid(String(id)));
@@ -86,7 +99,7 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '') {
       isPublished: true,
       ...DEFAULT_TENANT_FILTER,
     })
-      .select(fields).populate(TOUR_CARD_POPULATE)
+      .select(fields).populate(references)
       .lean();
     const order = new Map(curatedIds.map((id, index) => [String(id), index]));
     curated.sort((a, b) => (order.get(String(a._id)) ?? 0) - (order.get(String(b._id)) ?? 0));
@@ -108,7 +121,7 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '') {
       ],
     };
     const [tours, totalTours] = await Promise.all([
-      Tour.find(filter).select(fields).populate(TOUR_CARD_POPULATE).sort(TOUR_SORT).limit(60).lean(),
+      Tour.find(filter).select(fields).populate(references).sort(TOUR_SORT).limit(60).lean(),
       Tour.countDocuments(filter),
     ]);
     return { tours: tours as unknown as LeanRecord[], totalTours };
@@ -121,7 +134,7 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '') {
     ...DEFAULT_TENANT_FILTER,
   };
   const direct = await Tour.find(directFilter)
-    .select(fields).populate(TOUR_CARD_POPULATE)
+    .select(fields).populate(references)
     .sort(TOUR_SORT)
     .limit(60)
     .lean();
@@ -147,7 +160,7 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '') {
     const matched = await Tour.find({
       $and: [{ isPublished: true }, DEFAULT_TENANT_FILTER, { $or: searchQueries }],
     })
-      .select(fields).populate(TOUR_CARD_POPULATE)
+      .select(fields).populate(references)
       .sort(TOUR_SORT)
       .limit(50)
       .lean();
@@ -162,7 +175,7 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '') {
     isFeatured: true,
     ...DEFAULT_TENANT_FILTER,
   })
-    .select(fields).populate(TOUR_CARD_POPULATE)
+    .select(fields).populate(references)
     .sort({ rating: -1, bookings: -1 })
     .limit(20)
     .lean();

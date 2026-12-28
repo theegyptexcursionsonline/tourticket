@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, Copy, Download, KeyRound, Loader2, RotateCcw, ShieldCheck, ShieldOff } from 'lucide-react';
@@ -27,6 +28,8 @@ function SecurityPage() {
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [recoveryPending, setRecoveryPending] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Unknown is not "off": without the status no setup is offered.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
 
   const loadStatus = useCallback(async () => {
@@ -38,8 +41,9 @@ function SecurityPage() {
       setEnabled(Boolean(data.enabled));
       setEnabledAt(data.enabledAt || null);
       setRecoveryPending(Boolean(data.recoveryPending));
+      setLoadError(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not load security settings.');
+      setLoadError(error instanceof Error ? error.message : 'Could not load security settings.');
     } finally {
       setLoading(false);
     }
@@ -180,6 +184,10 @@ function SecurityPage() {
         <Loader2 className="h-7 w-7 animate-spin text-violet-600" aria-label="Loading security settings" />
       </div>
     );
+  }
+
+  if (loadError) {
+    return <div className="mx-auto max-w-4xl p-4 sm:p-6 lg:p-8"><ReadFailed what="Your security settings" detail={loadError} onRetry={loadStatus} /></div>;
   }
 
   return (

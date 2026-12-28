@@ -24,6 +24,12 @@ jest.mock('react-instantsearch', () => {
     Index: ({ indexName, children }: { indexName: string; children: React.ReactNode }) => <Which.Provider value={indexName}>{children}</Which.Provider>,
     Configure: () => null,
     useSearchBox: () => ({ refine: () => undefined }),
+    useInstantSearch: () => ({
+      status: mockAnswers.status,
+      scopedResults: ['foxes_technology', 'destinations', 'categories', 'blogs'].map((index) => ({
+        results: { index, query: 'nile', hits: !mockAnswers.found ? [] : index === 'blogs' ? found.blogs : index === 'foxes_technology' ? found.trips : [] },
+      })),
+    }),
     useHits: () => {
       const name = React.useContext(Which);
       return { hits: name === 'blogs' ? found.blogs : /destinations|categories/.test(name) ? [] : found.trips };
@@ -31,6 +37,8 @@ jest.mock('react-instantsearch', () => {
   };
 });
 
+// What each index answered, for the line that says nothing was found.
+let mockAnswers: { status: string; found: boolean } = { status: 'idle', found: true };
 const search = async () => {
   render(<Header />);
   fireEvent.click(screen.getByRole('button', { name: 'header.openSearch' }));
@@ -54,4 +62,32 @@ it('offers nothing it cannot vouch for', async () => {
   await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/search/on-sale'));
   expect(screen.queryByText('Nile trip')).toBeNull();
   expect(screen.queryByText(/Withdrawn/)).toBeNull();
+});
+
+describe('when there is nothing to show, the box says so', () => {
+  const onSale = (trips: Record<string, number>, articles: string[]) => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ trips, articles }) })) as never;
+  };
+  afterEach(() => { mockAnswers = { status: 'idle', found: true }; });
+
+  it('nothing found, and also when all that was found is withdrawn', async () => {
+    onSale({}, []);
+    await search();
+    expect(await screen.findByText(/noResults/)).toBeInTheDocument();
+  });
+
+  it('not while something is shown', async () => {
+    onSale({ t1: 45 }, []);
+    await search();
+    await screen.findByText('Nile trip');
+    expect(screen.queryByText(/noResults|notAnswering/)).toBeNull();
+  });
+
+  it('a search that did not answer is not "nothing found"', async () => {
+    mockAnswers = { status: 'error', found: false };
+    onSale({ t1: 45 }, []);
+    await search();
+    expect(await screen.findByText(/notAnswering/)).toBeInTheDocument();
+    expect(screen.queryByText(/noResults/)).toBeNull();
+  });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -155,6 +156,8 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
     }
   }, []);
 
+  // Without the stored record there is no form: a blank one could be saved over it.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const fetchPageData = useCallback(async () => {
     if (!pageId) return;
     
@@ -164,6 +167,7 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
       const data = await response.json();
       
       if (data.success) {
+        setLoadError(null);
         const page = data.data;
         
         console.log('📄 Fetched page data:', page);
@@ -240,10 +244,10 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
         
         console.log('✅ Form data set with images:', Array.isArray(page.images) ? page.images : []);
       } else {
-        setError(data.error || 'Failed to fetch page data');
+        setLoadError(data.error || `HTTP ${response.status}`);
       }
     } catch {
-      setError('Network error');
+      setLoadError('Network error');
     } finally {
       setLoading(false);
     }
@@ -475,6 +479,10 @@ export default function AttractionPageForm({ pageId, initialPageType = 'attracti
       </div>
     </div>
   );
+
+  if (loadError && !loading) {
+    return <div className="mx-auto max-w-3xl p-6"><ReadFailed what="This page" detail={loadError} onRetry={fetchPageData} /></div>;
+  }
 
   if (loading) {
     return (

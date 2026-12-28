@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
@@ -102,7 +103,6 @@ const fetchHeroSettings = useCallback(async () => {
     }
   } catch (error) {
     console.error('Error fetching hero settings:', error);
-    toast.error('Failed to load hero settings');
   } finally {
     setIsLoading(false);
   }
@@ -382,6 +382,10 @@ const handleImageUpload = async (file: File, type: 'desktop' | 'mobile') => {
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-indigo-600"></div>
       </div>
     );
+  }
+
+  if (!editingSettings) {
+    return <ReadFailed what="The hero settings" onRetry={fetchHeroSettings} />;
   }
 
   return (

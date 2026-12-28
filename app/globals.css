@@ -1135,3 +1135,10 @@ html[data-early-currency] .early-currency-label::before {
   content: var(--early-currency);
   font-weight: 700;
 }
+
+/* Staff area: the button whose press is still being answered (lib/one-press.ts). */
+main button[aria-busy="true"],
+[role="dialog"] button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.6;
+}

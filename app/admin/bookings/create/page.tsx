@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import withAuth from '@/components/admin/withAuth';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import {
@@ -135,24 +136,26 @@ export default withAuth(function CreateManualBookingPage() {
   const total = Number((subtotal + serviceFee + tax).toFixed(2));
 
   // Fetch tours
-  useEffect(() => {
-    const fetchTours = async () => {
-      if (!token) return;
-      setIsLoadingTours(true);
-      try {
-        const res = await fetch('/api/admin/tours/options', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await res.json();
-        if (data?.success) setTourOptions(data.data || []);
-      } catch {
-        console.warn('Failed to fetch tours');
-      } finally {
-        setIsLoadingTours(false);
-      }
-    };
-    fetchTours();
+  const [toursFailed, setToursFailed] = useState(false);
+  const fetchTours = useCallback(async () => {
+    if (!token) return;
+    setIsLoadingTours(true);
+    setToursFailed(false);
+    try {
+      const res = await fetch('/api/admin/tours/options', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) throw new Error(`HTTP ${res.status}`);
+      setTourOptions(data.data || []);
+    } catch (error) {
+      console.warn('Failed to fetch tours', error);
+      setToursFailed(true);
+    } finally {
+      setIsLoadingTours(false);
+    }
   }, [token]);
+  useEffect(() => { void Promise.resolve().then(fetchTours); }, [fetchTours]);
 
   // Fetch booking options for selected tour
   useEffect(() => {
@@ -373,6 +376,7 @@ export default withAuth(function CreateManualBookingPage() {
                     <option key={t.id} value={t.id}>{t.title}</option>
                   ))}
                 </select>
+                {toursFailed && <ReadFailed compact what="The list of tours" onRetry={fetchTours} />}
               </div>
 
               <div>

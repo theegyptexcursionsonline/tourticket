@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { Tour } from '@/types';
 import { useAuth } from './AuthContext';
 import { safeLocalStorage } from '@/lib/browserStorage';
@@ -118,49 +118,60 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [wishlist, isAuthenticated]);
 
+  /** Trips added since the last drawing. */
+  const saved = useRef(new Set<string>());
+  /** Adding and taking off one trip reach the server in the order they were pressed. */
+  const turns = useRef(new Map<string, Promise<unknown>>());
+  const inTurn = useCallback((tourId: string, send: () => Promise<unknown>) => {
+    const next = (turns.current.get(tourId) ?? Promise.resolve()).catch(() => undefined).then(send);
+    turns.current.set(tourId, next);
+    return next;
+  }, []);
+
   const addToWishlist = useCallback(async (tour: Tour) => {
     // Avoid adding duplicates
-    if (wishlist.some(item => item._id === tour._id)) {
+    // `wishlist` is that of the last drawing: a second click comes before the next one.
+    if (saved.current.has(tour._id) || wishlist.some(item => item._id === tour._id)) {
       return;
     }
-
-    const newWishlist = [...wishlist, tour];
-    setWishlist(newWishlist);
+    saved.current.add(tour._id);
+    setWishlist((current) => (current.some((item) => item._id === tour._id) ? current : [...current, tour]));
 
     if (isAuthenticated && token) {
       // Sync to server
       try {
-        await fetch('/api/user/wishlist', {
+        await inTurn(tour._id, () => fetch('/api/user/wishlist', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({ tourId: tour._id }),
-        });
+        }));
       } catch (error) {
         console.error('Failed to add to wishlist on server:', error);
       }
     }
-  }, [wishlist, isAuthenticated, token]);
+  }, [wishlist, isAuthenticated, token, inTurn]);
 
   const removeFromWishlist = useCallback(async (tourId: string) => {
+    saved.current.delete(tourId);
     setWishlist(prev => prev.filter((item) => item._id !== tourId));
 
     if (isAuthenticated && token) {
       // Sync to server
       try {
-        await fetch(`/api/user/wishlist?tourId=${tourId}`, {
+        await inTurn(tourId, () => fetch(`/api/user/wishlist?tourId=${tourId}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`,
           },
-        });
+        }));
       } catch (error) {
         console.error('Failed to remove from wishlist on server:', error);
       }
     }
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, inTurn]);
 
   const isWishlisted = useCallback((tourId: string) => {
     return wishlist.some((item) => item._id === tourId);

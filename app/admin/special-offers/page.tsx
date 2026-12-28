@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import withAuth from '@/components/admin/withAuth';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import {
   Sparkles, Plus, Pencil, Trash2, X, Calendar, Tag, Users,
@@ -79,6 +80,8 @@ const SpecialOffersPage = () => {
   const [offers, setOffers] = useState<SpecialOffer[]>([]);
   const [tours, setTours] = useState<Tour[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [toursFailed, setToursFailed] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingOffer, setEditingOffer] = useState<SpecialOffer | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,12 +99,12 @@ const SpecialOffersPage = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
-      if (data.success) {
-        setOffers(data.data || []);
-      }
+      if (!response.ok || !data.success) throw new Error(data.error || `HTTP ${response.status}`);
+      setOffers(data.data || []);
+      setFailed(false);
     } catch (error) {
       console.error('Failed to fetch offers:', error);
-      toast.error('Failed to fetch offers');
+      setFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -115,11 +118,12 @@ const SpecialOffersPage = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
-      if (data.success) {
-        setTours(data.data || []);
-      }
+      if (!response.ok || !data.success) throw new Error(data.error || `HTTP ${response.status}`);
+      setTours(data.data || []);
+      setToursFailed(false);
     } catch (error) {
       console.error('Failed to fetch tours:', error);
+      setToursFailed(true);
     }
   }, [token]);
 
@@ -161,6 +165,8 @@ const SpecialOffersPage = () => {
       if (data.success) {
         toast.success(`Offer ${offer.isActive ? 'deactivated' : 'activated'}`);
         fetchOffers();
+      } else {
+        toast.error(data.error || 'Failed to update status');
       }
     } catch (error) {
       console.error('Toggle status error:', error);
@@ -273,6 +279,8 @@ const SpecialOffersPage = () => {
         </select>
       </div>
 
+      {toursFailed && <div className="mb-6"><ReadFailed compact what="The list of tours for an offer" onRetry={fetchTours} /></div>}
+
       {/* Offers Grid */}
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -280,6 +288,8 @@ const SpecialOffersPage = () => {
             <div key={i} className="h-64 bg-slate-200 rounded-2xl animate-pulse" />
           ))}
         </div>
+      ) : failed ? (
+        <ReadFailed what="The special offers" onRetry={fetchOffers} />
       ) : filteredOffers.length === 0 ? (
         <div className="text-center py-16 bg-slate-50 rounded-2xl border border-slate-200">
           <Sparkles className="w-12 h-12 text-slate-400 mx-auto mb-4" />

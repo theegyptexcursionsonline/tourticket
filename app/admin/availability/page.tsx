@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import withAuth from '@/components/admin/withAuth';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import {
   Calendar, ChevronLeft, ChevronRight, X, Lock, Unlock,
@@ -62,12 +63,12 @@ async function loadAvailabilityForMonth(
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await response.json();
+  // An unread month is not a month without closed days.
+  if (!response.ok || !data.success) throw new Error(data.error || `HTTP ${response.status}`);
   const availability = new Map<string, AvailabilityData>();
-  if (data.success) {
-    data.data.forEach((item: AvailabilityData) => {
-      availability.set(toDateOnlyString(new Date(item.date)), item);
-    });
-  }
+  data.data.forEach((item: AvailabilityData) => {
+    availability.set(toDateOnlyString(new Date(item.date)), item);
+  });
   return availability;
 }
 
@@ -93,6 +94,10 @@ const AvailabilityPage = () => {
   const [selectedDates, setSelectedDates] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(false);
   const [isToursLoading, setIsToursLoading] = useState(true);
+  const [toursFailed, setToursFailed] = useState(false);
+  const [toursTry, setToursTry] = useState(0);
+  /** The trip and month whose days could not be read. */
+  const [unread, setUnread] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [modalDate, setModalDate] = useState<string | null>(null);
   const [showStopSaleRangeModal, setShowStopSaleRangeModal] = useState(false);
@@ -117,19 +122,20 @@ const AvailabilityPage = () => {
           },
         });
         const data = await response.json();
-        if (data.success) {
-          const tourList = (data.data || []).map((t: { id: string; title: string }) => ({
-            _id: t.id,
-            title: t.title,
-          }));
-          setTours(tourList);
-          if (tourList.length > 0 && !selectedTour) {
-            setSelectedTour(tourList[0]._id);
-            setTourSearch(tourList[0].title);
-          }
+        if (!response.ok || !data.success) throw new Error(data.error || `HTTP ${response.status}`);
+        setToursFailed(false);
+        const tourList = (data.data || []).map((t: { id: string; title: string }) => ({
+          _id: t.id,
+          title: t.title,
+        }));
+        setTours(tourList);
+        if (tourList.length > 0 && !selectedTour) {
+          setSelectedTour(tourList[0]._id);
+          setTourSearch(tourList[0].title);
         }
       } catch (error) {
         console.error('Error fetching tours:', error);
+        setToursFailed(true);
       } finally {
         setIsToursLoading(false);
       }
@@ -137,17 +143,20 @@ const AvailabilityPage = () => {
     if (token) {
       fetchTours();
     }
-  }, [selectedTour, token]);
+  }, [selectedTour, token, toursTry]);
 
   // Fetch availability for selected tour and month
+  const shown = `${selectedTour}|${year}-${month}`;
   const fetchAvailability = async () => {
     if (!selectedTour) return;
 
     setIsLoading(true);
     try {
       setAvailability(await loadAvailabilityForMonth(selectedTour, month, year, token));
+      setUnread(null);
     } catch (error) {
       console.error('Error fetching availability:', error);
+      setUnread(shown);
     } finally {
       setIsLoading(false);
     }
@@ -155,14 +164,19 @@ const AvailabilityPage = () => {
 
   useEffect(() => {
     if (!selectedTour) return;
+    // An answer for the trip or month shown before must not land on this one.
+    let left = false;
     const timeoutId = window.setTimeout(() => {
       setIsLoading(true);
       void loadAvailabilityForMonth(selectedTour, month, year, token)
-        .then(setAvailability)
-        .catch((error) => console.error('Error fetching availability:', error))
-        .finally(() => setIsLoading(false));
+        .then((days) => { if (!left) { setAvailability(days); setUnread(null); } })
+        .catch((error) => {
+          console.error('Error fetching availability:', error);
+          if (!left) setUnread(`${selectedTour}|${year}-${month}`);
+        })
+        .finally(() => { if (!left) setIsLoading(false); });
     }, 0);
-    return () => window.clearTimeout(timeoutId);
+    return () => { left = true; window.clearTimeout(timeoutId); };
   }, [month, selectedTour, token, year]);
 
   // Navigation handlers
@@ -322,6 +336,8 @@ const AvailabilityPage = () => {
         </div>
       </div>
 
+      {toursFailed && <div className="mb-6"><ReadFailed compact what="The list of tours" onRetry={() => setToursTry((count) => count + 1)} /></div>}
+
       {/* Bulk Actions Bar */}
       {selectedDates.size > 0 && (
         <div className="mb-6 p-4 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between">
@@ -412,8 +428,12 @@ const AvailabilityPage = () => {
           </button>
         </div>
 
+        {unread === shown && (
+          <div className="p-6"><ReadFailed what="The days of this month" onRetry={fetchAvailability} /></div>
+        )}
+
         {/* Week Days Header */}
-        <div className="grid grid-cols-7 border-b border-slate-200">
+        <div hidden={unread === shown} className="grid grid-cols-7 border-b border-slate-200">
           {weekDays.map(day => (
             <div key={day} className="p-3 text-center text-sm font-semibold text-slate-500 bg-slate-50">
               {day}
@@ -578,6 +598,8 @@ function StopSaleRangeModal({
       )
     : tours;
 
+  const [optionsFailed, setOptionsFailed] = useState(false);
+  const [optionsTry, setOptionsTry] = useState(0);
   useEffect(() => {
     const load = async () => {
       if (!tourId) return;
@@ -586,14 +608,17 @@ function StopSaleRangeModal({
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
-        const options = Array.isArray(data) ? data.filter(isTourOption) : [];
+        if (!res.ok || !Array.isArray(data)) throw new Error(`HTTP ${res.status}`);
+        const options = data.filter(isTourOption);
+        setOptionsFailed(false);
         setOptions(options.map((option) => ({ id: option.id, title: option.title })));
       } catch {
         setOptions([]);
+        setOptionsFailed(true);
       }
     };
     load();
-  }, [token, tourId]);
+  }, [token, tourId, optionsTry]);
 
   const toggleOption = (id: string) => {
     const next = new Set(selectedOptionIds);
@@ -846,6 +871,8 @@ function SlotEditorModal({
   );
   const [showOptions, setShowOptions] = useState(true);
 
+  const [optionsFailed, setOptionsFailed] = useState(false);
+  const [optionsTry, setOptionsTry] = useState(0);
   // Fetch tour options for option-level stop-sale control
   useEffect(() => {
     const loadOptions = async () => {
@@ -854,16 +881,19 @@ function SlotEditorModal({
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
-        const options = Array.isArray(data) ? data.filter(isTourOption) : [];
+        if (!res.ok || !Array.isArray(data)) throw new Error(`HTTP ${res.status}`);
+        const options = data.filter(isTourOption);
+        setOptionsFailed(false);
         setTourOptions(options.map((option) => ({ id: option.id, label: option.title })));
       } catch {
         setTourOptions([]);
+        setOptionsFailed(true);
       }
     };
     if (tourId) {
       loadOptions();
     }
-  }, [token, tourId]);
+  }, [token, tourId, optionsTry]);
 
   const setAllOptionsStopSale = async (enabled: boolean) => {
     setIsStopSaleLoading(true);
@@ -1022,7 +1052,9 @@ function SlotEditorModal({
                 {isStopSaleLoading && <span className="text-xs text-slate-500">Updating...</span>}
               </div>
               <div className="space-y-2">
-                {tourOptions.length === 0 ? (
+                {optionsFailed ? (
+                  <ReadFailed compact what="The options of this tour" onRetry={() => setOptionsTry((count) => count + 1)} />
+                ) : tourOptions.length === 0 ? (
                   <div className="text-sm text-slate-500">No options found for this tour.</div>
                 ) : (
                   tourOptions.map((opt) => {

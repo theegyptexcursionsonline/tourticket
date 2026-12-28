@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { useParams, useRouter } from 'next/navigation';
 import withAuth from '@/components/admin/withAuth';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
@@ -15,6 +16,7 @@ const EditTourPage = () => {
     const [tourData, setTourData] = useState<EditableTour | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [attempt, setAttempt] = useState(0);
     const [copiedTourId, setCopiedTourId] = useState(false);
     const params = useParams();
     const router = useRouter();
@@ -79,7 +81,7 @@ const EditTourPage = () => {
                 setLoading(false);
             });
         }
-    }, [getAuthHeaders, slug]);
+    }, [getAuthHeaders, slug, attempt]);
 
     // Enhanced Loading State
     if (loading) {
@@ -111,15 +113,7 @@ const EditTourPage = () => {
             <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-red-50">
                 <div className="flex items-center justify-center min-h-screen">
                     <div className="text-center space-y-6 p-8">
-                        <div className="flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mx-auto">
-                            <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                        </div>
-                        <div className="space-y-2">
-                            <h3 className="text-xl font-semibold text-slate-800">Oops! Something went wrong</h3>
-                            <p className="text-red-600 bg-red-50 px-4 py-2 rounded-lg border border-red-200">{error}</p>
-                        </div>
+                        <ReadFailed what="This tour" detail={error} onRetry={() => { setError(''); setLoading(true); setAttempt((count) => count + 1); }} />
                         <button 
                             onClick={() => router.back()}
                             className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-slate-600 to-slate-700 text-white rounded-xl hover:from-slate-700 hover:to-slate-800 transition-all duration-200 font-medium"

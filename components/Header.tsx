@@ -34,7 +34,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useOnSale } from '@/hooks/useOnSale';
 import type { OnSale } from '@/lib/search/onSale';
 import { liteClient as algoliasearch } from 'algoliasearch/lite';
-import { InstantSearch, Index, useSearchBox, useHits, Configure } from 'react-instantsearch';
+import { InstantSearch, Index, useSearchBox, useHits, useInstantSearch, Configure } from 'react-instantsearch';
 import { filterVisibleTaxonomyEntries } from '@/lib/utils/taxonomy';
 import {
   filterSearchHitsByTenant,
@@ -129,6 +129,32 @@ function CustomSearchBox({ searchQuery }: { searchQuery: string }) {
   return null;
 }
 
+// The index also remembers withdrawn trips and articles, and prices of an earlier day.
+const tripsOnSale = (hits: SearchHit[], onSale: OnSale | null) =>
+  hits.filter((hit) => onSale && String(hit.objectID) in onSale.trips);
+const articlesOnSale = (hits: SearchHit[], onSale: OnSale | null) =>
+  hits.filter((hit) => onSale?.articles.includes(String(hit.objectID)));
+
+/** One line in place of an empty box: nothing was found, or the search did not answer. */
+function NothingFound({ searchQuery, onSale, failed }: { searchQuery: string; onSale: OnSale | null; failed: boolean }) {
+  const t = useTranslations('search');
+  const locale = useLocale();
+  const { status, scopedResults } = useInstantSearch({ catchError: true });
+  if (failed || status === 'error') {
+    return <p role="status" className="px-6 py-6 text-center text-sm text-gray-600">{t('notAnswering')}</p>;
+  }
+  const answered = status === 'idle' && onSale
+    && scopedResults.length > 0 && scopedResults.every(({ results }) => results?.query === searchQuery);
+  if (!answered) return null;
+  const found = scopedResults.some(({ results }) => {
+    const hits = (results?.hits ?? []) as unknown as SearchHit[];
+    if (results?.index === INDEX_BLOGS) return articlesOnSale(filterSearchHitsByTenant(hits, DEFAULT_SEARCH_TENANT), onSale).length > 0;
+    if (results?.index === INDEX_TOURS) return tripsOnSale(filterTourSearchHitsByTenant(hits, DEFAULT_SEARCH_TENANT, locale), onSale).length > 0;
+    return getUniqueSearchHits<SearchHit>(filterSearchHitsByTenant(hits, DEFAULT_SEARCH_TENANT), { requireTours: true }).length > 0;
+  });
+  return found ? null : <p role="status" className="px-6 py-6 text-center text-sm text-gray-600">{t('noResults', { query: searchQuery })}</p>;
+}
+
 function TourHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; limit?: number; onSale: OnSale | null }) {
   const locale = useLocale();
   const { formatPrice } = useSettings();
@@ -138,10 +164,7 @@ function TourHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; 
     DEFAULT_SEARCH_TENANT,
     locale
   );
-  // The index also remembers withdrawn trips, and prices of an earlier day.
-  const limitedHits = tenantHits
-    .filter((hit) => onSale && String(hit.objectID) in onSale.trips)
-    .slice(0, limit);
+  const limitedHits = tripsOnSale(tenantHits, onSale).slice(0, limit);
 
   if (limitedHits.length === 0) return null;
 
@@ -347,7 +370,7 @@ function CategoryHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limi
 function BlogHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; limit?: number; onSale: OnSale | null }) {
   const { hits } = useHits();
   const tenantHits = filterSearchHitsByTenant(hits as unknown as SearchHit[], DEFAULT_SEARCH_TENANT);
-  const limitedHits = tenantHits.filter((hit) => onSale?.articles.includes(String(hit.objectID))).slice(0, limit);
+  const limitedHits = articlesOnSale(tenantHits, onSale).slice(0, limit);
 
   if (limitedHits.length === 0) return null;
 
@@ -409,7 +432,7 @@ function BlogHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; 
 const MobileInlineSearch: FC<{ isOpen: boolean; onClose: () => void }> = React.memo(({ isOpen, onClose }) => {
   const [inputValue, setInputValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const onSale = useOnSale(isOpen);
+  const { onSale, failed: onSaleFailed } = useOnSale(isOpen);
   const containerRef = useRef<HTMLDivElement>(null);
   const locale = useLocale();
   const router = useRouter();
@@ -555,6 +578,7 @@ const MobileInlineSearch: FC<{ isOpen: boolean; onClose: () => void }> = React.m
                   {searchQuery ? (
                     <InstantSearch searchClient={searchClient} indexName={INDEX_TOURS}>
                       <CustomSearchBox searchQuery={searchQuery} />
+                      <NothingFound searchQuery={searchQuery} onSale={onSale} failed={onSaleFailed} />
 
                       <Index indexName={INDEX_TOURS}>
                         <Configure hitsPerPage={15} />

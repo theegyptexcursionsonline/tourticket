@@ -23,6 +23,7 @@
   "search": {
     "placeholder": "Wohin gehst du?",
     "noResults": "Keine Touren für \"{query}\" gefunden. Versuchen Sie eine andere Suche.",
+    "notAnswering": "Die Suche hat nicht geantwortet. Bitte versuchen Sie es gleich noch einmal.",
     "searching": "Suche...",
     "tours": "Touren",
     "mostPopular": "Am beliebtesten",

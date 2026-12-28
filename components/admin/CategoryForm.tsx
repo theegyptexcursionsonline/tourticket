@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -154,6 +155,8 @@ export default function CategoryForm({ categoryId }: CategoryFormProps) {
     return () => { cancelled = true; };
   }, []);
 
+  // Without the stored record there is no form: a blank one could be saved over it.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const fetchCategoryData = useCallback(async () => {
     if (!categoryId) return;
     
@@ -163,6 +166,7 @@ export default function CategoryForm({ categoryId }: CategoryFormProps) {
       const data = await response.json();
       
       if (data.success) {
+        setLoadError(null);
         const category = data.data;
         const linkedPageIds = Array.isArray(category.linkedPageIds) ? category.linkedPageIds.map(String) : [];
         const linkedCategoryIds = Array.isArray(category.linkedCategoryIds) ? category.linkedCategoryIds.map(String) : [];
@@ -223,12 +227,10 @@ export default function CategoryForm({ categoryId }: CategoryFormProps) {
           setSelectedPages([]);
         }
       } else {
-        setError(data.error || 'Failed to fetch category data');
-        toast.error(data.error || 'Failed to load category');
+        setLoadError(data.error || `HTTP ${response.status}`);
       }
     } catch {
-      setError('Network error');
-      toast.error('Failed to load category');
+      setLoadError('Network error');
     } finally {
       setLoading(false);
     }
@@ -424,6 +426,10 @@ export default function CategoryForm({ categoryId }: CategoryFormProps) {
     { id: 'seo', label: 'SEO', icon: Globe },
     { id: 'settings', label: 'Settings', icon: Eye }
   ];
+
+  if (loadError && !loading) {
+    return <div className="mx-auto max-w-3xl p-6"><ReadFailed what="This category" detail={loadError} onRetry={fetchCategoryData} /></div>;
+  }
 
   if (loading) {
     return (

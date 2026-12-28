@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import ReadFailed from '@/components/admin/ReadFailed';
 import withAuth from '@/components/admin/withAuth';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -62,33 +63,33 @@ const ReportsPage = () => {
     return headers;
   }, [token]);
 
-  useEffect(() => {
-    const fetchReportData = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch('/api/admin/reports', {
-          headers: getAuthHeaders(),
-        });
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || 'Failed to fetch report data');
-        }
-        const data = await response.json();
-        setReportData(data);
-      } catch (err) {
-        setError((err as Error).message);
-      } finally {
-        setIsLoading(false);
+  const fetchReportData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/admin/reports', {
+        headers: getAuthHeaders(),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to fetch report data');
       }
-    };
-    fetchReportData();
+      const data = await response.json();
+      setReportData(data);
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setIsLoading(false);
+    }
   }, [getAuthHeaders]);
+
+  useEffect(() => { void Promise.resolve().then(fetchReportData); }, [fetchReportData]);
 
   if (isLoading) {
     return <div className="p-6">Loading reports...</div>;
   }
   if (error) {
-    return <div className="p-6 text-red-500">Error: {error}</div>;
+    return <div className="p-6"><ReadFailed what="The reports" detail={error} onRetry={fetchReportData} /></div>;
   }
   if (!reportData) {
     return <div className="p-6">No report data available.</div>;
