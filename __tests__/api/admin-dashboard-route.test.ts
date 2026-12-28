@@ -63,7 +63,7 @@ jest.mock('@/lib/models/Booking', () => ({
 describe('GET /api/admin/dashboard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockRequireAdminAuth.mockResolvedValue({ id: 'main-admin' });
+    mockRequireAdminAuth.mockResolvedValue({ userId: 'main-admin', role: 'admin', permissions: ['manageDashboard', 'manageBookings', 'manageReports'] });
     mockTourCountDocuments.mockResolvedValue(12);
     mockBookingCountDocuments.mockResolvedValue(20);
     mockBookingDistinct.mockResolvedValue(['user-1', 'user-2']);
@@ -82,7 +82,10 @@ describe('GET /api/admin/dashboard', () => {
     recentQuery.sort.mockReturnValue(recentQuery);
     recentQuery.limit.mockReturnValue(recentQuery);
     recentQuery.populate.mockReturnValue(recentQuery);
-    recentQuery.lean.mockResolvedValue([]);
+    recentQuery.lean.mockResolvedValue([
+      { _id: 'b1', tour: { title: 'Nile Cruise' }, user: { firstName: 'Amira', lastName: 'Hassan', email: 'amira@example.test' } },
+      { _id: 'b2', tour: { title: 'Desert Safari' }, user: { email: 'omar@example.test' } },
+    ]);
     mockBookingFind.mockReturnValue(recentQuery);
   });
 
@@ -103,5 +106,37 @@ describe('GET /api/admin/dashboard', () => {
       { name: 'Jun 2026', revenue: 400 },
       { name: 'Jul 2026', revenue: 500 },
     ]);
+  });
+
+  const seenWith = async (permissions: string[], role = 'support') => {
+    mockRequireAdminAuth.mockResolvedValue({ userId: 'x', role, permissions });
+    const { GET } = await import('@/app/api/admin/dashboard/route');
+    return (await (await GET({ url: 'https://dashboard2.egypt-excursionsonline.com/api/admin/dashboard' } as never)).json()).data;
+  };
+  const lines = (data: { recentActivities: { text: string }[] }) => data.recentActivities.map(({ text }) => text);
+
+  it('shows a colleague with the front page only neither guests nor money', async () => {
+    const data = await seenWith(['manageDashboard']);
+    expect(lines(data)).toEqual(['New booking for "Nile Cruise"', 'New booking for "Desert Safari"']);
+    expect(data).toMatchObject({ totalBookings: 20, totalTours: 12, totalUsers: 2 });
+    expect(JSON.stringify(data)).not.toMatch(/revenue|900|Amira|example\.test/i);
+    // Not read either.
+    expect(mockBookingAggregate).not.toHaveBeenCalled();
+    expect(mockGetMonthlyRevenueSeries).not.toHaveBeenCalled();
+  });
+
+  it('shows guests with the bookings permission, and money with the reports permission', async () => {
+    const bookings = await seenWith(['manageDashboard', 'manageBookings']);
+    expect(lines(bookings)[0]).toBe('New booking for "Nile Cruise" by Amira Hassan');
+    expect(bookings).not.toHaveProperty('totalRevenue');
+    const reports = await seenWith(['manageDashboard', 'manageReports']);
+    expect(lines(reports)[0]).toBe('New booking for "Nile Cruise"');
+    expect(reports).toMatchObject({ totalRevenue: 900, trends: { revenue: expect.anything() }, monthlyRevenue: expect.any(Array) });
+  });
+
+  it('never puts a mail address in place of a missing name', async () => {
+    const data = await seenWith([], 'super_admin');
+    expect(lines(data)).toEqual(['New booking for "Nile Cruise" by Amira Hassan', 'New booking for "Desert Safari"']);
+    expect(data.totalRevenue).toBe(900);
   });
 });

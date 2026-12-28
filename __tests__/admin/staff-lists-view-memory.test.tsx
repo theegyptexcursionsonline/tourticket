@@ -100,3 +100,9 @@ it('blog: the search word, the category and the state', async () => {
   expect(screen.getAllByText('Luxor draft').length).toBeGreaterThan(0);
   expect(screen.queryByText('Luxor guide')).toBeNull();
 });
+
+it('signing out also forgets the kept search', () => {
+  const source = jest.requireActual<typeof import('node:fs')>('node:fs').readFileSync('contexts/AdminAuthContext.tsx', 'utf8');
+  const { privateSearch } = jest.requireActual<typeof import('@/lib/admin/listAddress')>('@/lib/admin/listAddress');
+  expect(source).toContain(`'${privateSearch.key('')}'`);
+});

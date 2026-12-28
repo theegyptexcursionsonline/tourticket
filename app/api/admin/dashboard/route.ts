@@ -6,6 +6,7 @@ import Tour from '@/lib/models/Tour';
 import Booking from '@/lib/models/Booking';
 import User from '@/lib/models/user';
 import { requireAdminAuth } from '@/lib/auth/adminAuth';
+import type { AdminPermission } from '@/lib/constants/adminPermissions';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import type { PopulatedBookingTour, PopulatedBookingUser } from '@/lib/types/populatedBooking';
 import { getMonthlyRevenueSeries } from '@/lib/admin/monthlyRevenue';
@@ -27,6 +28,13 @@ export async function GET(request: NextRequest) {
       return authResult;
     }
 
+    // The front page is open to every colleague with manageDashboard. What it shows follows the
+    // same permissions as the pages behind it: guests with bookings, money with reports.
+    const maySee = (permission: AdminPermission) =>
+      authResult.role === 'super_admin' || authResult.permissions.includes(permission);
+    const seesGuests = maySee('manageBookings');
+    const seesRevenue = maySee('manageReports');
+
     // Connect to database with timeout
     await Promise.race([
       dbConnect(),
@@ -41,10 +49,10 @@ export async function GET(request: NextRequest) {
     const revStatusFilter = { $nin: ['cancelled', 'Cancelled', 'refunded', 'Refunded', 'partial_refunded'] };
     const trendsPromise = Promise.all([
       Booking.countDocuments({ ...DEFAULT_TENANT_FILTER, _id: { $lt: cutoffId } }),
-      Booking.aggregate([
+      seesRevenue ? Booking.aggregate([
         { $match: { ...DEFAULT_TENANT_FILTER, status: revStatusFilter, _id: { $lt: cutoffId } } },
         { $group: { _id: null, totalRevenue: { $sum: '$totalPrice' } } },
-      ]),
+      ]) : [],
       Tour.countDocuments({ isPublished: true, ...DEFAULT_TENANT_FILTER, _id: { $lt: cutoffId } }),
       Booking.distinct('user', {
         ...DEFAULT_TENANT_FILTER,
@@ -74,10 +82,10 @@ export async function GET(request: NextRequest) {
         ...DEFAULT_TENANT_FILTER,
         user: { $ne: null },
       }).then((ids) => ids.filter(Boolean).length),
-      Booking.aggregate([
+      seesRevenue ? Booking.aggregate([
         { $match: { ...DEFAULT_TENANT_FILTER, status: { $nin: ['cancelled', 'Cancelled', 'refunded', 'Refunded', 'partial_refunded'] } } },
         { $group: { _id: null, totalRevenue: { $sum: '$totalPrice' } } },
-      ]),
+      ]) : [],
       (async () => {
         const twentyFourHoursAgo = new Date();
         twentyFourHoursAgo.setDate(twentyFourHoursAgo.getDate() - 1);
@@ -90,9 +98,9 @@ export async function GET(request: NextRequest) {
         .sort({ createdAt: -1 })
         .limit(5)
         .populate({ path: 'tour', model: Tour, select: 'title' })
-        .populate({ path: 'user', model: User, select: 'firstName lastName email' })
+        .populate({ path: 'user', model: User, select: 'firstName lastName' })
         .lean(),
-      getMonthlyRevenueSeries(),
+      seesRevenue ? getMonthlyRevenueSeries() : [],
     ]);
 
     // Extract values with fallbacks
@@ -115,11 +123,12 @@ export async function GET(request: NextRequest) {
               const tour = booking.tour as unknown as PopulatedBookingTour;
               const user = booking.user as unknown as PopulatedBookingUser;
               const tourTitle = tour.title || 'Unknown Tour';
-              const userName = bookingGuestName(booking, user) || user.email || 'Unknown User';
-              
+              // Never the mail address in place of a missing name.
+              const guest = seesGuests ? bookingGuestName(booking, user) : '';
+
               return {
                 id: booking._id.toString(),
-                text: `New booking for "${tourTitle}" by ${userName}`,
+                text: `New booking for "${tourTitle}"${guest ? ` by ${guest}` : ''}`,
               };
             } catch (err) {
               console.error('Error processing booking activity:', err);
@@ -145,11 +154,15 @@ export async function GET(request: NextRequest) {
       users: trendOf(stats.totalUsers, prevUsers as number),
     };
 
+    const { totalRevenue: _totalRevenue, ...countsOnly } = stats;
+    const { revenue: _revenueTrend, ...countTrends } = trends;
+    void _totalRevenue; void _revenueTrend;
     const responseData = {
-      ...stats,
-      trends,
+      // Without the permission the money is absent, not zero.
+      ...(seesRevenue ? stats : countsOnly),
+      trends: seesRevenue ? trends : countTrends,
       recentActivities,
-      monthlyRevenue: monthlyRevenue.status === 'fulfilled' ? monthlyRevenue.value : [],
+      ...(seesRevenue ? { monthlyRevenue: monthlyRevenue.status === 'fulfilled' ? monthlyRevenue.value : [] } : {}),
     };
 
     return NextResponse.json({ success: true, data: responseData });
