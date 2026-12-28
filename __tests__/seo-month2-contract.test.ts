@@ -51,11 +51,15 @@ describe('Month-2 SEO growth contracts', () => {
     expect(trip).toContain('joinMany(categories, tour.category, isPublicRecord)');
     for (const file of [
       'app/[locale]/destinations/[slug]/DestinationDetailContent.tsx',
-      'app/[locale]/categories/[slug]/CategoryDetailContent.tsx',
     ]) {
       const source = read(file);
       expect(source).toContain("match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER }");
     }
+    // The category page and its booking panel share one join.
+    expect(read('app/[locale]/categories/[slug]/CategoryDetailContent.tsx')).toContain('.populate(categoryTourPlace(locale))');
+    const shared = read('lib/content/categoryTour.ts');
+    expect(shared).toContain('const match = { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER };');
+    expect(shared.match(/path: '(destination|category)', model: \w+, match,/g)).toHaveLength(2);
   });
 
   it('keeps linked-page cards public-only and on canonical content paths', () => {

@@ -55,6 +55,7 @@ jest.mock('next/image', () => ({
   default: (props: { src: string; alt: string }) => <img src={props.src} alt={props.alt} />,
 }));
 jest.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ push: jest.fn() }),
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>{children}</a>
   ),

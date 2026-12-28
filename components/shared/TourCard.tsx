@@ -79,7 +79,7 @@ const TourCard: React.FC<TourCardProps> = ({
   };
 
   return (
-    // Plain markup: an entrance effect kept every card invisible until the page's scripts had run.
+    // Plain markup: an entrance effect kept every card invisible until the scripts had run.
     <div className={`group ${className}`}>
       <Link href={contentPath('tour', tour.slug, (tour as { urlType?: string }).urlType, destination?.slug)} className="block">
         <div className="bg-white rounded-2xl overflow-hidden transition-all duration-500 sm:hover:-translate-y-2 border border-slate-100">
@@ -154,7 +154,7 @@ const TourCard: React.FC<TourCardProps> = ({
             {/* Duration, rating and price: on a narrow card the duration moves above the price, never over it. */}
             <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-end gap-2">
               <div className="rounded-full bg-black/50 px-3 py-1 text-sm text-white backdrop-blur-sm">
-                <Clock className="w-3 h-3 inline mr-1" />
+                <Clock className="me-1 inline h-3 w-3" />
                 {tour.duration}
               </div>
               {/* Rating and price */}

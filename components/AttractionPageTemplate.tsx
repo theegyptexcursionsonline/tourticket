@@ -35,7 +35,7 @@ const TourCard = ({ tour }: { tour: Tour }) => {
   const destination = typeof tour.destination === 'object' ? tour.destination : null;
   
   return (
-    // Plain markup: an entrance effect kept every card invisible until the page's scripts had run,
+    // Plain markup: an entrance effect kept every card invisible until the scripts had run,
     // and each one a tenth of a second longer than the one before it.
     <div>
       <Link

@@ -191,7 +191,7 @@ const TourCard = ({ tour, copy, rtl }: { tour: TourWithDetails; copy: ToursPageC
     : 0;
 
   return (
-    // Plain markup: an entrance effect kept every card invisible until the page's scripts had run.
+    // Plain markup: an entrance effect kept every card invisible until the scripts had run.
     <div className="transition-transform duration-300 sm:hover:-translate-y-2">
       <Link href={tourContentPath(tour)} className="group block bg-white rounded-2xl transition-all duration-300 overflow-hidden border border-slate-100">
         <div className="relative h-56 overflow-hidden">
