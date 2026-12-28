@@ -119,6 +119,7 @@ export const SAMPLES: Record<EmailType, TemplateSample> = {
       whatToBring: ['Comfortable walking shoes', 'Sun hat and sunglasses', 'Water bottle'],
       importantNotes: 'Please arrive 15 minutes early at the meeting point.',
       bookingId: 'EEO-10421',
+      unsubscribe: { page: `${BASE}/unsubscribe/sample`, oneClick: `${BASE}/api/unsubscribe/sample` },
       baseUrl: BASE,
     },
   },
@@ -134,6 +135,7 @@ export const SAMPLES: Record<EmailType, TemplateSample> = {
       recommendedTours: [
         { title: 'Alexandria Day Trip', image: `${BASE}/images/alexandria.jpg`, price: 'From $75', link: `${BASE}/alexandria-day-trip` },
       ],
+      unsubscribe: { page: `${BASE}/unsubscribe/sample`, oneClick: `${BASE}/api/unsubscribe/sample` },
       baseUrl: BASE,
     },
   },

@@ -1600,5 +1600,28 @@
     "sent": "Tu mensaje se ha enviado.",
     "sendFailed": "No hemos podido enviar tu mensaje. Inténtalo de nuevo.",
     "a2": "Contáctanos al menos 24 horas antes de la salida para hacer cambios. Las cancelaciones siguen los tramos publicados de 7 y 3 días."
+  },
+  "unsubscribePage": {
+    "metaTitle": "Correos de recordatorio",
+    "ask": {
+      "title": "¿Dejar de recibir recordatorios y correos después del tour?",
+      "text": "Ya no recibirás un recordatorio el día anterior ni un mensaje de agradecimiento después del tour. Las confirmaciones, los cambios y los reembolsos te seguirán llegando."
+    },
+    "stopped": {
+      "title": "Estos correos están desactivados",
+      "text": "No recibirás recordatorios ni correos después del tour. Las confirmaciones, los cambios y los reembolsos te seguirán llegando."
+    },
+    "restarted": {
+      "title": "Estos correos están activos de nuevo",
+      "text": "Te avisaremos el día antes de tu próximo tour."
+    },
+    "invalid": {
+      "title": "Este enlace no funciona",
+      "text": "Abre el enlace de nuestro último correo, o respóndelo y dejaremos de enviarte estos mensajes."
+    },
+    "stop": "Dejar de recibir estos correos",
+    "again": "Volver a recibirlos",
+    "home": "Ir al sitio web",
+    "failed": "No ha funcionado. Inténtalo de nuevo en un momento."
   }
 }

@@ -89,7 +89,7 @@ describe('Category other page listings', () => {
     expect(categoryForm).toContain('linkedPagesSubtitle');
     expect(categoryRoute).toContain('currentCategoryId: id');
     expect(categoryRoute).toContain('includeTours: false');
-    expect(storefront).toContain('resolveLinkedPageCards(category, locale)');
+    expect(storefront).toContain('resolveLinkedPageCards(categoryCandidate, locale)');
     expect(storefront).toContain('Promise.all([');
   });
 

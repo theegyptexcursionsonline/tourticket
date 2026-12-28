@@ -8,6 +8,8 @@ import { EmailService } from '@/lib/email/emailService';
 import { isValidEmailAddress } from '@/lib/mailgun';
 import { contentPath } from '@/lib/content/contentUrl';
 import { loadWelcomeTourRecommendations } from '@/lib/auth/welcomeRecommendations';
+import { hasStoppedTripMails, unsubscribeLinks } from '@/lib/email/tripMailOptOut';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { bookingGuestName } from '@/lib/bookings/addressOwner';
 
 type PopulatedBooking = Omit<IBooking, 'tour' | 'user'> & {
@@ -24,7 +26,11 @@ export interface EmailJobResult {
   failed: number;
   /** Already claimed by an earlier run — the idempotency guard doing its job. */
   skipped: number;
+  /** Guests who asked us to stop these mails. */
+  optedOut: number;
 }
+
+const siteOrigin = () => process.env.NEXT_PUBLIC_BASE_URL || 'https://egypt-excursionsonline.com';
 
 // Helper to format dates consistently and avoid timezone issues
 // MongoDB stores dates in UTC which can cause off-by-one day errors when reformatted
@@ -79,11 +85,10 @@ function dayWindow(offsetDays: number): { start: Date; end: Date } {
  */
 async function claim(
   bookingId: Types.ObjectId,
-  tenantId: string,
   field: 'tripReminderSentAt' | 'tripCompletionSentAt',
 ): Promise<boolean> {
   const result = await Booking.updateOne(
-    { _id: bookingId, tenantId, [field]: { $exists: false } },
+    { _id: bookingId, ...DEFAULT_TENANT_FILTER, [field]: { $exists: false } },
     { $set: { [field]: new Date() } },
   );
   return result.modifiedCount === 1;
@@ -92,11 +97,10 @@ async function claim(
 /** Release a claim so the next run can retry a send that never left the building. */
 async function releaseClaim(
   bookingId: Types.ObjectId,
-  tenantId: string,
   field: 'tripReminderSentAt' | 'tripCompletionSentAt',
 ): Promise<void> {
   await Booking.updateOne(
-    { _id: bookingId, tenantId },
+    { _id: bookingId, ...DEFAULT_TENANT_FILTER },
     { $unset: { [field]: 1 } },
   ).catch((error) => {
     console.error(`Could not release ${field} claim for ${String(bookingId)}:`, error);
@@ -113,6 +117,8 @@ export async function sendTripReminders(): Promise<EmailJobResult> {
   const upcomingBookings = await Booking.find({
     date: { $gte: start, $lte: end },
     status: 'Confirmed',
+    // This site's own guests. The tour sites share the database and write under their own names.
+    ...DEFAULT_TENANT_FILTER,
     tripReminderSentAt: { $exists: false },
   }).populate([
     { path: 'tour', model: Tour },
@@ -120,16 +126,26 @@ export async function sendTripReminders(): Promise<EmailJobResult> {
   ]);
 
   console.log(`Trip reminders: ${upcomingBookings.length} unsent bookings for tomorrow`);
-  const result: EmailJobResult = { success: true, matched: upcomingBookings.length, sent: 0, failed: 0, skipped: 0 };
+  const result: EmailJobResult = { success: true, matched: upcomingBookings.length, sent: 0, failed: 0, skipped: 0, optedOut: 0 };
 
   for (const booking of upcomingBookings as unknown as PopulatedBooking[]) {
-    const tenantId = booking.tenantId || 'default';
     if (!isValidEmailAddress(booking.user?.email) || !booking.tour?.title) {
       result.failed += 1;
       console.error(`Trip reminder skipped booking=${String(booking._id)} reason=missing_recipient_or_tour`);
       continue;
     }
-    if (!(await claim(booking._id, tenantId, 'tripReminderSentAt'))) {
+    try {
+      if (await hasStoppedTripMails(booking.user.email)) {
+        result.optedOut += 1;
+        continue;
+      }
+    } catch (error) {
+      // Not sure whether this guest still wants it: not sent, and left for the next run.
+      result.failed += 1;
+      console.error(`Trip reminder held booking=${String(booking._id)}: the opt-out could not be read`, error);
+      continue;
+    }
+    if (!(await claim(booking._id, 'tripReminderSentAt'))) {
       result.skipped += 1;
       continue;
     }
@@ -154,11 +170,12 @@ export async function sendTripReminders(): Promise<EmailJobResult> {
         importantNotes: 'Please arrive 15 minutes early at the meeting point.',
         // The customer-facing reference, not a raw database id.
         bookingId: booking.bookingReference || String(booking._id),
+        unsubscribe: unsubscribeLinks(booking._id, siteOrigin()),
       });
       result.sent += 1;
     } catch (emailError) {
       result.failed += 1;
-      await releaseClaim(booking._id, tenantId, 'tripReminderSentAt');
+      await releaseClaim(booking._id, 'tripReminderSentAt');
       console.error(`Trip reminder failed booking=${String(booking._id)}:`, emailError);
     }
   }
@@ -175,6 +192,8 @@ export async function sendTripCompletionEmails(): Promise<EmailJobResult> {
   const completedBookings = await Booking.find({
     date: { $gte: start, $lte: end },
     status: 'Confirmed',
+    // This site's own guests. The tour sites share the database and write under their own names.
+    ...DEFAULT_TENANT_FILTER,
     tripCompletionSentAt: { $exists: false },
   }).populate([
     { path: 'tour', model: Tour },
@@ -182,7 +201,7 @@ export async function sendTripCompletionEmails(): Promise<EmailJobResult> {
   ]);
 
   console.log(`Trip completion: ${completedBookings.length} unsent bookings from yesterday`);
-  const result: EmailJobResult = { success: true, matched: completedBookings.length, sent: 0, failed: 0, skipped: 0 };
+  const result: EmailJobResult = { success: true, matched: completedBookings.length, sent: 0, failed: 0, skipped: 0, optedOut: 0 };
   if (!completedBookings.length) return result;
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || '';
@@ -206,13 +225,23 @@ export async function sendTripCompletionEmails(): Promise<EmailJobResult> {
     });
 
   for (const booking of completedBookings as unknown as PopulatedBooking[]) {
-    const tenantId = booking.tenantId || 'default';
     if (!isValidEmailAddress(booking.user?.email) || !booking.tour?.title || !booking.tour?.slug) {
       result.failed += 1;
       console.error(`Trip completion skipped booking=${String(booking._id)} reason=missing_recipient_or_tour`);
       continue;
     }
-    if (!(await claim(booking._id, tenantId, 'tripCompletionSentAt'))) {
+    try {
+      if (await hasStoppedTripMails(booking.user.email)) {
+        result.optedOut += 1;
+        continue;
+      }
+    } catch (error) {
+      // Not sure whether this guest still wants it: not sent, and left for the next run.
+      result.failed += 1;
+      console.error(`Trip completion held booking=${String(booking._id)}: the opt-out could not be read`, error);
+      continue;
+    }
+    if (!(await claim(booking._id, 'tripCompletionSentAt'))) {
       result.skipped += 1;
       continue;
     }
@@ -228,11 +257,12 @@ export async function sendTripCompletionEmails(): Promise<EmailJobResult> {
         // application, so the link led nowhere.
         recommendedTours,
         baseUrl,
+        unsubscribe: unsubscribeLinks(booking._id, siteOrigin()),
       });
       result.sent += 1;
     } catch (emailError) {
       result.failed += 1;
-      await releaseClaim(booking._id, tenantId, 'tripCompletionSentAt');
+      await releaseClaim(booking._id, 'tripCompletionSentAt');
       console.error(`Trip completion failed booking=${String(booking._id)}:`, emailError);
     }
   }

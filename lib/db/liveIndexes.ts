@@ -38,6 +38,7 @@ import StopSale from '@/lib/models/StopSale';
 import StopSaleLog from '@/lib/models/StopSaleLog';
 import SupportIdentityHandle from '@/lib/models/SupportIdentityHandle';
 import Tour from '@/lib/models/Tour';
+import TripMailOptOut from '@/lib/models/TripMailOptOut';
 import User from '@/lib/models/user';
 import WebhookProcessingLog from '@/lib/models/WebhookProcessingLog';
 
@@ -82,6 +83,7 @@ export const INDEXED_MODELS = [
   StopSaleLog,
   SupportIdentityHandle,
   Tour,
+  TripMailOptOut,
   User,
   WebhookProcessingLog,
 ] as unknown as IndexedModel[];

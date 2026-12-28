@@ -15,6 +15,10 @@ jest.mock('@/lib/auth/welcomeRecommendations', () => ({
   __esModule: true,
   loadWelcomeTourRecommendations: jest.fn().mockResolvedValue([]),
 }));
+jest.mock('@/lib/email/tripMailOptOut', () => ({
+  hasStoppedTripMails: jest.fn(),
+  unsubscribeLinks: (id: unknown, origin: string) => ({ page: `${origin}/unsubscribe/${String(id)}`, oneClick: `${origin}/api/unsubscribe/${String(id)}` }),
+}));
 jest.mock('@/lib/email/emailService', () => ({
   __esModule: true,
   EmailService: { sendTripReminder: jest.fn(), sendTripCompletion: jest.fn() },
@@ -22,10 +26,13 @@ jest.mock('@/lib/email/emailService', () => ({
 
 import Booking from '@/lib/models/Booking';
 import { EmailService } from '@/lib/email/emailService';
+import { hasStoppedTripMails } from '@/lib/email/tripMailOptOut';
+import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { sendTripReminders, sendTripCompletionEmails } from '@/lib/jobs/emailJobs';
 
 const find = Booking.find as unknown as jest.Mock;
 const updateOne = Booking.updateOne as unknown as jest.Mock;
+const stopped = hasStoppedTripMails as jest.Mock;
 const sendReminder = EmailService.sendTripReminder as jest.Mock;
 const sendCompletion = EmailService.sendTripCompletion as jest.Mock;
 
@@ -50,6 +57,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(console, 'log').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  stopped.mockResolvedValue(false);
   sendReminder.mockResolvedValue(undefined);
   sendCompletion.mockResolvedValue(undefined);
 });
@@ -62,10 +70,10 @@ describe('sendTripReminders', () => {
 
     const result = await sendTripReminders();
 
-    expect(result).toEqual({ success: true, matched: 1, sent: 1, failed: 0, skipped: 0 });
+    expect(result).toEqual({ success: true, matched: 1, sent: 1, failed: 0, skipped: 0, optedOut: 0 });
     // The claim is written BEFORE the send, guarded on "not already claimed".
     const [filter, update] = updateOne.mock.calls[0];
-    expect(filter).toMatchObject({ tenantId: 'default', tripReminderSentAt: { $exists: false } });
+    expect(filter).toMatchObject({ ...DEFAULT_TENANT_FILTER, tripReminderSentAt: { $exists: false } });
     expect(update.$set).toHaveProperty('tripReminderSentAt');
   });
 
@@ -101,13 +109,52 @@ describe('sendTripReminders', () => {
     expect(updateOne.mock.calls[1][1]).toEqual({ $unset: { tripReminderSentAt: 1 } });
   });
 
-  it('claims within the booking’s own tenant, not a hardcoded one', async () => {
-    findReturns([bookingRow({ tenantId: 'el-gouna' })]);
+  it.each([
+    ['reminder', sendTripReminders],
+    ['thank-you', sendTripCompletionEmails],
+  ])('writes the %s to guests of this site only, also those whose booking names no site', async (_name, run) => {
+    findReturns([bookingRow({ tenantId: undefined })]);
     updateOne.mockResolvedValue({ modifiedCount: 1 });
 
-    await sendTripReminders();
+    expect(await run()).toMatchObject({ sent: 1 });
+    // The tour sites share the database; their guests are theirs to write to.
+    expect(find.mock.calls[0][0]).toMatchObject(DEFAULT_TENANT_FILTER);
+    expect(updateOne.mock.calls[0][0]).toMatchObject(DEFAULT_TENANT_FILTER);
+    expect(updateOne.mock.calls[0][0]).not.toHaveProperty('tenantId');
+  });
 
-    expect(updateOne.mock.calls[0][0]).toMatchObject({ tenantId: 'el-gouna' });
+  it.each([
+    ['reminder', sendTripReminders, sendReminder],
+    ['thank-you', sendTripCompletionEmails, sendCompletion],
+  ])('sends no %s to a guest who stopped them, and leaves the booking as it is', async (_name, run, send) => {
+    findReturns([bookingRow()]);
+    stopped.mockResolvedValue(true);
+    expect(await run()).toMatchObject({ success: true, sent: 0, optedOut: 1 });
+    expect(stopped).toHaveBeenCalledWith('traveller@example.com');
+    expect(send).not.toHaveBeenCalled();
+    expect(updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['reminder', sendTripReminders, sendReminder],
+    ['thank-you', sendTripCompletionEmails, sendCompletion],
+  ])('sends no %s while it cannot read who stopped them, and tries again next run', async (_name, run, send) => {
+    findReturns([bookingRow()]);
+    stopped.mockRejectedValue(new Error('away'));
+    expect(await run()).toMatchObject({ success: false, sent: 0, failed: 1 });
+    expect(send).not.toHaveBeenCalled();
+    expect(updateOne).not.toHaveBeenCalled();
+  });
+
+  it('puts this booking’s own link in both mails', async () => {
+    updateOne.mockResolvedValue({ modifiedCount: 1 });
+    findReturns([bookingRow()]);
+    await sendTripReminders();
+    findReturns([bookingRow()]);
+    await sendTripCompletionEmails();
+    for (const send of [sendReminder, sendCompletion]) {
+      expect(send.mock.calls[0][0].unsubscribe.page).toMatch(/^https:\/\/.+\/unsubscribe\/507f1f77bcf86cd799439011$/);
+    }
   });
 
   it('sends the customer-facing reference, never a raw database id', async () => {

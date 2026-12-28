@@ -13,7 +13,7 @@ describe('storefront destination reads exclude trashed records', () => {
   const detail = read('app/[locale]/destinations/[slug]/DestinationDetailContent.tsx');
 
   it('the related-destinations query filters trash (the reported leak)', () => {
-    const related = detail.slice(detail.indexOf('relatedDestinationsRaw'), detail.indexOf('relatedDestinationsRaw') + 700);
+    const related = detail.slice(detail.indexOf('async function readRelatedDestinations'), detail.indexOf('async function readRelatedDestinations') + 700);
     expect(related).toContain('PUBLIC_CONTENT_FILTER');
   });
 

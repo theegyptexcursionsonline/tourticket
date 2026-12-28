@@ -201,3 +201,35 @@ describe('a mail the provider did not take', () => {
     await expect(fresh.sendEmail({ ...message, to: 'a@example.com' })).rejects.toThrow(/MAILGUN_API_KEY/);
   });
 });
+
+describe('the mail program’s own unsubscribe button', () => {
+  const link = 'https://egypt-excursionsonline.com/api/unsubscribe/abc';
+
+  it('is offered on a mail the reader may stop (RFC 8058)', async () => {
+    await sendEmail({ ...message, to: 'traveller@example.com', listUnsubscribe: link });
+    expect(create.mock.calls[0][1]).toMatchObject({
+      'h:List-Unsubscribe': `<${link}>`,
+      'h:List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    });
+  });
+
+  it.each([undefined, 'http://example.com/x', `${link}>\r\nBcc: victim@example.com`, 'mailto:a@example.com'])(
+    'is left out otherwise (%s)',
+    async (listUnsubscribe) => {
+      await sendEmail({ ...message, to: 'traveller@example.com', listUnsubscribe });
+      expect(Object.keys(create.mock.calls[0][1]).join()).not.toMatch(/Unsubscribe/);
+    },
+  );
+
+  it('comes with the reminder and the after-trip mail, and with no other', async () => {
+    const { EmailService } = await import('@/lib/email/emailService');
+    const { SAMPLES, ALL_TYPES } = await import('@/lib/email/sampleData');
+    const { renderEmailTemplate } = await import('@/lib/email/render');
+    await EmailService.sendTripReminder(SAMPLES['trip-reminder'].data as never);
+    await EmailService.sendTripCompletion(SAMPLES['trip-completion'].data as never);
+    await EmailService.sendCancellationConfirmation(SAMPLES['booking-cancellation'].data as never);
+    expect(create.mock.calls.map(([, mail]) => Boolean(mail['h:List-Unsubscribe']))).toEqual([true, true, false]);
+    const withLink = ALL_TYPES.filter((type) => /unsubscribe/i.test(renderEmailTemplate(type, SAMPLES[type].data).html));
+    expect(withLink.sort()).toEqual(['trip-completion', 'trip-reminder']);
+  });
+});

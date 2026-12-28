@@ -9,9 +9,9 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import {
-  CATEGORY_TOUR_CATEGORY_SELECT,
-  CATEGORY_TOUR_DESTINATION_SELECT,
   CATEGORY_TOUR_SELECT,
+  categoryTourCategorySelect,
+  categoryTourDestinationSelect,
   toCategoryTourPayload,
 } from '@/lib/content/storefrontTourPayload';
 
@@ -85,8 +85,8 @@ const fullTour = (n: number, extra: Doc = {}): Doc => ({
   bookingCutoffMinutes: 90,
   itinerary: [{ title: 'not shipped' }],
   translations: { de: { title: 'nicht' } },
-  destination: project(destination, CATEGORY_TOUR_DESTINATION_SELECT),
-  category: [project(category, CATEGORY_TOUR_CATEGORY_SELECT)],
+  destination: project(destination, categoryTourDestinationSelect('en')),
+  category: [project(category, categoryTourCategorySelect('en'))],
   ...extra,
 });
 

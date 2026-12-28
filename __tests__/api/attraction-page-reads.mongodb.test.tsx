@@ -56,7 +56,7 @@ beforeEach(async () => {
     isPublished: true, discountPrice: 50, destination: city, category: [sea], attractions: [attraction], createdAt: new Date('2026-05-01'),
     highlights: ['View'], tags: ['Nile'], bookingOptions: [{ type: 'Per Person', label: 'Shared', price: 50 }],
     itinerary: [{ title: 'HEAVY' }], faq: [{ question: 'HEAVY' }], imageMetadata: [{ url: 'HEAVY' }],
-    translations: { ar: { title: `رحلة ${rating}`, duration: 'ثلاث ساعات' }, fr: { title: 'FRENCH' } },
+    translations: { ar: { title: `رحلة ${rating}`, duration: 'ثلاث ساعات', difficulty: 'سهل' }, fr: { title: 'FRENCH' } },
   })) as never);
 });
 afterEach(() => jest.restoreAllMocks());
@@ -76,7 +76,7 @@ describe.each(kinds)('%s page', (_kind, slug, render, metadata, prop) => {
     expect(page).toMatchObject({ title: 'الأهرامات', totalTours: 2 });
     expect(page.tours.map((tour) => tour.title)).toEqual(['رحلة 5', 'رحلة 4']);
     expect(page.tours[0]).toMatchObject({
-      slug: 'trip-5', duration: 'ثلاث ساعات', difficulty: 'Easy', image: '/t.jpg', rating: 5, reviewCount: 2, discountPrice: 50, highlights: ['View'], tags: ['Nile'],
+      slug: 'trip-5', duration: 'ثلاث ساعات', difficulty: 'سهل', image: '/t.jpg', rating: 5, reviewCount: 2, discountPrice: 50, highlights: ['View'], tags: ['Nile'],
       createdAt: '2026-05-01T00:00:00.000Z', destination: { name: 'Cairo', slug: 'cairo', country: 'Egypt' }, category: [{ name: 'Sea', slug: 'sea' }], bookingOptions: [{ price: 50 }],
     });
     expect(JSON.stringify(page)).not.toMatch(/FRENCH|HEAVY|translations/);

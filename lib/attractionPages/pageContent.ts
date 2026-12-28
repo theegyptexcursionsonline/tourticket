@@ -8,7 +8,7 @@ import AttractionPage from '@/lib/models/AttractionPage';
 import Tour from '@/lib/models/Tour';
 import Category from '@/lib/models/Category';
 import Destination from '@/lib/models/Destination';
-import { attractionTourSelect, toAttractionTourPayload } from '@/lib/content/storefrontTourPayload';
+import { attractionTourSelect, spokenFields, toAttractionTourPayload } from '@/lib/content/storefrontTourPayload';
 import { escapeRegex } from '@/lib/utils/escapeRegex';
 import { attractionPagePath, contentPath } from '@/lib/content/contentUrl';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
@@ -200,7 +200,7 @@ export async function resolveLinkedPageCards(page: {
           ...PUBLIC_CONTENT_FILTER,
           _id: { $in: pageIds },
         })
-          .select('title slug description heroImage pageType urlType cityDestination parentPage translations')
+          .select(`title slug description heroImage pageType urlType cityDestination parentPage ${spokenFields(locale, ['title', 'description'])}`)
           .populate('cityDestination', 'slug')
           .lean()
       : [],
@@ -210,7 +210,7 @@ export async function resolveLinkedPageCards(page: {
           ...PUBLIC_CONTENT_FILTER,
           _id: { $in: categoryIds },
         })
-          .select('name slug description heroImage urlType cityDestination parentPage translations')
+          .select(`name slug description heroImage urlType cityDestination parentPage ${spokenFields(locale, ['name', 'description'])}`)
           .populate('cityDestination', 'slug')
           .lean()
       : [],

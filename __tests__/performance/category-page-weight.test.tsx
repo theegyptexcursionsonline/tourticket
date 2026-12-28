@@ -134,8 +134,20 @@ const calls: QueryCall[] = [];
 
 const project = (doc: Doc, select?: string): Doc => {
   if (!select) return doc;
-  const keep = new Set(['_id', ...select.split(/\s+/).filter(Boolean)]);
-  return Object.fromEntries(Object.entries(doc).filter(([key]) => keep.has(key)));
+  // As the database does it: "translations.ar.title" keeps that one word of the map.
+  const kept: Doc = {};
+  for (const path of ['_id', ...select.split(/\s+/).filter(Boolean)]) {
+    const steps = path.split('.');
+    let from: unknown = doc;
+    let to = kept;
+    steps.forEach((step, index) => {
+      if (!from || typeof from !== 'object' || !(step in from)) { from = undefined; return; }
+      from = (from as Doc)[step];
+      if (index === steps.length - 1) to[step] = from;
+      else to = (to[step] ??= {}) as Doc;
+    });
+  }
+  return kept;
 };
 
 const makeQuery = (model: string, filter: Doc, docs: () => Doc[]) => {
@@ -288,11 +300,26 @@ describe('category page data stays lean (#2591)', () => {
     expect(tourQuery?.filter).toMatchObject({ category: { $in: ['cat-aswan'] }, ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER });
     expect(tourQuery?.select).toBeDefined();
     expect(tourQuery?.select).not.toMatch(/\b(itinerary|faq|images|needToKnow|pricingSearchProjection)\b/);
+    // Four fifths of what this page fetched were the words of the other languages.
+    await renderedProps('ar');
+    for (const select of calls.flatMap((call) => [call.select, ...call.populate.map((populate) => populate.select)])) {
+      const languages = [...String(select).matchAll(/translations\.(\w+)\.(\w+)/g)].map(([, language, field]) => `${language}.${field}`);
+      expect(languages.filter((word) => !/^(ar|en)\./.test(word) && word !== 'de.title')).toEqual([]);
+    }
+    expect(calls.filter((call) => call.model === 'Tour').flatMap((call) => String(call.select).split(' '))).not.toContain('translations');
     for (const populate of tourQuery?.populate || []) {
       expect(populate.select).toBeDefined();
+      expect(String(populate.select).split(' ')).not.toContain('translations');
       expect(populate.select).not.toMatch(/\b(travelTips|faqs|longDescription)\b/);
       expect(populate.match).toEqual({ ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER });
     }
+  });
+});
+
+describe.each(['en', 'ar', 'de', 'fr', 'es'])('one read of the trips for a %s page', (locale) => {
+  it('asks once', async () => {
+    await renderedProps(locale);
+    expect(calls.filter((call) => call.model === 'Tour')).toHaveLength(1);
   });
 });
 

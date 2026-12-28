@@ -12,7 +12,7 @@ import { localizeEntityFields, localizeReferences } from '@/lib/i18n/contentLoca
 import { selectLocalizedTours } from '@/lib/i18n/localizedCollections';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { metadataAlternates } from '@/lib/i18n/seoAlternates';
-import { toToursIndexPayload } from '@/lib/content/storefrontTourPayload';
+import { spokenFields, spokenTourSelect, toToursIndexPayload } from '@/lib/content/storefrontTourPayload';
 import { unstable_cache } from 'next/cache';
 import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 
@@ -91,7 +91,7 @@ async function loadAllTours(locale: string): Promise<ITour[]> {
     // itinerary, FAQs, add-ons and booking configuration pushed the Netlify
     // response past the public proxy deadline as the catalogue grew.
     const baseTours = await Tour.find({ isPublished: true, archivedAt: null, ...DEFAULT_TENANT_FILTER })
-      .select([
+      .select(spokenTourSelect([
         'title',
         'description',
         'slug',
@@ -118,9 +118,9 @@ async function loadAllTours(locale: string): Promise<ITour[]> {
         'language',
         'tenantId',
         'createdAt',
-      ].join(' '))
-      .populate('destination', 'name slug description country translations')
-      .populate('category', 'name description longDescription translations')
+      ].join(' '), locale))
+      .populate('destination', `name slug ${spokenFields(locale, ['name'])}`)
+      .populate('category', `name ${spokenFields(locale, ['name'])}`)
       .sort({ featured: -1, createdAt: -1 }) // Featured first, then most recent
       .lean();
 
@@ -174,8 +174,9 @@ async function loadAllTours(locale: string): Promise<ITour[]> {
       return rightCreated - leftCreated;
     });
   } catch (error) {
+    // Never an empty catalogue: this answer is kept for half an hour.
     console.error('Failed to fetch tours:', error);
-    return [];
+    throw error;
   }
 }
 

@@ -24,7 +24,12 @@ import { buildContentBreadcrumbs } from '@/lib/content/breadcrumbs';
 import { contentPath, localizedContentPath } from '@/lib/content/contentUrl';
 import type { Category, Destination, Review, Tour } from '@/types';
 import { unstable_cache } from 'next/cache';
-import { toDestinationTourPayload } from '@/lib/content/storefrontTourPayload';
+import {
+  categoryTourCategorySelect,
+  spokenFields,
+  spokenTourSelect,
+  toDestinationTourPayload,
+} from '@/lib/content/storefrontTourPayload';
 
 const DESTINATION_TOUR_SELECT = [
   'title', 'slug', 'urlType', 'parentPage', 'image', 'price',
@@ -34,7 +39,7 @@ const DESTINATION_TOUR_SELECT = [
   'availability', 'bookingOptions', 'addOns', 'groupSize', 'maxGroupSize',
   'languages', 'instantConfirmation', 'meetingPoint', 'operatedBy',
   'revenueGuestPrices', 'tieredRefunds', 'tags', 'includes', 'highlights',
-      'whatsIncluded', 'whatsNotIncluded', 'translations', 'language', 'tenantId', 'createdAt',
+  'whatsIncluded', 'whatsNotIncluded', 'translations', 'language', 'tenantId', 'createdAt',
 ].join(' ');
 
 export async function getDestinationMetadata(slug: string, locale: string, canonicalPath: string): Promise<Metadata | null> {
@@ -70,6 +75,67 @@ export async function getDestinationMetadata(slug: string, locale: string, canon
       type: 'website',
     },
   };
+}
+
+async function readDestinationTours(destinationIds: string[], locale: string) {
+  const baseDestinationTours = await TourModel.find({
+    destination: { $in: destinationIds },
+    ...DEFAULT_TENANT_FILTER,
+    ...PUBLIC_CONTENT_FILTER,
+  })
+    .select(spokenTourSelect(DESTINATION_TOUR_SELECT, locale))
+    .populate({
+      path: 'destination',
+      match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
+      select: 'name slug',
+    })
+    .populate({
+      path: 'category',
+      match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
+      select: categoryTourCategorySelect(locale),
+    })
+    .lean();
+
+  const selectedDestinationTours = selectLocalizedTours(
+    JSON.parse(JSON.stringify(baseDestinationTours)) as Record<string, unknown>[],
+    locale
+  );
+  const reviews = await ReviewModel.find({
+    tour: { $in: selectedDestinationTours.map((tour) => String(tour._id)) },
+    ...PUBLIC_REVIEW_FILTER,
+  })
+    .select('rating title comment userName verified createdAt')
+    .sort({ createdAt: -1 })
+    .limit(6)
+    .lean();
+  return { selectedDestinationTours, reviews };
+}
+
+async function readRelatedDestinations(destinationIds: string[], country: string, locale: string) {
+  const related = await DestinationModel.find({
+    _id: { $nin: destinationIds },
+    // Trashed destinations must never resurface here — this section is
+    // where deleted test records reached customers (client report 2026-08-21).
+    ...PUBLIC_CONTENT_FILTER,
+    $and: [DEFAULT_TENANT_FILTER, { $or: [{ country }, { featured: true }] }],
+  })
+    .select(`name slug image description featured urlType parentPage ${spokenFields(locale, ['name', 'country', 'description'])}`)
+    .limit(4)
+    .lean();
+  const counts = related.length > 0
+    ? await TourModel.aggregate<{ _id: unknown; tourCount: number }>([
+        {
+          $match: {
+            destination: { $in: related.map((destination) => destination._id) },
+            ...DEFAULT_TENANT_FILTER,
+            ...PUBLIC_CONTENT_FILTER,
+          },
+        },
+        { $group: { _id: '$destination', tourCount: { $sum: 1 } } },
+      ])
+    : [];
+  const countById = new Map(counts.map((row) => [String(row._id), row.tourCount]));
+  return related.map((destination) => ({ ...destination, tourCount: countById.get(String(destination._id)) || 0 }));
 }
 
 async function loadDestinationPageData(slug: string, locale: string) {
@@ -141,107 +207,11 @@ async function loadDestinationPageData(slug: string, locale: string) {
   }
 
   const destinationIds = serializedDestinationMatches.map((destination) => String(destination._id));
-  const baseDestinationTours = await TourModel.find({
-    destination: { $in: destinationIds },
-    ...DEFAULT_TENANT_FILTER,
-    ...PUBLIC_CONTENT_FILTER,
-  })
-    .select(DESTINATION_TOUR_SELECT)
-    .populate({
-      path: 'destination',
-      match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      select: 'name slug',
-    })
-    .populate({
-      path: 'category',
-      match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      select: 'name slug icon urlType parentPage translations',
-    })
-    .lean();
-
-  const serializedBaseTours = JSON.parse(JSON.stringify(baseDestinationTours)) as Record<string, unknown>[];
-  const candidateSlugs = serializedBaseTours
-    .map((tour) => String(tour.slug || ''))
-    .filter(Boolean);
-
-  let serializedTourCandidates = serializedBaseTours;
-
-  if (locale.startsWith('de') && candidateSlugs.length > 0) {
-    const localizedTourMatches = await TourModel.find({
-      destination: { $in: destinationIds },
-      ...DEFAULT_TENANT_FILTER,
-      ...PUBLIC_CONTENT_FILTER,
-      slug: { $in: candidateSlugs },
-    })
-      .select(DESTINATION_TOUR_SELECT)
-      .populate({
-        path: 'destination',
-        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-        select: 'name slug',
-      })
-      .populate({
-        path: 'category',
-        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-        select: 'name slug icon urlType parentPage translations',
-      })
-      .lean();
-
-    serializedTourCandidates = JSON.parse(JSON.stringify(localizedTourMatches)) as Record<string, unknown>[];
-  }
-
-  const selectedDestinationTours = selectLocalizedTours(
-    serializedTourCandidates.filter((tour) => candidateSlugs.includes(String(tour.slug || ''))),
-    locale
-  );
-
-  const tourIds = selectedDestinationTours.map((tour) => String(tour._id));
-  const reviews = await ReviewModel.find({
-    tour: { $in: tourIds },
-    ...PUBLIC_REVIEW_FILTER,
-  })
-    .select('rating title comment userName verified createdAt')
-    .sort({ createdAt: -1 })
-    .limit(6)
-    .lean();
-
-  const relatedDestinationsRaw = await DestinationModel.find({
-    _id: { $nin: destinationIds },
-    // Trashed destinations must never resurface here — this section is
-    // where deleted test records reached customers (client report 2026-08-21).
-    ...PUBLIC_CONTENT_FILTER,
-    $and: [
-      DEFAULT_TENANT_FILTER,
-      {
-        $or: [
-          { country: String(destinationCandidate.country || '') },
-          { featured: true }
-        ]
-      }
-    ]
-  })
-    .select('name slug image description featured urlType parentPage translations')
-    .limit(4)
-    .lean();
-  const relatedDestinationIds = relatedDestinationsRaw.map((destination) => destination._id);
-  const relatedDestinationCounts = relatedDestinationIds.length > 0
-    ? await TourModel.aggregate<{ _id: unknown; tourCount: number }>([
-        {
-          $match: {
-            destination: { $in: relatedDestinationIds },
-            ...DEFAULT_TENANT_FILTER,
-            ...PUBLIC_CONTENT_FILTER,
-          },
-        },
-        { $group: { _id: '$destination', tourCount: { $sum: 1 } } },
-      ])
-    : [];
-  const relatedCountById = new Map(
-    relatedDestinationCounts.map((row) => [String(row._id), row.tourCount]),
-  );
-  const relatedDestinations = relatedDestinationsRaw.map((destination) => ({
-    ...destination,
-    tourCount: relatedCountById.get(String(destination._id)) || 0,
-  }));
+  // Side by side: each wait on the database is a long way there and back.
+  const [{ selectedDestinationTours, reviews }, relatedDestinations] = await Promise.all([
+    readDestinationTours(destinationIds, locale),
+    readRelatedDestinations(destinationIds, String(destinationCandidate.country || ''), locale),
+  ]);
 
   const serializedReviews = JSON.parse(JSON.stringify(reviews)) as Review[];
   const serializedRelatedDest = JSON.parse(JSON.stringify(relatedDestinations)) as Record<string, unknown>[];

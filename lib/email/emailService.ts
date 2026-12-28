@@ -218,12 +218,12 @@ export class EmailService {
 
   // TRIP REMINDER (24H BEFORE)
   static async sendTripReminder(data: TripReminderData): Promise<void> {
-    await this.deliver('trip-reminder', data, data.customerEmail);
+    await this.deliver('trip-reminder', data, data.customerEmail, undefined, data.unsubscribe.oneClick);
   }
 
   // TRIP COMPLETION + REVIEW REQUEST
   static async sendTripCompletion(data: TripCompletionData): Promise<void> {
-    await this.deliver('trip-completion', data, data.customerEmail);
+    await this.deliver('trip-completion', data, data.customerEmail, undefined, data.unsubscribe.oneClick);
   }
 
   // BOOKING CANCELLATION
@@ -333,6 +333,7 @@ export class EmailService {
     data: T,
     recipient: string | undefined,
     cc?: string,
+    listUnsubscribe?: string,
   ): Promise<void> {
     if (!isValidEmailAddress(recipient)) throw new InvalidRecipientError('recipient');
     const template = this.generateEmailTemplate(type, data);
@@ -343,6 +344,7 @@ export class EmailService {
       text: template.text,
       type,
       ...(cc ? { cc } : {}),
+      ...(listUnsubscribe ? { listUnsubscribe } : {}),
       fromName: this.fromName(data as { companyName?: string }),
     });
   }

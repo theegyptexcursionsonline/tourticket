@@ -84,7 +84,7 @@ const OPEN = [
   'checkout/receipt', 'checkout/session-status', 'contact', 'destinations', 'discounts/verify', 'hero-settings', 'interests', 'interests/[slug]',
   'GET mcp/support', 'mobile/v1/commerce/availability', 'mobile/v1/commerce/hold', 'mobile/v1/commerce/quote', 'v1/revenue/readiness', 'mobile-auth/reset-password', 'navigation/internal-links', 'reviews', 'GET reviews/[id]', 'search/algolia', 'search/live', 'search/tours',
   'sentry-example-api', 'subscribe', 'technology/status', 'tours/[tourId]/addons', 'tours/[tourId]/availability', 'tours/[tourId]/options', 'tours/[tourId]/quote',
-  'GET tours/[tourId]/reviews', 'tours/[tourId]/stop-sales', 'tours/list', 'tours/public', 'version', 'webhooks/stripe',
+  'GET tours/[tourId]/reviews', 'tours/[tourId]/stop-sales', 'tours/list', 'tours/public', 'unsubscribe/[token]', 'version', 'webhooks/stripe',
 ];
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;

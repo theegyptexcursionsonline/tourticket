@@ -89,6 +89,7 @@ function chainable(resolveValue: any = []) {
 
 // Mock Mongoose models with proper chaining
 const tourChain = chainable([]);
+jest.mock('@/lib/models/TripMailOptOut', () => ({ __esModule: true, default: {} }));
 jest.mock('@/lib/models/Tour', () => {
   const mock: any = jest.fn().mockReturnValue(tourChain);
   Object.assign(mock, tourChain);

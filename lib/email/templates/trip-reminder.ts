@@ -38,10 +38,7 @@ export function tripReminder(data: WithBrand<TripReminderData>): EmailSpec {
       ? `Need us on the day? ${whatsappLine(data.contactNumber)}, or reply to this email.`
       : 'Need us on the day? Reply to this email and a real person will answer.',
     reference: data.bookingId,
-    // No `unsubscribeUrl`: this product has no reminder opt-out surface yet, and
-    // a link that does not unsubscribe anyone is worse than none. The reminder
-    // is booking mail for a booking the reader made, which §4 of the standard
-    // exempts, so it carries the "why you received this" line instead.
+    unsubscribeUrl: data.unsubscribe.page,
     footerReason: 'You are receiving this reminder because you have a tour departing tomorrow.',
   };
 }

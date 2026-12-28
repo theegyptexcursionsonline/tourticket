@@ -74,14 +74,33 @@ export function toDestinationTourPayload(tour: UnknownRecord): UnknownRecord {
 }
 
 /**
+ * The words of one language, and nothing of the other four: they were four fifths of what a
+ * list page fetched (5.8 MB for all trips). `en` is what the localization helpers fall back to,
+ * and the German title is how they tell two records of one address apart.
+ */
+export const spokenFields = (locale: string, fields: readonly string[]) => Array.from(new Set([
+  ...[locale, 'en'].flatMap((language) => fields.map((field) => `translations.${language}.${field}`)),
+  'translations.de.title',
+])).join(' ');
+
+const TOUR_WORDS = [
+  'title', 'description', 'location', 'duration', 'includes', 'highlights',
+  'whatsIncluded', 'whatsNotIncluded', 'tags', 'metaTitle', 'metaDescription',
+] as const;
+
+/** A projection with `translations` narrowed to the words a trip card shows in this language. */
+export const spokenTourSelect = (select: string, locale: string, alsoTranslated: readonly string[] = []) =>
+  select.replace(/\btranslations\b/, spokenFields(locale, [...TOUR_WORDS, ...alsoTranslated]));
+
+/**
  * Database projection for category (catalogue) page tours. It holds every
  * field the page renders, the booking sidebar reads, and the localization
- * helpers score or translate (TOUR_LOCALE_FIELDS, `translations`, `tenantId`,
+ * helpers score or translate (`translations`, narrowed by `spokenTourSelect`, `tenantId`,
  * `isPublished`), so locale selection picks exactly the record it did before.
  * Itineraries, FAQs, galleries and policy text stay in the database.
  */
 export const CATEGORY_TOUR_SELECT = [
-  'title', 'description', 'longDescription', 'slug', 'urlType', 'parentPage',
+  'title', 'description', 'slug', 'urlType', 'parentPage',
   'image', 'pricingSummary', 'price', 'discountPrice', 'originalPrice',
   'discountPercent', 'duration', 'rating', 'reviewCount', 'reviews', 'bookings',
   'isFeatured', 'isPublished', 'specialOffer', 'fullyBooked', 'spotsLeft',
@@ -94,10 +113,12 @@ export const CATEGORY_TOUR_SELECT = [
 ].join(' ');
 
 /** Populated destination fields a category page needs (cards, popular destinations, links). */
-export const CATEGORY_TOUR_DESTINATION_SELECT = 'name slug image urlType parentPage country description translations';
+export const categoryTourDestinationSelect = (locale: string) =>
+  `name slug image urlType parentPage country description ${spokenFields(locale, ['name', 'description', 'country'])}`;
 
 /** Populated category fields kept on each category-page tour. */
-export const CATEGORY_TOUR_CATEGORY_SELECT = 'name slug icon urlType parentPage translations';
+export const categoryTourCategorySelect = (locale: string) =>
+  `name slug icon urlType parentPage ${spokenFields(locale, ['name'])}`;
 
 const categoryPageDestinationRef = (value: unknown): unknown => {
   const record = asRecord(value);
@@ -136,7 +157,7 @@ export function toCategoryTourPayload(tour: UnknownRecord): UnknownRecord {
  * fields and the two its cards add, with the words of the page's own language only.
  */
 export const attractionTourSelect = (locale: string) =>
-  CATEGORY_TOUR_SELECT.replace(/\btranslations\b/, `translations.${locale}`) + ' difficulty createdAt';
+  `${spokenTourSelect(CATEGORY_TOUR_SELECT, locale, ['difficulty', 'bookingOptions', 'addOns'])} difficulty createdAt`;
 
 /** What those cards draw and sort by. Whole records made one page 2.7 MB in five languages. */
 export function toAttractionTourPayload(tour: UnknownRecord): UnknownRecord {

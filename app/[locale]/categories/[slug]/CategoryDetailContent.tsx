@@ -25,9 +25,11 @@ import { contentPath, localizedContentPath, tourContentPath } from '@/lib/conten
 import { resolveLinkedPageCards } from '@/lib/attractionPages/pageContent';
 import { buildContentBreadcrumbs } from '@/lib/content/breadcrumbs';
 import {
-  CATEGORY_TOUR_CATEGORY_SELECT,
-  CATEGORY_TOUR_DESTINATION_SELECT,
   CATEGORY_TOUR_SELECT,
+  categoryTourCategorySelect,
+  categoryTourDestinationSelect,
+  spokenFields,
+  spokenTourSelect,
   toCategoryTourPayload,
   withoutTranslations,
 } from '@/lib/content/storefrontTourPayload';
@@ -107,7 +109,7 @@ async function getPageData(slug: string, locale: string) {
     })
     .lean();
   if (categoryMatches.length === 0) {
-    return { category: null, categoryTours: [] };
+    return { category: null, categoryTours: [], relatedInterests: [], linkedPages: [] };
   }
 
   const serializedCategories = JSON.parse(JSON.stringify(categoryMatches)) as Record<string, unknown>[];
@@ -118,64 +120,38 @@ async function getPageData(slug: string, locale: string) {
   )[0];
 
   if (!categoryCandidate) {
-    return { category: null, categoryTours: [] };
+    return { category: null, categoryTours: [], relatedInterests: [], linkedPages: [] };
   }
 
   const categoryIds = serializedCategories.map((category) => String(category._id));
   // Project to the card + booking-sidebar contract. Full tour documents with
   // fully populated destinations/categories (every language's translations,
   // itineraries, FAQs, travel tips) made this page several megabytes (#2591).
-  const baseTours = await TourModel.find({
+  const readTours = TourModel.find({
     category: { $in: categoryIds },
     ...PUBLIC_CONTENT_FILTER,
     ...DEFAULT_TENANT_FILTER,
   })
-    .select(CATEGORY_TOUR_SELECT)
+    .select(spokenTourSelect(CATEGORY_TOUR_SELECT, locale))
     .populate({
       path: 'destination',
       match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      select: CATEGORY_TOUR_DESTINATION_SELECT,
+      select: categoryTourDestinationSelect(locale),
     })
     .populate({
       path: 'category',
       match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-      select: CATEGORY_TOUR_CATEGORY_SELECT,
+      select: categoryTourCategorySelect(locale),
     })
     .lean();
+  // Side by side: each wait on the database is a long way there and back.
+  const [baseTours, relatedInterests, linkedPages] = await Promise.all([
+    readTours,
+    getRelatedCategoryInterests(String(categoryCandidate._id), slug, locale),
+    resolveLinkedPageCards(categoryCandidate, locale),
+  ]);
 
   const serializedBaseTours = JSON.parse(JSON.stringify(baseTours)) as Record<string, unknown>[];
-  const candidateSlugs = serializedBaseTours
-    .map((tour) => String(tour.slug || ''))
-    .filter(Boolean);
-
-  let serializedTourCandidates = serializedBaseTours;
-
-  if (locale.startsWith('de') && candidateSlugs.length > 0) {
-    const localizedTourMatches = await TourModel.find({
-      category: { $in: categoryIds },
-      ...PUBLIC_CONTENT_FILTER,
-      slug: { $in: candidateSlugs },
-      ...DEFAULT_TENANT_FILTER,
-    })
-      // No field projection on this German re-query: it has no sort, so the
-      // trip order comes from MongoDB's plan for this exact query shape, and a
-      // projected shape picked a different plan and reordered /de pages. The
-      // payload mapper below still keeps the full records out of the page.
-      .populate({
-        path: 'destination',
-        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-        select: CATEGORY_TOUR_DESTINATION_SELECT,
-      })
-      .populate({
-        path: 'category',
-        match: { ...DEFAULT_TENANT_FILTER, ...PUBLIC_CONTENT_FILTER },
-        select: CATEGORY_TOUR_CATEGORY_SELECT,
-      })
-      .lean();
-
-    serializedTourCandidates = JSON.parse(JSON.stringify(localizedTourMatches)) as Record<string, unknown>[];
-  }
-
   const localizedCategory = localizeStructuredEntries(
     localizeEntityFields(categoryCandidate, locale, [
       'name',
@@ -192,10 +168,7 @@ async function getPageData(slug: string, locale: string) {
     categoryStructuredFields,
   );
 
-  const localizedTours = selectLocalizedTours(
-    serializedTourCandidates.filter((tour) => candidateSlugs.includes(String(tour.slug || ''))),
-    locale
-  ).map((tour: Record<string, unknown>) => {
+  const localizedTours = selectLocalizedTours(serializedBaseTours, locale).map((tour: Record<string, unknown>) => {
     const localizedTour = localizeEntityFields(tour, locale, [
       'title',
       'description',
@@ -235,6 +208,8 @@ async function getPageData(slug: string, locale: string) {
   return {
     category: localizedCategory,
     categoryTours: localizedTours,
+    relatedInterests,
+    linkedPages,
   };
 }
 
@@ -245,7 +220,7 @@ async function getRelatedCategoryInterests(currentCategoryId: string, currentSlu
     _id: { $ne: currentCategoryId },
     ...DEFAULT_TENANT_FILTER,
   })
-    .select('name slug heroImage featured order description translations')
+    .select(`name slug heroImage featured order description ${spokenFields(locale, ['name', 'description'])}`)
     .sort({ featured: -1, order: 1, name: 1 })
     .limit(12)
     .lean();
@@ -308,16 +283,8 @@ async function getRelatedCategoryInterests(currentCategoryId: string, currentSlu
  * in the browser), so the same bundle is correct for every anonymous visitor
  * of this site, slug and language.
  */
-export async function loadCategoryPageData(slug: string, locale: string) {
-  const { category, categoryTours } = await getPageData(slug, locale);
-  if (!category) {
-    return { category: null, categoryTours: [], relatedInterests: [], linkedPages: [] };
-  }
-  const [relatedInterests, linkedPages] = await Promise.all([
-    getRelatedCategoryInterests(String(category._id), slug, locale),
-    resolveLinkedPageCards(category, locale),
-  ]);
-  return { category, categoryTours, relatedInterests, linkedPages };
+export function loadCategoryPageData(slug: string, locale: string) {
+  return getPageData(slug, locale);
 }
 
 /**

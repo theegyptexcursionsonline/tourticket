@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { IBlog } from '@/lib/models/Blog';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
+import { writeListAddress } from '@/lib/admin/listAddress';
 import Image from 'next/image';
 import ImageSeoFields from '@/components/admin/ImageSeoFields';
 import {
@@ -307,9 +308,13 @@ export default function BlogManager({ initialBlogs }: { initialBlogs: IBlog[] })
   const [isUploading, setIsUploading] = useState(false);
   const [editingBlog, setEditingBlog] = useState<IBlog | null>(null);
   const [activeTab, setActiveTab] = useState('content');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterCategory, setFilterCategory] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  const opened = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(opened.get('q') || '');
+  const [filterCategory, setFilterCategory] = useState(opened.get('category') || '');
+  const [filterStatus, setFilterStatus] = useState(opened.get('status') || '');
+  useEffect(() => {
+    writeListAddress({ q: searchTerm.trim(), category: filterCategory, status: filterStatus }, {});
+  }, [searchTerm, filterCategory, filterStatus]);
 
   const [formData, setFormData] = useState<FormData>({
     title: '',

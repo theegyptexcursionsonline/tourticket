@@ -67,7 +67,7 @@ describe('storefront taxonomy cleanup', () => {
     expect(cards.match(/prefetch=\{false\}/g)).toHaveLength(2);
     expect(detail).toContain('unstable_cache(');
     expect(detail).toContain("revalidate: 1800");
-    expect(detail).toContain('.select(DESTINATION_TOUR_SELECT)');
+    expect(detail).toContain('.select(spokenTourSelect(DESTINATION_TOUR_SELECT, locale))');
     expect(detail).toContain('toDestinationTourPayload(localizedTour)');
     expect(detail).not.toContain("import CategoryModel from '@/lib/models/Category'");
   });

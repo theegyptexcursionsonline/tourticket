@@ -47,6 +47,7 @@ export function tripCompletion(data: WithBrand<TripCompletionData>): EmailSpec {
     ),
     cta: { label: 'Leave a review', url: data.reviewLink },
     helpText: 'Questions or receipts? Reply to this email — we are happy to help.',
+    unsubscribeUrl: data.unsubscribe.page,
     footerReason: 'You are receiving this because you recently travelled with us.',
   };
 }

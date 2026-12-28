@@ -127,7 +127,8 @@ async function testEmails() {
       ],
       importantNotes: 'Please arrive 15 minutes early. Our guide will be wearing a blue Egypt Excursions Online shirt.',
       bookingId: 'EEO-TEST-12345678',
-      baseUrl: 'https://egypt-excursionsonline.com'
+      unsubscribe: { page: 'https://egypt-excursionsonline.com/unsubscribe/sample', oneClick: 'https://egypt-excursionsonline.com/api/unsubscribe/sample' },
+    baseUrl: 'https://egypt-excursionsonline.com'
     });
     console.log('✅ Trip Reminder sent successfully!\n');
   } catch (error) {

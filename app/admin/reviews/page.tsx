@@ -7,6 +7,7 @@ import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import { Star, MessageSquare, Map, Trash2, CheckCircle, ShieldCheck, Clock } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { pageFrom, readListAddress, writeListAddress } from '@/lib/admin/listAddress';
 
 // --- Type Definitions ---
 interface Review {
@@ -100,8 +101,13 @@ const StarRating = ({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'lg
 const ReviewsPage = () => {
   const { token } = useAdminAuth();
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'approved'>('all');
-  const [page, setPage] = useState(1);
+  const [opened] = useState(readListAddress);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'approved'>(() => {
+    const status = opened.get('status');
+    return status === 'pending' || status === 'approved' ? status : 'all';
+  });
+  const [page, setPage] = useState(() => pageFrom(opened));
+  useEffect(() => writeListAddress({ status: activeFilter, page }, { status: 'all', page: 1 }), [activeFilter, page]);
   const [stats, setStats] = useState<ReviewStats>(EMPTY_STATS);
   const [pagination, setPagination] = useState<ReviewPagination>(EMPTY_PAGINATION);
   const [isLoading, setIsLoading] = useState(true);
@@ -148,6 +154,8 @@ const ReviewsPage = () => {
       setReviews(data.data || []);
       setStats(data.stats || EMPTY_STATS);
       setPagination(data.pagination || EMPTY_PAGINATION);
+      // The list is shorter than when this view was left.
+      setPage((current) => Math.min(current, Math.max(1, data.pagination?.totalPages || 1)));
       try {
         sessionStorage.setItem(cacheKey, JSON.stringify({
           reviews: data.data || [],

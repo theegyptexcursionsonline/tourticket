@@ -1,7 +1,7 @@
 // app/admin/bookings/page.tsx
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import withAuth from '@/components/admin/withAuth';
 import { useRouter } from 'next/navigation';
 import { Search, Calendar, Users, RefreshCw, Eye, Download, AlertTriangle, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Plus } from 'lucide-react';
@@ -12,6 +12,7 @@ import {
   isFinancialBookingStatus,
 } from '@/lib/bookings/statusTransitions';
 import { toSafeCsvCell } from '@/lib/admin/csv';
+import { pageFrom, privateSearch, readListAddress, writeListAddress } from '@/lib/admin/listAddress';
 
 interface BookingUser {
   _id: string;
@@ -118,6 +119,9 @@ const formatBookedDate = (dateString: string | undefined): string => {
   return formatDisplayDate(dateString, { month: 'short', day: 'numeric' });
 };
 
+const PER_PAGE_CHOICES = [10, 20, 50];
+const VIEW_DEFAULTS = { status: 'all', tour: 'all', sort: 'createdAt_desc', show: 10, page: 1 };
+
 const BookingsPage = () => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [totalBookings, setTotalBookings] = useState(0);
@@ -125,18 +129,29 @@ const BookingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [tourId, setTourId] = useState<string>('all');
-  const [purchaseFrom, setPurchaseFrom] = useState<string>('');
-  const [purchaseTo, setPurchaseTo] = useState<string>('');
-  const [activityFrom, setActivityFrom] = useState<string>('');
-  const [activityTo, setActivityTo] = useState<string>('');
-  const [sort, setSort] = useState<string>('createdAt_desc');
+  const [opened] = useState(readListAddress);
+  const [searchTerm, setSearchTerm] = useState(() => privateSearch.read('bookings', opened));
+  const [statusFilter, setStatusFilter] = useState<string>(opened.get('status') || VIEW_DEFAULTS.status);
+  const [tourId, setTourId] = useState<string>(opened.get('tour') || VIEW_DEFAULTS.tour);
+  const [purchaseFrom, setPurchaseFrom] = useState<string>(opened.get('purchaseFrom') || '');
+  const [purchaseTo, setPurchaseTo] = useState<string>(opened.get('purchaseTo') || '');
+  const [activityFrom, setActivityFrom] = useState<string>(opened.get('activityFrom') || '');
+  const [activityTo, setActivityTo] = useState<string>(opened.get('activityTo') || '');
+  const [sort, setSort] = useState<string>(opened.get('sort') || VIEW_DEFAULTS.sort);
 
   // Pagination
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState<number>(10);
+  const [page, setPage] = useState(() => pageFrom(opened));
+  const [perPage, setPerPage] = useState<number>(() => {
+    const show = Number(opened.get('show'));
+    return PER_PAGE_CHOICES.includes(show) ? show : VIEW_DEFAULTS.show;
+  });
+
+  useEffect(() => {
+    writeListAddress({
+      search: privateSearch.write('bookings', searchTerm.trim()),
+      status: statusFilter, tour: tourId, purchaseFrom, purchaseTo, activityFrom, activityTo, sort, show: perPage, page,
+    }, VIEW_DEFAULTS);
+  }, [activityFrom, activityTo, page, perPage, purchaseFrom, purchaseTo, searchTerm, sort, statusFilter, tourId]);
 
   // Tour options for filter dropdown
   const [tourOptions, setTourOptions] = useState<TourOption[]>([]);
@@ -215,6 +230,8 @@ const BookingsPage = () => {
       setBookings(data.data || []);
       setTotalBookings(data.meta?.total || 0);
       setTotalPages(data.meta?.totalPages || 1);
+      // The list is shorter than when this view was left.
+      setPage((current) => Math.min(current, data.meta?.totalPages || 1));
       try {
         sessionStorage.setItem(cacheKey, JSON.stringify({
           bookings: data.data || [],
@@ -247,8 +264,12 @@ const BookingsPage = () => {
     [activityFrom, activityTo, purchaseFrom, purchaseTo, searchTerm, sort, statusFilter, tourId]
   );
 
+  // Not when the list opens: then it opens on the page it was left on.
+  const shownFiltersKey = useRef(filtersKey);
   useEffect(() => {
+    if (shownFiltersKey.current === filtersKey) return;
     const timeoutId = window.setTimeout(() => {
+      shownFiltersKey.current = filtersKey;
       setPage(1);
     }, 0);
     return () => window.clearTimeout(timeoutId);
@@ -612,9 +633,7 @@ const BookingsPage = () => {
             <span className="text-xs font-medium text-slate-500">Per page</span>
             <select value={perPage} onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }}
               className="h-9 px-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white cursor-pointer">
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
+              {PER_PAGE_CHOICES.map((count) => <option key={count} value={count}>{count}</option>)}
             </select>
           </div>
           <div className="flex-1" />
