@@ -1,16 +1,16 @@
 import type {Metadata} from 'next';
 import {connection} from 'next/server';
+import {pageText} from '@/lib/i18n/pageText';
 import ResetPasswordClient from './ResetPasswordClient';
 import {PRIVATE_ROUTE_METADATA} from '@/lib/seo/privateRouteMetadata';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export const metadata: Metadata = {
-  ...PRIVATE_ROUTE_METADATA,
-  title: 'Reset Password | Egypt Excursions Online',
-  description: 'Securely choose a new password for your Egypt Excursions Online account.',
-};
+export async function generateMetadata({params}: {params: Promise<{locale: string}>}): Promise<Metadata> {
+  const text = await pageText((await params).locale, 'reset');
+  return {...PRIVATE_ROUTE_METADATA, title: text.metaTitle, description: text.metaDescription};
+}
 
 interface ResetPasswordPageProps {
   searchParams: Promise<{

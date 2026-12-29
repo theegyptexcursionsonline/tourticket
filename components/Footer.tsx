@@ -257,7 +257,7 @@ export default function Footer() {
                     <div className="mx-auto w-fit rounded-[1.25rem] border border-slate-200 bg-white p-2 shadow-sm">
                       <div className="rounded-[0.9rem] bg-white p-2.5">
                         {qrDataUrl ? (
-                          <Image src={qrDataUrl} alt="Scan to download app" width={120} height={120} className="rounded-xl" />
+                          <Image src={qrDataUrl} alt={t('scanToDownload')} width={120} height={120} className="rounded-xl" />
                         ) : (
                           <div className="h-[120px] w-[120px] animate-pulse rounded-xl bg-slate-100" />
                         )}
@@ -597,7 +597,7 @@ export default function Footer() {
                 <div className="mb-6 flex flex-col items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-lg sm:flex-row sm:text-left">
                   <div className="shrink-0 bg-slate-50 rounded-xl p-2">
                     {qrDataUrl ? (
-                      <Image src={qrDataUrl} alt="QR code" width={72} height={72} className="rounded-lg" />
+                      <Image src={qrDataUrl} alt={appT('qrAlt')} width={72} height={72} className="rounded-lg" />
                   ) : (
                     <div className="w-[72px] h-[72px] bg-slate-100 rounded-lg animate-pulse" />
                   )}

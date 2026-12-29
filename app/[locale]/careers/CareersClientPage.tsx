@@ -2,62 +2,41 @@
 
 import React from "react";
 import { MapPin, Briefcase } from "lucide-react";
-import Image from "next/image";
 import { Link } from '@/i18n/routing';
 
 // Import reusable components
 import Header from "@/components/Header";
+import PageHero from "@/components/PageHero";
 import Footer from "@/components/Footer";
 import { Job as JobType } from "@/types"; // Assuming Job type is defined in types/index.ts
-
-// Dark Hero Section Component
-function DarkHero() {
-  return (
-    <div className="relative h-96 bg-slate-900 flex items-center justify-center text-white text-center px-4 overflow-hidden">
-      <div className="absolute inset-0 z-0 opacity-20">
-        <Image
-          src="/about.png" // Using a relevant existing image
-          alt="Careers at Egypt Excursions Online"
-          layout="fill"
-          objectFit="cover"
-        />
-      </div>
-      <div className="relative z-10">
-        <p className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight">
-          Your Best Travel Buddy
-        </p>
-        <p className="mt-4 text-lg sm:text-xl max-w-2xl mx-auto opacity-80">
-          Discover hidden gems and unforgettable experiences with our expert guidance.
-        </p>
-      </div>
-    </div>
-  );
-}
+import type { PageTexts } from "@/lib/i18n/pageText";
 
 interface CareersClientPageProps {
     jobOpenings: JobType[];
+    text: PageTexts['careers'];
+    hero: PageTexts['hero'];
 }
 
-export default function CareersClientPage({ jobOpenings }: CareersClientPageProps) {
+export default function CareersClientPage({ jobOpenings, text, hero }: CareersClientPageProps) {
   return (
     <div className="bg-white text-slate-800 min-h-screen flex flex-col">
-      <DarkHero />
+      <PageHero text={hero} imageAlt={text.imageAlt} />
       <Header />
 
       <main className="container mx-auto px-4 py-16 flex-grow">
         <div className="max-w-4xl mx-auto">
           <section className="text-center mb-12">
             <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 mb-4">
-              Join Our Team
+              {text.title}
             </h1>
             <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-              Are you passionate about travel and creating unforgettable experiences? We&apos;re a team of dedicated experts committed to providing the best of Egypt to the world.
+              {text.intro}
             </p>
           </section>
           
           <section className="mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-6 text-center md:text-start">
-              Current Openings
+              {text.openings}
             </h2>
             <div className="space-y-6">
               {jobOpenings.length > 0 ? (
@@ -84,7 +63,7 @@ export default function CareersClientPage({ jobOpenings }: CareersClientPageProp
                         href={job.link || `/careers/${job._id}`}
                         className="inline-flex justify-center items-center h-10 px-6 bg-red-600 text-white rounded-md font-semibold hover:bg-red-700 transition-colors flex-shrink-0"
                       >
-                        Apply Now
+                        {text.apply}
                       </Link>
                     </div>
                     <p className="text-slate-700 text-sm leading-relaxed">
@@ -94,7 +73,7 @@ export default function CareersClientPage({ jobOpenings }: CareersClientPageProp
                 ))
               ) : (
                 <div className="text-center py-10 bg-slate-50 rounded-lg">
-                    <p className="text-slate-600">There are no open positions at the moment. Please check back later!</p>
+                    <p className="text-slate-600">{text.none}</p>
                 </div>
               )}
             </div>
@@ -102,16 +81,16 @@ export default function CareersClientPage({ jobOpenings }: CareersClientPageProp
 
           <section className="text-center mt-12">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">
-              Don&apos;t see a role for you?
+              {text.otherTitle}
             </h2>
             <p className="text-lg text-slate-600 max-w-2xl mx-auto mb-6">
-              We&apos;re always looking for talented people to join our team. Send us your resume and tell us how you can help us grow.
+              {text.otherText}
             </p>
             <Link 
               href="/contact" 
               className="inline-block px-8 py-3 bg-slate-800 text-white rounded-md font-semibold hover:bg-red-600 transition-colors"
             >
-              Get in Touch
+              {text.contact}
             </Link>
           </section>
         </div>

@@ -332,7 +332,7 @@ describe('P0 truthful structured data', () => {
   });
 
   it('does not publish a separate FAQ layout schema that differs from visible FAQs', () => {
-    expect(read('app/[locale]/faqs/layout.tsx')).not.toContain('FAQSchema');
+    expect(read('app/[locale]/faqs/page.tsx')).not.toContain('FAQSchema');
   });
 
   it('does not publish blog FAQ rich results without matching visible FAQ content', () => {

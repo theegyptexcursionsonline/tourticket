@@ -256,7 +256,7 @@ const Lightbox = ({ images, selectedIndex, onClose }: { images: string[], select
           <motion.img
             key={currentIndex}
             src={images[currentIndex]}
-            alt={`Tour image ${currentIndex + 1}`}
+            alt={t('tourPage.photoAlt', { index: currentIndex + 1 })}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
@@ -479,6 +479,10 @@ const ItinerarySection = ({ itinerary, tourLocation, tourTitle, sectionRef }: { 
   }, []);
   // The map is memoised; a stable label object keeps it from re-rendering.
   const routeMapLabels = useMemo(() => ({
+    region: (count: number) => t('routeMap.region', { count }),
+    map: t('routeMap.map'),
+    zoomIn: t('routeMap.zoomIn'),
+    zoomOut: t('routeMap.zoomOut'),
     loading: t('routeMap.loading'),
     unavailable: t('routeMap.unavailable'),
     tryAgain: t('routeMap.tryAgain'),
@@ -1452,7 +1456,7 @@ export default function TourPageClient({ tour, relatedTours, initialReviews = []
                                 ? 'border-red-600 scale-105 shadow'
                                 : 'border-slate-200 hover:border-slate-300'
                         }`}
-                        aria-label={`View image ${index + 1}`}
+                        aria-label={t('tourPage.viewImage', { index: index + 1 })}
                       >
                         <Image
                           src={image}
@@ -1561,7 +1565,7 @@ export default function TourPageClient({ tour, relatedTours, initialReviews = []
                         loading="lazy"
                         allowFullScreen
                         referrerPolicy="no-referrer-when-downgrade"
-                        title={`Map of ${tour.meetingPoint}`}
+                        title={t('tourPage.mapOf', { place: tour.meetingPoint })}
                         src={meetingMapEmbed}
                       ></iframe>
                     </div>

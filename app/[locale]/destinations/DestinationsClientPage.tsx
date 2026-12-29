@@ -112,7 +112,7 @@ const DestinationCard = ({
     <div className="relative h-48">
       <Image
         src={destination.image || '/hero2.jpg'}
-        alt={`Image of ${destination.name}`}
+        alt={destination.name}
         fill
         className="object-cover transition-transform duration-300 group-hover:scale-105"
       />

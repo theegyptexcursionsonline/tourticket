@@ -368,6 +368,7 @@ function CategoryHits({ onHitClick, limit = 5 }: { onHitClick?: () => void; limi
 }
 
 function BlogHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; limit?: number; onSale: OnSale | null }) {
+  const t = useTranslations();
   const { hits } = useHits();
   const tenantHits = filterSearchHitsByTenant(hits as unknown as SearchHit[], DEFAULT_SEARCH_TENANT);
   const limitedHits = articlesOnSale(tenantHits, onSale).slice(0, limit);
@@ -382,7 +383,7 @@ function BlogHits({ onHitClick, limit = 5, onSale }: { onHitClick?: () => void; 
             <FileText className="w-3 md:w-3.5 h-3 md:h-3.5 text-white" strokeWidth={2.5} />
           </div>
           <span className="text-[11px] md:text-xs font-semibold text-gray-700 tracking-wide">
-            Blog Posts
+            {t('search.blogPosts')}
           </span>
           <span className="ml-auto text-[10px] md:text-xs font-medium text-gray-400 bg-gray-100/80 backdrop-blur-sm px-2 md:px-2.5 py-0.5 md:py-1 rounded-full">
             {limitedHits.length}
@@ -643,29 +644,32 @@ const SearchSuggestion: FC<{
   icon: React.ElementType;
   onSelect: (term: string) => void;
   onRemove?: (term: string) => void;
-}> = React.memo(({ term, icon: Icon, onSelect, onRemove }) => (
-  <div className="group relative">
-    <button
-      onClick={() => onSelect(term)}
-      className="flex items-center gap-3 pl-4 pr-5 py-2 bg-slate-100 text-slate-700 rounded-full transition-all hover:bg-slate-200 hover:shadow-md group-hover:pr-10"
-    >
-      <Icon className="h-5 w-5 text-slate-500 group-hover:text-red-500 transition-colors" />
-      <span className="font-medium">{term}</span>
-    </button>
-    {onRemove && (
+}> = React.memo(({ term, icon: Icon, onSelect, onRemove }) => {
+  const t = useTranslations();
+  return (
+    <div className="group relative">
       <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove(term);
-        }}
-        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 opacity-0 group-hover:opacity-100 hover:bg-slate-300"
-        aria-label={`Remove ${term}`}
+        onClick={() => onSelect(term)}
+        className="flex items-center gap-3 pl-4 pr-5 py-2 bg-slate-100 text-slate-700 rounded-full transition-all hover:bg-slate-200 hover:shadow-md group-hover:pr-10"
       >
-        <X size={14} />
+        <Icon className="h-5 w-5 text-slate-500 group-hover:text-red-500 transition-colors" />
+        <span className="font-medium">{term}</span>
       </button>
-    )}
-  </div>
-));
+      {onRemove && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(term);
+          }}
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 opacity-0 group-hover:opacity-100 hover:bg-slate-300"
+          aria-label={t('common.remove', { name: term })}
+        >
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  );
+});
 SearchSuggestion.displayName = 'SearchSuggestion';
 
 // SearchModal removed - now using MobileInlineSearch for mobile devices
@@ -897,7 +901,7 @@ const MobileMenu: FC<{
               <div className="flex-1 overflow-y-auto p-6 space-y-6">
                 <button onClick={() => { onOpenSearch(); onClose(); }} className="w-full flex items-center gap-3 p-4 bg-slate-100 rounded-lg text-left">
                   <Search size={20} className="text-slate-500" />
-                  <span className="text-slate-700">Search tours & tickets</span>
+                  <span className="text-slate-700">{t('header.searchToursTickets')}</span>
                 </button>
 
                 <div>
@@ -928,7 +932,7 @@ const MobileMenu: FC<{
               </div>
 
               <div className="flex items-center justify-between px-6 pt-5">
-                <span className="font-semibold text-slate-700">Appearance</span>
+                <span className="font-semibold text-slate-700">{t('header.appearance')}</span>
                 <ThemeToggle />
               </div>
               <div className="p-6 border-t">

@@ -10,7 +10,6 @@ import AttractionPageTemplate from '@/components/AttractionPageTemplate';
 import { CategoryPageData } from '@/types';
 import dbConnect from '@/lib/dbConnect';
 import AttractionPageModel from '@/lib/models/AttractionPage';
-import Category from '@/lib/models/Category';
 import { localizeParentPage, prefetchParentPage } from '@/lib/content/localizeParentPage';
 import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import {
@@ -19,6 +18,7 @@ import {
   resolveLinkedPageCards,
 } from '@/lib/attractionPages/pageContent';
 import { withoutTranslations } from '@/lib/content/storefrontTourPayload';
+import { joinOne, readCategoryNames } from '@/lib/content/taxonomyRead';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
@@ -26,20 +26,17 @@ import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAltern
 // The page's head and its body need the same record: one read per visit, never kept for the next.
 const readCataloguePage = cache(async (slug: string, locale: string) => {
   await dbConnect();
-  const page = await AttractionPageModel.findOne({
+  const names = readCategoryNames();
+  names.catch(() => undefined); // awaited below, with the page
+  const stored = await AttractionPageModel.findOne({
     slug,
     pageType: 'category',
     ...DEFAULT_TENANT_FILTER,
     ...PUBLIC_CONTENT_FILTER,
   })
-    .populate({
-      path: 'categoryId',
-      model: Category,
-      match: DEFAULT_TENANT_FILTER,
-      select: 'name slug'
-    })
     .lean();
-  if (!page) return null;
+  if (!stored) return null;
+  const page = { ...stored, categoryId: joinOne(await names, stored.categoryId) };
 
   // Localize the page's own content (translations added with the unified
   // Pages section), then the linked category's fields below.

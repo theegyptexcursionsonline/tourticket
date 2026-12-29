@@ -35,7 +35,8 @@
     "askAISearch": "اسأل البحث الذكي",
     "trendingTours": "رحلات رائجة",
     "popularSearches": "عمليات بحث شائعة",
-    "searchResults": "نتائج البحث"
+    "searchResults": "نتائج البحث",
+    "blogPosts": "مقالات المدونة"
   },
   "currency": {
     "title": "اختر العملة"
@@ -80,7 +81,16 @@
     "readMore": "اقرأ المزيد",
     "showLess": "عرض أقل",
     "somethingWentWrong": "حدث خطأ ما",
-    "tryAgain": "حاول مرة أخرى"
+    "tryAgain": "حاول مرة أخرى",
+    "dismiss": "إغلاق الإشعار",
+    "close": "إغلاق",
+    "open": "افتح {name}",
+    "remove": "إزالة {name}",
+    "pageFailed": "تعذّر تحميل هذه الصفحة. قد تكون المشكلة مؤقتة، يُرجى المحاولة مرة أخرى.",
+    "errorId": "رقم الخطأ: {id}",
+    "optionsShown": "{shown} من {total} خيارات",
+    "nothingFound": "لا توجد نتائج",
+    "otherWords": "جرّب كلمات بحث أخرى"
   },
   "price": {
     "perBooking": "لكل حجز",
@@ -240,7 +250,10 @@
     "previousMonth": "الشهر السابق",
     "nextMonth": "الشهر التالي",
     "loadingAvailability": "جارٍ تحميل المواعيد المتاحة",
-    "closeDrawer": "إغلاق لوحة الحجز"
+    "closeDrawer": "إغلاق لوحة الحجز",
+    "noAddOns": "لا توجد إضافات متاحة لخيار الحجز هذا.",
+    "optionalExtras": "إضافات اختيارية",
+    "chosenExtras": "الإضافات المختارة"
   },
   "offers": {
     "save": "وفّر حتى 20% على العروض المجمعة وبطاقات المدن!"
@@ -262,7 +275,9 @@
     "remove": "إزالة {title} من المفضلة",
     "added": "تمت إضافة {title} إلى المفضلة.",
     "removed": "تمت إزالة {title} من المفضلة.",
-    "removeShort": "إزالة"
+    "removeShort": "إزالة",
+    "chooseOptions": "اختر خيارات الحجز",
+    "chooseFirst": "اختر التاريخ والوقت والخيار للمتابعة."
   },
   "footer": {
     "tagline": "احجز مغامرتك، تخطَّ الطوابير",
@@ -728,7 +743,8 @@
       "tourNotFound": "الجولة غير موجودة.",
       "serverWithStatus": "خطأ في الخادم ({status})",
       "submitFailed": "فشل إرسال التقييم",
-      "unexpected": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى."
+      "unexpected": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
+      "onlyCustomers": "يمكن للعملاء الذين أكملوا رحلتهم فقط كتابة تقييم."
     },
     "defaults": {
       "title": "تجربة رائعة!"
@@ -1168,7 +1184,11 @@
       "faq": "الأسئلة الشائعة"
     },
     "whatsIncluded": "ما يشمله السعر",
-    "whatsNotIncluded": "ما لا يشمله السعر"
+    "whatsNotIncluded": "ما لا يشمله السعر",
+    "breadcrumb": "مسار الصفحة",
+    "viewImage": "عرض الصورة {index}",
+    "photoAlt": "صورة الجولة {index}",
+    "mapOf": "خريطة {place}"
   },
   "routeMap": {
     "loading": "جارٍ تحميل خريطة المسار…",
@@ -1183,7 +1203,11 @@
     "note": "تتبع المحطات المرقّمة ترتيب البرنامج. محطات الاستقبال العامة ومحطات البحر وعلى متن القارب تقريبية، ويُؤكَّد مكان الاستقبال الدقيق بعد الحجز.",
     "gestureDesktop": "استخدم Ctrl مع التمرير لتكبير الخريطة",
     "gestureMac": "استخدم ⌘ مع التمرير لتكبير الخريطة",
-    "gestureMobile": "استخدم إصبعين لتحريك الخريطة"
+    "gestureMobile": "استخدم إصبعين لتحريك الخريطة",
+    "region": "مسار تفاعلي للجولة من {count} مراحل مرقّمة",
+    "map": "خريطة",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير"
   },
   "checkoutPickup": {
     "question": "من أين نقلّك؟",

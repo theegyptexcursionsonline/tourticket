@@ -15,14 +15,13 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
 import { metadataAlternates } from '@/lib/i18n/seoAlternates';
 import { spokenFields, spokenTourSelect, toToursIndexPayload, withSharedPlaces } from '@/lib/content/storefrontTourPayload';
-import { unstable_cache } from 'next/cache';
 import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 
-// Netlify exposes the production database only to the runtime function. Static
-// generation therefore produced and cached an empty catalogue at deploy time.
-// Keep this route runtime-rendered; the card-only projection below keeps it
-// inside the public response budget without shipping full tour documents.
-export const dynamic = 'force-dynamic';
+// Made at release and kept for five minutes (owner decision of 16 Nov 2026 for list pages; its
+// data used to be up to half an hour old). A failed read stops the release or keeps the last
+// good page (readForKeptPage), so an empty catalogue can no longer be stored, which is why this
+// page was once made for every visit. A save in the admin clears it at once.
+export const revalidate = 300;
 
 const toursPageMeta = {
   en: {
@@ -172,14 +171,6 @@ async function loadAllTours(locale: string): Promise<ITour[]> {
   }, []);
 }
 
-function getAllTours(locale: string): Promise<ITour[]> {
-  return unstable_cache(
-    () => loadAllTours(locale),
-    ['tours-index-data', locale],
-    { revalidate: 1800, tags: ['tours-index'] },
-  )();
-}
-
 // The main server component for the /tours route
 export default async function ToursIndexPage({
   params,
@@ -187,7 +178,7 @@ export default async function ToursIndexPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const tours = withSharedPlaces(await getAllTours(locale) as unknown as Record<string, unknown>[]) as unknown as ITour[];
+  const tours = withSharedPlaces(await loadAllTours(locale) as unknown as Record<string, unknown>[]) as unknown as ITour[];
   const schemaListName = locale.startsWith('de')
     ? 'Alle Touren Entdecken'
     : locale.startsWith('ar')

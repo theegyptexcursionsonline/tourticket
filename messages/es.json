@@ -35,7 +35,8 @@
     "askAISearch": "Preguntar a la búsqueda IA",
     "trendingTours": "Tours populares",
     "popularSearches": "Búsquedas populares",
-    "searchResults": "Resultados de búsqueda"
+    "searchResults": "Resultados de búsqueda",
+    "blogPosts": "Artículos del blog"
   },
   "currency": {
     "title": "Seleccionar una Moneda"
@@ -80,7 +81,16 @@
     "readMore": "Leer Más",
     "showLess": "Mostrar Menos",
     "somethingWentWrong": "Algo salió mal",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "dismiss": "Cerrar aviso",
+    "close": "Cerrar",
+    "open": "Abrir {name}",
+    "remove": "Quitar {name}",
+    "pageFailed": "No hemos podido cargar esta página. Puede ser algo temporal; inténtalo de nuevo.",
+    "errorId": "Referencia del error: {id}",
+    "optionsShown": "{shown} de {total} opciones",
+    "nothingFound": "No hay resultados",
+    "otherWords": "Prueba con otras palabras"
   },
   "price": {
     "perBooking": "por reserva",
@@ -240,7 +250,10 @@
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
     "loadingAvailability": "Cargando disponibilidad",
-    "closeDrawer": "Cerrar la reserva"
+    "closeDrawer": "Cerrar la reserva",
+    "noAddOns": "No hay extras disponibles para esta opción.",
+    "optionalExtras": "Extras opcionales",
+    "chosenExtras": "Extras elegidos"
   },
   "offers": {
     "save": "¡Ahorra hasta un 20% en paquetes combinados y pases de ciudad!"
@@ -262,7 +275,9 @@
     "remove": "Quitar {title} de favoritos",
     "added": "{title} se ha añadido a tus favoritos.",
     "removed": "{title} se ha quitado de tus favoritos.",
-    "removeShort": "Quitar"
+    "removeShort": "Quitar",
+    "chooseOptions": "Elegir opciones de reserva",
+    "chooseFirst": "Elige fecha, hora y opción para continuar."
   },
   "footer": {
     "tagline": "Reserva tu aventura, salta las filas",
@@ -728,7 +743,8 @@
       "tourNotFound": "Tour no encontrado.",
       "serverWithStatus": "Error del servidor ({status})",
       "submitFailed": "No se pudo enviar la reseña",
-      "unexpected": "Ocurrió un error inesperado. Inténtalo de nuevo."
+      "unexpected": "Ocurrió un error inesperado. Inténtalo de nuevo.",
+      "onlyCustomers": "Solo los clientes con una reserva completada pueden dejar una opinión."
     },
     "defaults": {
       "title": "¡Gran experiencia!"
@@ -1168,7 +1184,11 @@
       "faq": "Preguntas"
     },
     "whatsIncluded": "Qué incluye",
-    "whatsNotIncluded": "Qué no incluye"
+    "whatsNotIncluded": "Qué no incluye",
+    "breadcrumb": "Ruta de navegación",
+    "viewImage": "Ver la imagen {index}",
+    "photoAlt": "Foto {index} del tour",
+    "mapOf": "Mapa de {place}"
   },
   "routeMap": {
     "loading": "Cargando el mapa de la ruta…",
@@ -1183,7 +1203,11 @@
     "note": "Las etapas numeradas siguen el orden del itinerario. Las etapas genéricas de recogida, en el mar y a bordo son aproximadas; el punto exacto de recogida se confirma tras la reserva.",
     "gestureDesktop": "Usa Ctrl + rueda para hacer zoom en el mapa",
     "gestureMac": "Usa ⌘ + rueda para hacer zoom en el mapa",
-    "gestureMobile": "Usa dos dedos para mover el mapa"
+    "gestureMobile": "Usa dos dedos para mover el mapa",
+    "region": "Ruta interactiva con {count} etapas numeradas",
+    "map": "Mapa",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar"
   },
   "checkoutPickup": {
     "question": "¿Dónde te recogemos?",

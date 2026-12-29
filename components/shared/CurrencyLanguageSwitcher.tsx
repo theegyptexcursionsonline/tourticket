@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '@/hooks/useSettings';
 import { Currency, Language } from '@/types';
 import { currencies, languages } from '@/utils/localization';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, usePathname } from '@/i18n/routing';
 import { routing } from '@/i18n/routing';
 import { EARLY_MENU_ID, languageArrived, markLanguageUnderway, takeEarlyMenuTap } from '@/lib/earlyChoices';
@@ -26,6 +26,7 @@ const SettingsModal = <T extends Item>({
   isOpen, onClose, title, items, selectedItem, onSelectItem, renderItem,
   searchPlaceholder = "Search..."
 }: SettingsModalProps<T>) => {
+  const t = useTranslations();
   const [searchTerm, setSearchTerm] = useState('');
   const filteredItems = useMemo(() => {
     if (!searchTerm.trim()) return items;
@@ -66,13 +67,13 @@ const SettingsModal = <T extends Item>({
               <div>
                 <h2 className="text-2xl font-bold text-slate-800">{title}</h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  {filteredItems.length} of {items.length} options
+                  {t('common.optionsShown', { shown: filteredItems.length, total: items.length })}
                 </p>
               </div>
               <button 
                 onClick={onClose} 
                 className="p-2 text-slate-500 hover:bg-slate-200 rounded-full transition-colors" 
-                aria-label="Close"
+                aria-label={t('common.close')}
               >
                 <X size={24} />
               </button>
@@ -96,8 +97,8 @@ const SettingsModal = <T extends Item>({
             <div className="flex-1 overflow-y-auto p-6">
               {filteredItems.length === 0 ? (
                 <div className="text-center py-12">
-                  <div className="text-slate-400 text-lg mb-2">No results found</div>
-                  <div className="text-slate-500 text-sm">Try adjusting your search terms</div>
+                  <div className="text-slate-400 text-lg mb-2">{t('common.nothingFound')}</div>
+                  <div className="text-slate-500 text-sm">{t('common.otherWords')}</div>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

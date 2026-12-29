@@ -70,11 +70,11 @@ describe('shared localized canonical and hreflang contract', () => {
   });
 
   it('does not advertise untranslated locale variants for English-only routes', () => {
-    expect(englishOnlyMetadataAlternates('/about')).toEqual({
-      canonical: 'https://egypt-excursionsonline.com/about',
+    expect(englishOnlyMetadataAlternates('/terms')).toEqual({
+      canonical: 'https://egypt-excursionsonline.com/terms',
       languages: {
-        en: 'https://egypt-excursionsonline.com/about',
-        'x-default': 'https://egypt-excursionsonline.com/about',
+        en: 'https://egypt-excursionsonline.com/terms',
+        'x-default': 'https://egypt-excursionsonline.com/terms',
       },
     });
   });
@@ -151,15 +151,24 @@ describe('fail-closed deterministic sitemap contract', () => {
   });
 
   it('includes untranslated static routes only once with truthful alternates', () => {
-    const aboutRoute = STATIC_SITEMAP_ROUTES.find((route) => route.path === '/about');
-    expect(aboutRoute).toBeDefined();
-    const entries = localizedSitemapEntries(aboutRoute!);
+    const termsRoute = STATIC_SITEMAP_ROUTES.find((route) => route.path === '/terms');
+    expect(termsRoute).toBeDefined();
+    const entries = localizedSitemapEntries(termsRoute!);
     expect(entries).toHaveLength(1);
-    expect(entries[0].url).toBe('https://egypt-excursionsonline.com/about');
+    expect(entries[0].url).toBe('https://egypt-excursionsonline.com/terms');
     expect(entries[0].alternates?.languages).toEqual({
-      en: 'https://egypt-excursionsonline.com/about',
-      'x-default': 'https://egypt-excursionsonline.com/about',
+      en: 'https://egypt-excursionsonline.com/terms',
+      'x-default': 'https://egypt-excursionsonline.com/terms',
     });
+  });
+
+  it('names every language of a page that is written in all five', () => {
+    for (const path of ['/about', '/careers', '/contact', '/egypt', '/faqs', '/tools', '/tools/visa-checker', '/tools/trip-cost-calculator']) {
+      const entries = localizedSitemapEntries(STATIC_SITEMAP_ROUTES.find((route) => route.path === path)!);
+      expect(entries.map(({ url }) => url)).toEqual(expect.arrayContaining([
+        `https://egypt-excursionsonline.com${path}`, `https://egypt-excursionsonline.com/ar${path}`, `https://egypt-excursionsonline.com/de${path}`,
+      ]));
+    }
   });
 
   it('omits unsupported timestamps and uses a stable source timestamp when present', () => {

@@ -1,4 +1,6 @@
 import Image from 'next/image';
+import { pageText } from '@/lib/i18n/pageText';
+import { fill } from '@/lib/i18n/fill';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Link } from '@/i18n/routing';
@@ -184,12 +186,14 @@ export default async function AuthorPage({
   }
 
   const { author, posts, featuredPosts } = data;
+  const text = await pageText(locale, 'author');
+  const of = (sentence: string) => fill(sentence, { name: author.name });
 
   return (
     <>
       <CollectionSchema
         locale={locale}
-        name={`Latest Articles by ${author.name}`}
+        name={of(text.latest)}
         description={author.bio}
         url={`/author/${author.slug}`}
         items={posts.map((post) => ({
@@ -206,7 +210,7 @@ export default async function AuthorPage({
               <div className="max-w-3xl">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm text-indigo-100">
                   <Sparkles className="h-4 w-4" />
-                  <span>Author Profile</span>
+                  <span>{text.profile}</span>
                 </div>
                 <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">{author.name}</h1>
                 <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-200">{author.bio}</p>
@@ -241,7 +245,7 @@ export default async function AuthorPage({
                     )}
                   </div>
                   <div>
-                    <div className="text-sm uppercase tracking-[0.2em] text-indigo-200">Travel Writer</div>
+                    <div className="text-sm uppercase tracking-[0.2em] text-indigo-200">{text.role}</div>
                     <div className="mt-1 text-2xl font-semibold">{author.name}</div>
                   </div>
                 </div>
@@ -249,15 +253,15 @@ export default async function AuthorPage({
                 <div className="mt-8 grid grid-cols-3 gap-3 text-center">
                   <div className="rounded-2xl bg-white/10 p-4">
                     <div className="text-2xl font-bold">{author.articleCount}</div>
-                    <div className="mt-1 text-xs uppercase tracking-wide text-slate-300">Articles</div>
+                    <div className="mt-1 text-xs uppercase tracking-wide text-slate-300">{text.articles}</div>
                   </div>
                   <div className="rounded-2xl bg-white/10 p-4">
                     <div className="text-2xl font-bold">{author.totalViews}</div>
-                    <div className="mt-1 text-xs uppercase tracking-wide text-slate-300">Views</div>
+                    <div className="mt-1 text-xs uppercase tracking-wide text-slate-300">{text.views}</div>
                   </div>
                   <div className="rounded-2xl bg-white/10 p-4">
                     <div className="text-2xl font-bold">{author.totalLikes}</div>
-                    <div className="mt-1 text-xs uppercase tracking-wide text-slate-300">Likes</div>
+                    <div className="mt-1 text-xs uppercase tracking-wide text-slate-300">{text.likes}</div>
                   </div>
                 </div>
 
@@ -265,7 +269,7 @@ export default async function AuthorPage({
                   <div className="mt-8">
                     <div className="flex items-center gap-2 text-sm font-semibold text-white">
                       <Tag className="h-4 w-4 text-indigo-200" />
-                      <span>Common Topics</span>
+                      <span>{text.topics}</span>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {author.topTags.map((tag) => (
@@ -289,31 +293,31 @@ export default async function AuthorPage({
             <div className="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
               <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-indigo-600">
                 <User className="h-4 w-4" />
-                <span>About {author.name}</span>
+                <span>{of(text.about)}</span>
               </div>
               <p className="mt-5 text-base leading-8 text-slate-700">
                 {author.bio}
               </p>
               <p className="mt-4 text-base leading-8 text-slate-700">
-                This author page brings together the latest destination guides, practical planning advice, and editorial picks published under {author.name}. It is designed to make it easy for readers to browse topic clusters, discover the strongest articles first, and continue deeper into Egypt travel research.
+                {of(text.text)}
               </p>
             </div>
 
             <div className="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-              <h2 className="text-2xl font-bold text-slate-900">What This Author Covers</h2>
+              <h2 className="text-2xl font-bold text-slate-900">{text.covers}</h2>
               <div className="mt-6 space-y-4">
                 {author.categories.length > 0 ? (
                   author.categories.map((category) => (
                     <div key={category.name} className="rounded-2xl bg-slate-50 p-4">
                       <div className="flex items-center justify-between gap-4">
                         <div className="font-semibold text-slate-900">{category.name}</div>
-                        <div className="text-sm text-slate-500">{category.count} article{category.count === 1 ? '' : 's'}</div>
+                        <div className="text-sm text-slate-500">{category.count} {category.count === 1 ? text.article : text.articlesLower}</div>
                       </div>
                     </div>
                   ))
                 ) : (
                   <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
-                    Recent destination guides and travel planning content.
+                    {text.coversNone}
                   </div>
                 )}
               </div>
@@ -325,11 +329,11 @@ export default async function AuthorPage({
           <section className="container mx-auto px-4 pb-6">
             <div className="mb-8 flex items-end justify-between gap-4">
               <div>
-                <h2 className="text-3xl font-bold text-slate-900">Popular Reads</h2>
-                <p className="mt-2 text-slate-600">The most viewed articles from {author.name}.</p>
+                <h2 className="text-3xl font-bold text-slate-900">{text.popular}</h2>
+                <p className="mt-2 text-slate-600">{of(text.popularText)}</p>
               </div>
               <Link href="/blog" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
-                Browse all articles
+                {text.browseAll}
               </Link>
             </div>
 
@@ -368,7 +372,7 @@ export default async function AuthorPage({
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        {post.readTime || 5} min read
+                        {post.readTime || 5} {text.minRead}
                       </span>
                     </div>
                   </div>
@@ -380,8 +384,8 @@ export default async function AuthorPage({
 
         <section className="container mx-auto px-4 py-14">
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-slate-900">Latest Articles by {author.name}</h2>
-            <p className="mt-2 text-slate-600">Fresh posts, planning tips, and guides from this author.</p>
+            <h2 className="text-3xl font-bold text-slate-900">{of(text.latest)}</h2>
+            <p className="mt-2 text-slate-600">{text.latestText}</p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -416,7 +420,7 @@ export default async function AuthorPage({
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5" />
-                      {post.readTime || 5} min read
+                      {post.readTime || 5} {text.minRead}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Eye className="h-3.5 w-3.5" />

@@ -49,6 +49,10 @@ interface InteractiveItineraryMapProps {
 }
 
 export interface RouteMapLabels {
+  region: (stages: number) => string;
+  map: string;
+  zoomIn: string;
+  zoomOut: string;
   loading: string;
   unavailable: string;
   tryAgain: string;
@@ -65,6 +69,10 @@ export interface RouteMapLabels {
 }
 
 export const DEFAULT_ROUTE_MAP_LABELS: RouteMapLabels = {
+  region: (stages) => `Interactive tour route with ${stages} numbered stages`,
+  map: 'Map',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
   loading: 'Loading route map…',
   unavailable: 'The route map is temporarily unavailable.',
   tryAgain: 'Try again',
@@ -249,6 +257,9 @@ function InteractiveItineraryMap({
           attributionControl: false,
           cooperativeGestures: true,
           locale: {
+            'Map.Title': labelsRef.current.map,
+            'NavigationControl.ZoomIn': labelsRef.current.zoomIn,
+            'NavigationControl.ZoomOut': labelsRef.current.zoomOut,
             'CooperativeGesturesHandler.WindowsHelpText': labelsRef.current.gestureDesktop,
             'CooperativeGesturesHandler.MacHelpText': labelsRef.current.gestureMac,
             'CooperativeGesturesHandler.MobileHelpText': labelsRef.current.gestureMobile,
@@ -402,7 +413,7 @@ function InteractiveItineraryMap({
         <div
           className={`absolute inset-0 transition-opacity ${effectiveMapState === 'unavailable' ? 'opacity-0' : 'opacity-100'}`}
           role="region"
-          aria-label={`Interactive tour route with ${itinerary.length} numbered stages`}
+          aria-label={labels.region(itinerary.length)}
         >
           <div
             ref={mapElementRef}

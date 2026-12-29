@@ -75,7 +75,7 @@ const TourCard: React.FC<TourCardProps> = ({
     // Date, departure time and immutable pricing option are required for a
     // sellable quote. Route to the tour instead of manufacturing an invalid
     // "Anytime" cart item that checkout must later reject.
-    toast('Choose a date, time and option to continue.');
+    toast(t('tourCard.chooseFirst'));
     router.push(tourContentPath(tour));
   };
 
@@ -136,7 +136,7 @@ const TourCard: React.FC<TourCardProps> = ({
                     ? 'bg-red-600 text-white shadow-lg'
                     : 'bg-white/90 text-slate-600 hover:bg-red-600 hover:text-white'
                 }`}
-                aria-label={tourIsWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                aria-label={t(tourIsWishlisted ? 'tourPage.removeFromWishlist' : 'tourPage.addToWishlist')}
               >
                 <Heart size={16} fill={tourIsWishlisted ? 'currentColor' : 'none'} />
               </button>
@@ -145,7 +145,7 @@ const TourCard: React.FC<TourCardProps> = ({
                 <button
                   onClick={handleQuickAdd}
                   className="p-2 bg-white/90 backdrop-blur-sm rounded-full text-slate-600 hover:bg-green-600 hover:text-white transition-all duration-200 opacity-0 hover:scale-110 active:scale-95 group-hover:opacity-100"
-                  aria-label="Choose booking options"
+                  aria-label={t('tourCard.chooseOptions')}
                 >
                   <ShoppingCart size={16} />
                 </button>

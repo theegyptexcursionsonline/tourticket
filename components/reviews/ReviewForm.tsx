@@ -122,7 +122,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ tourId, onReviewSubmitted, onBo
     }
 
     if (!canReview) {
-      toast.error('Only customers with a completed booking can leave a review.');
+      toast.error(t('errors.onlyCustomers'));
       return;
     }
 

@@ -4,6 +4,8 @@ import { X } from 'lucide-react';
 import toast, { ToastBar, Toaster } from 'react-hot-toast';
 
 type AppToasterProps = {
+  /** In the page's language; the staff area is English and passes none. */
+  dismissLabel?: string;
   direction?: 'ltr' | 'rtl';
 };
 
@@ -32,7 +34,7 @@ const toneByType = {
   },
 } as const;
 
-export default function AppToaster({ direction = 'ltr' }: AppToasterProps) {
+export default function AppToaster({ direction = 'ltr', dismissLabel = 'Dismiss notification' }: AppToasterProps) {
   return (
     <Toaster
       position="top-center"
@@ -121,7 +123,7 @@ export default function AppToaster({ direction = 'ltr' }: AppToasterProps) {
                     type="button"
                     onClick={() => toast.dismiss(currentToast.id)}
                     className="-me-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                    aria-label="Dismiss notification"
+                    aria-label={dismissLabel}
                   >
                     <X size={16} strokeWidth={2.25} />
                   </button>

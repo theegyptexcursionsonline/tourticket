@@ -197,7 +197,7 @@ const TourCard = ({ tour, copy, rtl }: { tour: TourWithDetails; copy: ToursPageC
         <div className="relative h-56 overflow-hidden">
           <Image
             src={tour.image || '/images/placeholder.png'}
-            alt={`Image of ${tour.title}`}
+            alt={tour.title}
             fill
             className="object-cover transition-transform duration-500 group-hover:scale-110"
           />

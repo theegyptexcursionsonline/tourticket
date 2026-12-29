@@ -1,0 +1,589 @@
+{
+  "site": {
+    "title": "Egypt Excursions Online - Unforgettable Experiences",
+    "description": "Discover and book unforgettable tours, day trips, and excursions across Egypt. Explore Hurghada, Cairo, Luxor, Sharm El Sheikh and more with Egypt Excursions Online."
+  },
+  "hero": {
+    "title": "Your Best Travel Buddy",
+    "text": "Discover hidden gems and unforgettable experiences with our expert guidance.",
+    "imageAlt": "Abstract dark background"
+  },
+  "about": {
+    "metaTitle": "About Us - Your Best Travel Buddy | Egypt Excursions Online",
+    "metaDescription": "Learn about Egypt Excursions Online, your trusted partner for extraordinary travel experiences with 15 years of expertise in tourism.",
+    "ogTitle": "About Us | Egypt Excursions Online",
+    "ogDescription": "Your trusted partner for extraordinary travel experiences with 15 years of expertise.",
+    "schemaDescription": "Your trusted partner for extraordinary travel experiences, with 15 years of expertise in tourism.",
+    "title": "About Egypt Excursions Online",
+    "intro": "Your trusted partner for extraordinary travel experiences, with 15 years of expertise in tourism. Egypt's biggest collection of things to do, activities, sightseeing tours, snorkeling, Safari tours, Quad biking, Private boats, and much more.",
+    "imageAlt": "A beautiful view of an ancient Egyptian site",
+    "storyTitle": "Our Story",
+    "story1": "Founded with a passion for creating unforgettable memories, Egypt Excursions Online has been a leader in the travel industry for 15 years. We started with a simple goal: to make discovering the world's most incredible destinations accessible and seamless for everyone.",
+    "story2": "Our journey began by connecting travelers with authentic, high-quality experiences, and today, we continue that tradition. We are proud to be travel experts, dedicated to curating the best tours, tickets, and activities that offer genuine insight and joy.",
+    "whyTitle": "Why book with us?",
+    "partnerTitle": "Official Partner",
+    "partnerText": "We are official partners of top museums and attractions, ensuring authentic and reliable tickets.",
+    "priceTitle": "Best Price Guaranteed",
+    "priceText": "Our commitment to great value means you get the best price for your adventure, guaranteed.",
+    "ticketTitle": "Mobile Tickets",
+    "ticketText": "No printer needed! Simply show your tickets on your smartphone for quick and easy access.",
+    "cancelTitle": "Clear cancellation policy",
+    "cancelText": "Self-service cancellation closes 24 hours before departure. Refunds are 100% at 7+ days, 50% at 3–7 days, and 0% under 3 days.",
+    "valuesTitle": "Our Core Values",
+    "value1Title": "Expertise",
+    "value1Text": "We leverage our deep industry knowledge to craft authentic and enriching experiences for every traveler.",
+    "value2Title": "Passion",
+    "value2Text": "Our team is fueled by a love for travel, and we bring that passion to every interaction and every itinerary.",
+    "value3Title": "Community",
+    "value3Text": "We believe in supporting local businesses and building connections that benefit both travelers and host communities.",
+    "ctaTitle": "Ready to start your adventure?",
+    "ctaText": "Browse our hand-picked selection of tours and tickets and find your next unforgettable experience.",
+    "ctaButton": "Explore Tours"
+  },
+  "careers": {
+    "metaTitle": "Careers - Join Our Team | Egypt Excursions Online",
+    "metaDescription": "Explore exciting career opportunities at Egypt Excursions Online. Join our team and help create unforgettable travel experiences.",
+    "ogDescription": "Explore exciting career opportunities at Egypt Excursions Online.",
+    "imageAlt": "Careers at Egypt Excursions Online",
+    "title": "Join Our Team",
+    "intro": "Are you passionate about travel and creating unforgettable experiences? We're a team of dedicated experts committed to providing the best of Egypt to the world.",
+    "openings": "Current Openings",
+    "apply": "Apply Now",
+    "none": "There are no open positions at the moment. Please check back later!",
+    "otherTitle": "Don't see a role for you?",
+    "otherText": "We're always looking for talented people to join our team. Send us your resume and tell us how you can help us grow.",
+    "contact": "Get in Touch"
+  },
+  "faqs": {
+    "metaTitle": "Frequently Asked Questions | Egypt Excursions Online",
+    "metaDescription": "Find answers to common questions about booking tours, cancellations, payments, and travel tips for Egypt excursions.",
+    "ogTitle": "FAQs | Egypt Excursions Online",
+    "ogDescription": "Answers to common questions about booking tours and excursions in Egypt.",
+    "title": "Frequently Asked Questions",
+    "intro": "Find answers to the most common questions about our tours and services.",
+    "more": "Still have questions? Our team is here to help.",
+    "contact": "Contact Us",
+    "groups": [
+      {
+        "category": "Booking & Tickets",
+        "faqs": [
+          {
+            "question": "How do I book a tour or ticket?",
+            "answer": "You can easily book a tour or ticket directly on our website. Simply find the activity you want, choose your date and time, and follow the steps to complete your booking. You'll receive a mobile ticket via email that you can show on your smartphone."
+          },
+          {
+            "question": "Is my booking confirmed instantly?",
+            "answer": "Yes, most of our bookings are confirmed instantly after a successful payment. You will receive a booking confirmation email with your tickets and all necessary information right away."
+          },
+          {
+            "question": "Do I need to print my ticket?",
+            "answer": "No, you don't! All our tickets are mobile-friendly. You can simply show the e-ticket on your smartphone or tablet to the tour guide or at the entrance. This makes your experience smooth and hassle-free."
+          },
+          {
+            "question": "What is an open ticket and how long is it valid?",
+            "answer": "An open ticket does not require a specific date and time slot. They are typically valid for one year from the date of purchase. We always recommend checking the 'Details' section on the ticket page for the exact validity period."
+          },
+          {
+            "question": "Can I book for someone else?",
+            "answer": "Yes, you can book on behalf of others. The confirmation will be sent to your email address, and you are responsible for forwarding the tickets and information to the traveler."
+          },
+          {
+            "question": "What information is required to make a booking?",
+            "answer": "We typically require your full name, email address, and phone number to secure a booking. For some tours, additional information like passport details or age might be necessary."
+          },
+          {
+            "question": "I haven't received my confirmation email. What should I do?",
+            "answer": "First, please check your spam or junk folder. If it's not there, it's possible you entered an incorrect email address. Please contact our customer support with your booking reference number or name, and we'll help you resolve the issue."
+          },
+          {
+            "question": "Can I make changes to my booking after it's confirmed?",
+            "answer": "Booking modifications depend on the specific tour's policy. Some bookings can be changed, while others are final. Please check the product page or contact customer support for assistance."
+          },
+          {
+            "question": "What is a 'Combi Ticket'?",
+            "answer": "A Combi Ticket is a bundle of tickets for two or more attractions or tours sold together at a discounted price. It's a great way to save money and plan your itinerary efficiently."
+          },
+          {
+            "question": "How do I use my mobile ticket?",
+            "answer": "Simply show the QR code or barcode on your smartphone at the entrance of the attraction or to your tour guide. There is no need for a physical copy."
+          }
+        ]
+      },
+      {
+        "category": "Payments & Refunds",
+        "faqs": [
+          {
+            "question": "Are tickets refundable?",
+            "answer": "Self-service cancellation closes 24 hours before departure. Refunds are 100% at 7+ days, 50% at 3–7 days, and 0% under 3 days."
+          },
+          {
+            "question": "Can I cancel or reschedule my tickets?",
+            "answer": "You can request self-service cancellation until 24 hours before departure. The server applies the 7-day/3-day refund tiers before Stripe confirms any refund."
+          },
+          {
+            "question": "Is my payment secure?",
+            "answer": "Yes, all payments are processed through a secure, encrypted connection. We do not store your credit card information on our servers, ensuring your data is always safe."
+          },
+          {
+            "question": "Can I pay with a different currency?",
+            "answer": "Yes, our website supports multiple currencies. You can change your preferred currency at the top of the page. Your card is charged in US dollars; the exact dollar amount is shown at checkout before you pay."
+          },
+          {
+            "question": "Are there any hidden fees?",
+            "answer": "The price you see on the product page is the final price. It includes all taxes and fees unless otherwise stated. We believe in transparent pricing, so you won't be surprised by any extra charges at checkout."
+          },
+          {
+            "question": "I have a discount code. How do I use it?",
+            "answer": "You can apply your discount code on the checkout page. There will be an option to enter your code, and the discount will be applied to your total price."
+          },
+          {
+            "question": "What payment methods do you accept?",
+            "answer": "We accept major credit and debit cards, including Visa, MasterCard, and American Express. Any eligible wallet options are shown securely by Stripe during checkout."
+          }
+        ]
+      },
+      {
+        "category": "Tours & Activities",
+        "faqs": [
+          {
+            "question": "What languages do the tour guides speak?",
+            "answer": "Our tour guides are knowledgeable and multilingual. The languages offered for a specific tour are listed on the tour's product page. English is available on all tours, with many also offering Spanish, French, German, and more."
+          },
+          {
+            "question": "What if my tour is canceled by the provider?",
+            "answer": "In the rare event that a tour is canceled by the provider, we will notify you immediately and provide a full refund. We will also help you find a suitable alternative for your trip."
+          },
+          {
+            "question": "Are the tours accessible for people with disabilities?",
+            "answer": "Accessibility varies by tour. We provide detailed information about accessibility on each product page. If you have specific needs, we recommend contacting our support team before booking to ensure the tour is suitable for you."
+          },
+          {
+            "question": "What should I bring on my tour?",
+            "answer": "The items you should bring depend on the tour. We generally recommend comfortable shoes, a water bottle, and weather-appropriate clothing. Specific recommendations are listed in the 'What to bring' section on each product page."
+          },
+          {
+            "question": "Are food and drinks included in the tour price?",
+            "answer": "Unless specified in the tour's details, food and drinks are not included. Please check the 'What's included' section on the product page for a full list of what is covered."
+          },
+          {
+            "question": "How do I find the meeting point for my tour?",
+            "answer": "The exact meeting point and a map are provided in your booking confirmation email. We recommend arriving at the meeting point at least 15 minutes before the start time."
+          },
+          {
+            "question": "Can I bring my children on the tour?",
+            "answer": "Child-friendly policies vary by tour. Many of our tours are suitable for all ages, while some may have age restrictions. Please check the product page for details and any special rates for children."
+          },
+          {
+            "question": "What happens if I'm late for my tour?",
+            "answer": "Tour operators operate on a strict schedule. If you are late, you may not be able to join the tour and no refund will be issued. We highly recommend arriving on time."
+          }
+        ]
+      },
+      {
+        "category": "Customer Service",
+        "faqs": [
+          {
+            "question": "How can I contact customer support?",
+            "answer": "You can contact our customer support team via our contact form on the 'Contact Us' page, by phone, or through our live chat feature. Our team is available from 8:30 to 17:00 EET."
+          },
+          {
+            "question": "What are your customer service hours?",
+            "answer": "Our customer service is available from 8:30 to 17:00 EET, Monday to Friday. We aim to respond to all inquiries within 2 working days."
+          },
+          {
+            "question": "Where can I read reviews about your company?",
+            "answer": "You can find our customer reviews on our website's review section, as well as on platforms like Tripadvisor. We are proud of our high customer satisfaction rating."
+          },
+          {
+            "question": "What is your privacy policy?",
+            "answer": "Our privacy policy outlines how we collect, use, and protect your personal information. You can find the full policy in the footer of our website. We are committed to protecting your data and privacy."
+          },
+          {
+            "question": "How do I get an invoice for my booking?",
+            "answer": "Your booking confirmation email serves as your invoice. If you need a more detailed invoice, please contact our customer support team with your booking details."
+          }
+        ]
+      },
+      {
+        "category": "General Information",
+        "faqs": [
+          {
+            "question": "Where is your company located?",
+            "answer": "Our headquarters are based in Egypt. However, as an online platform, we operate globally, providing tours and experiences in many major destinations worldwide."
+          },
+          {
+            "question": "How do I create an account?",
+            "answer": "You can easily create an account on our 'Sign Up' page. Having an account allows you to manage your bookings, save your favorite tours, and speed up the checkout process."
+          },
+          {
+            "question": "Can I become an affiliate partner?",
+            "answer": "Yes, we have an affiliate program for travel bloggers and partners. Please visit our 'Careers' or 'Contact Us' page for more information on how to partner with us."
+          },
+          {
+            "question": "How do I stay updated on new tours and deals?",
+            "answer": "You can sign up for our newsletter at the bottom of our website to receive the latest updates on new tours, exclusive deals, and travel inspiration directly in your inbox."
+          },
+          {
+            "question": "Do you offer private tours?",
+            "answer": "Yes, we offer a selection of private tours for a more personalized experience. You can find these options by filtering your search on our website or by contacting our team for a custom itinerary."
+          },
+          {
+            "question": "What is a 'city pass'?",
+            "answer": "A city pass gives you access to multiple attractions and public transport for a fixed price, usually for a set number of days. It's a convenient and cost-effective way to explore a city."
+          }
+        ]
+      }
+    ]
+  },
+  "contact": {
+    "metaTitle": "Contact Us - Get in Touch | Egypt Excursions Online",
+    "metaDescription": "Have a question? Contact Egypt Excursions Online. We are here to help you plan your perfect Egyptian adventure. 24/7 support available.",
+    "ogTitle": "Contact Us | Egypt Excursions Online",
+    "ogDescription": "Have a question? Contact us for 24/7 support and expert travel advice.",
+    "schemaTitle": "Get in Touch",
+    "schemaDescription": "Have a question? We're here to help you plan your perfect Egyptian adventure."
+  },
+  "egypt": {
+    "metaTitle": "Egypt Tours & Experiences | Egypt Excursions Online",
+    "metaDescription": "Explore tours, attractions, and travel experiences across Egypt.",
+    "heroTitle": "Discover Egypt",
+    "heroSubtitle": "Nile journeys, ancient wonders & timeless stories",
+    "heroText": "Sail the Nile at sunset, walk among the pyramids at dawn — curated luxury experiences that blend history, culture, and comfort.",
+    "heroImageAlt": "Pyramids and Nile",
+    "explore": "Explore Egypt",
+    "visionTitle": "Our Vision",
+    "vision1": "We craft travel experiences that combine the grandeur of Egypt's ancient wonders with modern comforts and curated local encounters.",
+    "vision2": "From private Nile cruises to exclusive after-hours temple access, our team builds tailored journeys that become lifelong memories.",
+    "visionImageAlt": "Pyramids of Giza",
+    "expectTitle": "What to Expect",
+    "expectText": "Experiences designed for curious travelers and discerning guests.",
+    "features": [
+      "Sunset Nile cruises & private felucca rides",
+      "Guided pyramid tours with expert Egyptologists",
+      "Authentic cultural experiences & local cuisine",
+      "Luxury & boutique accommodation options",
+      "Private photography sessions at sunrise",
+      "VIP concierge & customizable itineraries"
+    ],
+    "galleryTitle": "Step Inside",
+    "galleryText": "Moments from curated experiences — sunrise, sunset and in-between.",
+    "gallery": [
+      "Pyramids at sunrise",
+      "Traditional felucca on the Nile",
+      "Temple silhouette at twilight",
+      "Local market and cultural scene"
+    ],
+    "categoriesTitle": "Explore by Category",
+    "categoriesText": "Find the perfect experience tailored to your interests.",
+    "categoriesNone": "No categories available at the moment.",
+    "tour": "tour",
+    "tours": "tours",
+    "attractionsTitle": "Discover Top Attractions",
+    "attractionsText": "Explore Egypt's landmark cities, coastlines, and cultural highlights.",
+    "toursTitle": "Featured Tours & Experiences",
+    "toursText": "Discover authentic Egyptian experiences curated for you.",
+    "toursNone": "No tours available at the moment. Please check back soon!",
+    "viewAll": "View All Tours",
+    "faqTitle": "FAQ",
+    "faqText": "Common questions answered",
+    "faq": [
+      {
+        "q": "How long are the experiences?",
+        "a": "Typical experiences are 1–3 days depending on the package; custom itineraries can be arranged."
+      },
+      {
+        "q": "Are pickups included?",
+        "a": "Some plans include transfers — check the package details or contact our concierge for tailored transport."
+      },
+      {
+        "q": "Is this family friendly?",
+        "a": "Yes — we offer family-friendly packages with activities suitable for children and seniors."
+      }
+    ],
+    "ctaTitle": "Ready for a Timeless Adventure?",
+    "ctaText": "Book now to secure your dates. Our team will tailor an experience to your wishes.",
+    "ctaButton": "Book Your Experience"
+  },
+  "check": {
+    "loading": "Loading booking details...",
+    "failedTitle": "Could Not Check This Booking",
+    "failedText": "The booking could not be read just now. This says nothing about the booking itself.",
+    "missingTitle": "Booking Not Found",
+    "missingText": "No booking has this reference. Please check it against your confirmation email.",
+    "tryAgain": "Try again",
+    "home": "Return to Home",
+    "verified": "Booking Verified",
+    "verifiedText": "Your booking details are confirmed",
+    "recordTitle": "Booking Found",
+    "recordText": "The present state of this booking is shown below",
+    "reference": "Booking Reference",
+    "dateTime": "Date & Time",
+    "guests": "Guests",
+    "hidden": "Personal, contact, and payment details are hidden on public verification pages.",
+    "infoTitle": "Important Information",
+    "info1": "Please save or screenshot this page for your records",
+    "info2": "Please arrive 15 minutes before the scheduled time",
+    "info3": "Bring a valid ID and this booking reference",
+    "helpTitle": "Need Help?",
+    "helpText": "Our support team is here for you 24/7",
+    "email": "Email Support"
+  },
+  "author": {
+    "profile": "Author Profile",
+    "role": "Travel Writer",
+    "articles": "Articles",
+    "views": "Views",
+    "likes": "Likes",
+    "topics": "Common Topics",
+    "about": "About {name}",
+    "text": "This author page brings together the latest destination guides, practical planning advice, and editorial picks published under {name}. It is designed to make it easy for readers to browse topic clusters, discover the strongest articles first, and continue deeper into Egypt travel research.",
+    "covers": "What This Author Covers",
+    "coversNone": "Recent destination guides and travel planning content.",
+    "article": "article",
+    "articlesLower": "articles",
+    "popular": "Popular Reads",
+    "popularText": "The most viewed articles from {name}.",
+    "browseAll": "Browse all articles",
+    "minRead": "min read",
+    "latest": "Latest Articles by {name}",
+    "latestText": "Fresh posts, planning tips, and guides from this author."
+  },
+  "assistants": {
+    "metaTitle": "Travel Assistants | Egypt Excursions Online",
+    "metaDescription": "Search Egypt tours with AI, open the voice concierge, or try the booking widget with sample experiences."
+  },
+  "reset": {
+    "metaTitle": "Reset Password | Egypt Excursions Online",
+    "metaDescription": "Securely choose a new password for your Egypt Excursions Online account."
+  },
+  "tools": {
+    "metaTitle": "Free Egypt Travel Tools | Egypt Excursions Online",
+    "metaDescription": "Fifteen free planning tools for Egypt trips — budget, entry, customs, timing, crowds, transfers, diving, marine life, photography, packing and day-by-day itineraries.",
+    "badge": "15 planning tools",
+    "title": "Free tools for a better Egypt trip",
+    "intro": "Plan costs, entry, transport, timing and day-by-day details with one maintained collection from {name}.",
+    "listLabel": "Egypt travel planning tools",
+    "open": "Open {name}",
+    "inEnglish": "",
+    "headerLabel": "Free travel tools",
+    "browseTours": "Browse tours",
+    "tours": "Tours",
+    "footerText": "free tools for planning your Egypt trip.",
+    "footerLabel": "Travel tools footer",
+    "destinations": "Destinations",
+    "contact": "Contact",
+    "allTools": "All tools",
+    "freeTool": "Free tool",
+    "freeToolBy": "Free tool by",
+    "categories": {
+      "Budget": "Budget",
+      "Transport": "Transport",
+      "Timing": "Timing",
+      "Entry": "Entry",
+      "Diving": "Diving",
+      "Money": "Money",
+      "Planning": "Planning",
+      "Photography": "Photography",
+      "Nile": "Nile",
+      "Preparation": "Preparation",
+      "Tours": "Tours"
+    },
+    "list": {
+      "trip-cost-calculator": {
+        "name": "Egypt Trip Cost Calculator",
+        "description": "Build a realistic Egypt budget by travel style, region and season."
+      },
+      "airport-transfer-fare": {
+        "name": "Airport Transfer Fare Estimator",
+        "description": "Estimate a private airport transfer with vehicle and trip extras."
+      },
+      "best-time-to-visit": {
+        "name": "Best Time to Visit Egypt",
+        "description": "Compare all 12 months for weather, crowds, prices and sea conditions."
+      },
+      "visa-checker": {
+        "name": "Egypt Visa & Entry Checker",
+        "description": "Review current advisory entry steps by passport nationality."
+      },
+      "dive-site-finder": {
+        "name": "Red Sea Dive-site Finder",
+        "description": "Match Red Sea sites to your base, level and marine-life interests."
+      },
+      "currency-tipping-guide": {
+        "name": "Currency Converter & Tipping Guide",
+        "description": "Convert reference rates and build a practical baksheesh budget."
+      },
+      "itinerary-planner": {
+        "name": "Day-by-day Egypt Itinerary Planner",
+        "description": "Create a route-aware 3–14 day plan with pace and accessibility options."
+      },
+      "day-trip-planner": {
+        "name": "Egypt Day Trip Planner",
+        "description": "Build an hour-by-hour one-day plan with every stop on a live map."
+      },
+      "photo-planner": {
+        "name": "Egypt Golden Hour Photo Planner",
+        "description": "Exact sunrise, sunset and golden-hour times for Egypt’s great sites, with shooting guidance."
+      },
+      "marine-life-calendar": {
+        "name": "Red Sea Marine Life Calendar",
+        "description": "Month-by-month likelihood of dugongs, dolphins, whale sharks and more, by Red Sea area."
+      },
+      "customs-checker": {
+        "name": "Can I Bring It? Egypt Customs Checker",
+        "description": "Advisory verdicts for drones, medication, cash, vapes and camera gear, with the official confirmation route."
+      },
+      "crowd-calendar": {
+        "name": "Egypt Attraction Crowd Calendar",
+        "description": "Month and time-of-day crowd levels for the marquee sites, with the quietest window named."
+      },
+      "nile-cruise-comparison": {
+        "name": "Nile Cruise Comparison",
+        "description": "Compare routes, nights, price bands, pace and inclusions."
+      },
+      "packing-list": {
+        "name": "Egypt Packing List Generator",
+        "description": "Create and save an Egypt-specific interactive checklist."
+      },
+      "tour-comparison": {
+        "name": "Tour Price & Inclusions Comparison",
+        "description": "Compare shared, small-group and private formats transparently."
+      }
+    }
+  },
+  "cost": {
+    "metaTitle": "Egypt Trip Cost Calculator — Free Embeddable Widget | Egypt Excursions Online",
+    "metaDescription": "Estimate a full Egypt trip budget in seconds — and embed the calculator on your own website or blog with one line of code, free.",
+    "ogTitle": "Egypt Trip Cost Calculator | Egypt Excursions Online",
+    "ogDescription": "Free trip-budget widget — use it here or embed it on your own site with one line of code.",
+    "title": "Egypt Trip Cost Calculator",
+    "intro": "A realistic trip budget in seconds — hotels, food, transport, tours and the e-visa. Use it here, or add it to your own website for free.",
+    "prices": "2026 prices",
+    "realPrices": "Real daily prices from local operators.",
+    "destination": "Destination",
+    "when": "When",
+    "season": "Season",
+    "days": "Days",
+    "fewerDays": "Fewer days",
+    "moreDays": "More days",
+    "travellers": "Travellers",
+    "fewerTravellers": "Fewer travellers",
+    "moreTravellers": "More travellers",
+    "styles": {
+      "budget": "Budget",
+      "comfort": "Comfort",
+      "luxury": "Luxury"
+    },
+    "regions": {
+      "cairo": "Cairo & Giza",
+      "luxor": "Luxor & Aswan",
+      "redsea": "Hurghada / Red Sea",
+      "sinai": "Sharm & Sinai",
+      "combo": "Nile + Red Sea combo"
+    },
+    "seasons": {
+      "peak": "Peak (Oct–Apr)",
+      "shoulder": "Shoulder (May & Sep)",
+      "summer": "Summer (Jun–Aug)"
+    },
+    "perPersonShort": "/pp",
+    "flight": "Internal flight",
+    "flightRoute": "(Cairo ↔ Luxor / Red Sea)",
+    "hotel": "Hotels",
+    "food": "Food & drinks",
+    "transport": "Getting around",
+    "activities": "Tours & tickets",
+    "perDay": "/day",
+    "note": "+ {visa} e-visa per person · excludes international flights",
+    "noteFlight": "+ {visa} e-visa + {flight} internal flight per person · excludes international flights",
+    "total": "Estimated total",
+    "perPerson": "per person",
+    "party": {
+      "one": "{n} traveller · {days} days",
+      "other": "{n} travellers · {days} days"
+    },
+    "why2Title": "Keeps readers on your page",
+    "why2Text": "An interactive budget planner your visitors actually use — instead of leaving to search for prices.",
+    "why3Title": "Always up to date",
+    "why3Text": "2026 prices maintained centrally — your embed updates automatically, nothing to maintain."
+  },
+  "embed": {
+    "title": "Put this tool on your website — free",
+    "text": "One line of code. Works on WordPress, Wix, Squarespace or plain HTML — in an article or a sidebar.",
+    "code": "Embed code",
+    "copy": "Copy code",
+    "copied": "Copied!",
+    "step1": "Copy the code above.",
+    "step2": "Paste it where the calculator should appear — in your article or sidebar.",
+    "step3": "Done. Prices and features update automatically — nothing to maintain.",
+    "credit": "The widget shows a small “Free tool by …” credit line. No signup, no tracking of your visitors.",
+    "why1Title": "Anyone can embed it",
+    "why1Text": "Travel blogs, hotels, guides — one line of code, no signup, works on any website builder."
+  },
+  "visa": {
+    "metaTitle": "Egypt Visa Checker — Do I Need a Visa for Egypt? | Egypt Excursions Online",
+    "title": "Egypt Visa Checker",
+    "intro": "Do you need a visa for Egypt? Pick your nationality for current entry guidance — e-visa, visa on arrival or visa-free, with cost and stay length. Use it here, or add it to your own website for free.",
+    "question": "Do I need a visa for Egypt?",
+    "pick": "Pick your nationality for current entry guidance.",
+    "nationality": "Your nationality",
+    "select": "Select your country…",
+    "unlisted": "My country isn't listed",
+    "badgeFree": "No visa required",
+    "badgeEvisa": "e-Visa available",
+    "badgeCheck": "Check eligibility",
+    "citizens": "{country} citizens",
+    "yourCountry": "your country",
+    "cost": "Cost",
+    "free": "Free",
+    "stay": "Stay",
+    "stayDays": "{days} days",
+    "entry": "Entry",
+    "portal": "Official e-visa portal",
+    "disclaimer": "Guidance only — visa rules change. Always confirm on the official portal before you book.",
+    "why2Title": "Answers a top travel question",
+    "why2Text": "“Do I need a visa for Egypt?” is one of the first things every visitor searches — answer it on your page.",
+    "why3Title": "Always current",
+    "why3Text": "Guidance maintained centrally with a link to the official portal — your embed updates automatically.",
+    "results": {
+      "visa_free": {
+        "requirement": "No visa required",
+        "entries": "single/multiple per bilateral terms",
+        "steps": [
+          "Passport valid at least 6 months beyond arrival",
+          "Proof of onward/return travel may be requested"
+        ]
+      },
+      "evisa_or_arrival": {
+        "requirement": "e-Visa online or visa on arrival",
+        "entries": "single entry",
+        "steps": [
+          "Apply on https://visa2egypt.gov.eg — approval usually within a week",
+          "Or pay ~$25 in cash at the arrival visa bank desk before immigration",
+          "Passport valid 6+ months; keep a printed e-visa / entry stamp"
+        ]
+      },
+      "evisa_only": {
+        "requirement": "e-Visa online (apply in advance)",
+        "entries": "single entry",
+        "steps": [
+          "Apply on https://visa2egypt.gov.eg at least 1–2 weeks before travel",
+          "Upload passport bio page and pay the e-visa fee online",
+          "Carry a printed copy of the approved e-visa"
+        ]
+      },
+      "embassy": {
+        "requirement": "Check eligibility / apply via embassy",
+        "entries": "",
+        "steps": [
+          "Check the current e-visa eligibility list on https://visa2egypt.gov.eg",
+          "If not eligible online, apply at an Egyptian embassy/consulate",
+          "Allow extra time for embassy processing"
+        ]
+      }
+    },
+    "metaDescription": "Check Egypt entry requirements by nationality in seconds — e-visa, visa on arrival or visa-free, with cost and stay length. Free, and embeddable on your own site.",
+    "ogTitle": "Egypt Visa Checker | Egypt Excursions Online",
+    "ogDescription": "Do you need a visa for Egypt? Free checker by nationality — use it here or embed it on your own site."
+  }
+}

@@ -126,7 +126,7 @@ describe('TourCard', () => {
     const user = userEvent.setup()
     render(<TourCard tour={mockTour as Tour} />)
 
-    const addButton = screen.getByLabelText(/choose booking options/i)
+    const addButton = screen.getByLabelText('tourCard.chooseOptions')
     expect(addButton).toBeInTheDocument()
 
     await user.click(addButton)

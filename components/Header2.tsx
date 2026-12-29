@@ -139,29 +139,32 @@ const SearchSuggestion: FC<{
   icon: React.ElementType;
   onSelect: (term: string) => void;
   onRemove?: (term: string) => void;
-}> = React.memo(({ term, icon: Icon, onSelect, onRemove }) => (
-  <div className="group relative">
-    <button
-      onClick={() => onSelect(term)}
-      className="flex items-center gap-3 pl-4 pr-5 py-2 bg-slate-100 text-slate-700 rounded-full transition-all hover:bg-slate-200 hover:shadow-md group-hover:pr-10"
-    >
-      <Icon className="h-5 w-5 text-slate-500 group-hover:text-red-500 transition-colors" />
-      <span className="font-medium">{term}</span>
-    </button>
-    {onRemove && (
+}> = React.memo(({ term, icon: Icon, onSelect, onRemove }) => {
+  const t = useTranslations();
+  return (
+    <div className="group relative">
       <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove(term);
-        }}
-        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 opacity-0 group-hover:opacity-100 hover:bg-slate-300"
-        aria-label={`Remove ${term}`}
+        onClick={() => onSelect(term)}
+        className="flex items-center gap-3 pl-4 pr-5 py-2 bg-slate-100 text-slate-700 rounded-full transition-all hover:bg-slate-200 hover:shadow-md group-hover:pr-10"
       >
-        <X size={14} />
+        <Icon className="h-5 w-5 text-slate-500 group-hover:text-red-500 transition-colors" />
+        <span className="font-medium">{term}</span>
       </button>
-    )}
-  </div>
-));
+      {onRemove && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(term);
+          }}
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 opacity-0 group-hover:opacity-100 hover:bg-slate-300"
+          aria-label={t('common.remove', { name: term })}
+        >
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  );
+});
 
 SearchSuggestion.displayName = 'SearchSuggestion';
 

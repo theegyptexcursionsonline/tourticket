@@ -1,24 +1,35 @@
 import { Metadata } from 'next';
 import FAQsClientPage from './FAQsClientPage';
-import { englishOnlyMetadataAlternates } from '@/lib/i18n/seoAlternates';
+import WebSiteSchema from '@/components/schema/WebSiteSchema';
+import { metadataAlternates } from '@/lib/i18n/seoAlternates';
+import { pageText } from '@/lib/i18n/pageText';
+import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 
 export const revalidate = 1800; // 30 min — storefront content; edge serves stale-while-revalidate so clicks stay instant
 
-const PAGE_METADATA: Metadata = {
-  title: 'Frequently Asked Questions | Egypt Excursions Online',
-  description: 'Find answers to common questions about booking tours, cancellations, payments, and travel tips for Egypt excursions.',
-  openGraph: {
-    title: 'FAQs | Egypt Excursions Online',
-    description: 'Answers to common questions about booking tours and excursions in Egypt.',
-    type: 'website',
-  },
-};
-
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  await params;
-  return { ...PAGE_METADATA, alternates: englishOnlyMetadataAlternates('/faqs') };
+  const { locale } = await params;
+  requireRouteLocale(locale);
+  const text = await pageText(locale, 'faqs');
+  return {
+    title: text.metaTitle,
+    description: text.metaDescription,
+    openGraph: {
+      title: text.ogTitle,
+      description: text.ogDescription,
+      type: 'website',
+    },
+    alternates: metadataAlternates(locale, '/faqs'),
+  };
 }
 
-export default function FAQsPage() {
-  return <FAQsClientPage />;
+export default async function FAQsPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const [text, hero] = await Promise.all([pageText(locale, 'faqs'), pageText(locale, 'hero')]);
+  return (
+    <>
+      <WebSiteSchema locale={locale} pageName={text.title} pageDescription={text.intro} pageUrl="/faqs" />
+      <FAQsClientPage text={text} hero={hero} />
+    </>
+  );
 }

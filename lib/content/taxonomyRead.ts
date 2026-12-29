@@ -9,6 +9,7 @@ import type { Model } from 'mongoose';
 import Destination from '@/lib/models/Destination';
 import Category from '@/lib/models/Category';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
+import { spokenFields } from '@/lib/content/storefrontTourPayload';
 
 export type TaxonomyRecord = Record<string, unknown> & {
   _id: unknown;
@@ -31,11 +32,20 @@ const read = async (model: unknown, fields: string): Promise<TaxonomyIndex> => {
 };
 
 export const readCitySlugs = cache(() => read(Destination, 'slug'));
+/** What `populate('categoryId', 'name slug')` gives a page. */
+export const readCategoryNames = cache(() => read(Category, 'name slug'));
 export const readTaxonomy = cache(async (locale: string) => {
   const [destinations, categories] = await Promise.all([
     read(Destination, linkFields(locale)),
     read(Category, linkFields(locale)),
   ]);
+  return { destinations, categories };
+});
+
+/** Names for trip cards, with the words `populate(publicPlace(...))` would bring. */
+export const readCardNames = cache(async (locale: string) => {
+  const fields = `name slug isPublished archivedAt ${spokenFields(locale, ['name'])}`;
+  const [destinations, categories] = await Promise.all([read(Destination, fields), read(Category, fields)]);
   return { destinations, categories };
 });
 

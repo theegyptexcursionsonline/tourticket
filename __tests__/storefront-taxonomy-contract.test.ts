@@ -36,7 +36,7 @@ describe('storefront taxonomy cleanup', () => {
     const egypt = source('app/[locale]/egypt/page.tsx');
     expect(egypt).toContain('Boolean(category.heroImage)');
     expect(egypt).toContain('src={category.heroImage');
-    expect(egypt).toContain('Discover Top Attractions');
+    expect(egypt).toContain('{text.attractionsTitle}');
     expect(egypt).toContain("pageType: 'attraction'");
     expect(egypt).toContain('attractionPagePath(');
   });
@@ -49,15 +49,16 @@ describe('storefront taxonomy cleanup', () => {
 
   it('keeps the tours index response within the storefront card contract', () => {
     const tours = source('app/[locale]/tours/page.tsx');
-    expect(tours).toContain("export const dynamic = 'force-dynamic'");
+    // Kept five minutes like the other lists; a failed read is never kept as an empty catalogue.
+    expect(tours).toContain('export const revalidate = 300;');
+    expect(tours).not.toContain('force-dynamic');
+    expect(tours).toMatch(/async function loadAllTours[\s\S]*?readForKeptPage\(/);
     expect(tours).toContain("'pricingSummary'");
     expect(tours).toContain("'translations'");
     expect(tours).toContain('localizeReferences(localizedTour.category, locale');
     expect(tours).not.toContain(".populate('categories'");
     expect(tours).not.toContain("slug: { $in: candidateSlugs }");
     expect(tours).toContain('toToursIndexPayload(localizedTour)');
-    expect(tours).toContain("['tours-index-data', locale]");
-    expect(tours).toContain("tags: ['tours-index']");
   });
 
   it('keeps destination navigation and payloads within the public response budget', () => {

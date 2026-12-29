@@ -140,6 +140,35 @@ export const NATIONALITIES: Nationality[] = Object.entries(INDEX)
   .map(([slug, v]) => ({ slug, name: v.name }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
+/** Two-letter codes of the listed countries: from these every country's name is known in every language. */
+const COUNTRY_CODES: Record<string, string> = {
+  bahrain: 'BH', kuwait: 'KW', oman: 'OM', 'saudi-arabia': 'SA', uae: 'AE', 'hong-kong': 'HK', macau: 'MO',
+  'united-states': 'US', canada: 'CA', 'united-kingdom': 'GB', ireland: 'IE', germany: 'DE', france: 'FR',
+  italy: 'IT', spain: 'ES', netherlands: 'NL', belgium: 'BE', austria: 'AT', switzerland: 'CH', portugal: 'PT',
+  greece: 'GR', poland: 'PL', sweden: 'SE', norway: 'NO', denmark: 'DK', finland: 'FI', czechia: 'CZ',
+  hungary: 'HU', romania: 'RO', croatia: 'HR', australia: 'AU', 'new-zealand': 'NZ', japan: 'JP',
+  'south-korea': 'KR', russia: 'RU', ukraine: 'UA', serbia: 'RS', georgia: 'GE', china: 'CN', india: 'IN',
+  'south-africa': 'ZA', brazil: 'BR', argentina: 'AR', mexico: 'MX', philippines: 'PH', thailand: 'TH', malaysia: 'MY',
+};
+
+/**
+ * The list in the visitor's language and its alphabet; a country without a code keeps its
+ * listed name. Made on the server: two engines may spell or sort a name differently.
+ */
+export function nationalitiesIn(list: Nationality[], locale: string): Nationality[] {
+  if (locale === 'en') return list;
+  const names = new Intl.DisplayNames([locale], { type: 'region' });
+  const short = new Intl.DisplayNames([locale], { type: 'region', style: 'short' });
+  return list
+    .map(({ slug, name }) => {
+      const code = COUNTRY_CODES[slug];
+      if (!code) return { slug, name };
+      // The long form of these two is "Special Administrative Region of ...".
+      return { slug, name: (code === 'HK' || code === 'MO' ? short : names).of(code) ?? name };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
+}
+
 export function normSlug(input: string): string {
   return String(input || '').toLowerCase().trim().replace(/[^a-z]+/g, '-').replace(/^-+|-+$/g, '');
 }

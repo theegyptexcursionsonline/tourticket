@@ -8,19 +8,23 @@
 
 import React, { useMemo, useState } from 'react';
 import { computeTripCost, formatUsd, clamp, type TripCostConfig } from '@/lib/toolsApi';
+import { fill } from '@/lib/i18n/fill';
+import type { PageTexts } from '@/lib/i18n/pageText';
 
-const BAR_LABELS: { key: 'hotel' | 'food' | 'transport' | 'activities'; label: string }[] = [
-  { key: 'hotel', label: 'Hotels' },
-  { key: 'food', label: 'Food & drinks' },
-  { key: 'transport', label: 'Getting around' },
-  { key: 'activities', label: 'Tours & tickets' },
-];
+const BARS = ['hotel', 'food', 'transport', 'activities'] as const;
+
+/** The page's word for a choice; one the central list added since keeps the name it came with. */
+const named = (words: Record<string, string>, key: string, given: string) => words[key] ?? given;
 
 export default function TripCostCalculator({
   config,
+  text,
+  freeTool,
   accent = '#E05D1A',
 }: {
   config: TripCostConfig;
+  text: PageTexts['cost'];
+  freeTool: string;
   accent?: string;
 }) {
   const [days, setDays] = useState(7);
@@ -50,29 +54,29 @@ export default function TripCostCalculator({
             className="inline-block text-[10px] font-bold tracking-[0.12em] uppercase rounded-full px-2.5 py-1"
             style={{ color: accent, backgroundColor: `${accent}1A` }}
           >
-            Free tool
+            {freeTool}
           </span>
-          <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">2026 prices</span>
+          <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{text.prices}</span>
         </div>
-        <h2 className="text-lg font-bold mt-2 tracking-tight text-gray-900">Egypt Trip Cost Calculator</h2>
-        <p className="text-xs text-gray-500 mt-1">Real daily prices from local operators.</p>
+        <h2 className="text-lg font-bold mt-2 tracking-tight text-gray-900">{text.title}</h2>
+        <p className="text-xs text-gray-500 mt-1">{text.realPrices}</p>
       </div>
 
       {/* trip shape */}
       <div className="grid grid-cols-2 gap-2.5 px-6">
         <div>
-          <label className={fieldLabel}>Destination</label>
-          <select className={selectCls} value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Destination">
+          <label className={fieldLabel}>{text.destination}</label>
+          <select className={selectCls} value={region} onChange={(e) => setRegion(e.target.value)} aria-label={text.destination}>
             {Object.keys(config.regions).map((k) => (
-              <option key={k} value={k}>{config.regions[k].label}</option>
+              <option key={k} value={k}>{named(text.regions, k, config.regions[k].label)}</option>
             ))}
           </select>
         </div>
         <div>
-          <label className={fieldLabel}>When</label>
-          <select className={selectCls} value={season} onChange={(e) => setSeason(e.target.value)} aria-label="Season">
+          <label className={fieldLabel}>{text.when}</label>
+          <select className={selectCls} value={season} onChange={(e) => setSeason(e.target.value)} aria-label={text.season}>
             {Object.keys(config.seasons).map((k) => (
-              <option key={k} value={k}>{config.seasons[k].label}</option>
+              <option key={k} value={k}>{named(text.seasons, k, config.seasons[k].label)}</option>
             ))}
           </select>
         </div>
@@ -80,19 +84,19 @@ export default function TripCostCalculator({
 
       <div className="grid grid-cols-2 gap-2.5 px-6 pt-2.5">
         <div className="border border-gray-200 rounded-xl px-3 py-2">
-          <label className={fieldLabel}>Days</label>
+          <label className={fieldLabel}>{text.days}</label>
           <div className="flex items-center justify-between mt-1">
-            <button type="button" aria-label="Fewer days" className={stepBtn} onClick={() => setDays((d) => clamp(d - 1, 1, 30))}>−</button>
+            <button type="button" aria-label={text.fewerDays} className={stepBtn} onClick={() => setDays((d) => clamp(d - 1, 1, 30))}>−</button>
             <b className="text-lg">{r.days}</b>
-            <button type="button" aria-label="More days" className={stepBtn} onClick={() => setDays((d) => clamp(d + 1, 1, 30))}>+</button>
+            <button type="button" aria-label={text.moreDays} className={stepBtn} onClick={() => setDays((d) => clamp(d + 1, 1, 30))}>+</button>
           </div>
         </div>
         <div className="border border-gray-200 rounded-xl px-3 py-2">
-          <label className={fieldLabel}>Travellers</label>
+          <label className={fieldLabel}>{text.travellers}</label>
           <div className="flex items-center justify-between mt-1">
-            <button type="button" aria-label="Fewer travellers" className={stepBtn} onClick={() => setTravelers((t) => clamp(t - 1, 1, 12))}>−</button>
+            <button type="button" aria-label={text.fewerTravellers} className={stepBtn} onClick={() => setTravelers((t) => clamp(t - 1, 1, 12))}>−</button>
             <b className="text-lg">{r.travelers}</b>
-            <button type="button" aria-label="More travellers" className={stepBtn} onClick={() => setTravelers((t) => clamp(t + 1, 1, 12))}>+</button>
+            <button type="button" aria-label={text.moreTravellers} className={stepBtn} onClick={() => setTravelers((t) => clamp(t + 1, 1, 12))}>+</button>
           </div>
         </div>
       </div>
@@ -111,10 +115,10 @@ export default function TripCostCalculator({
               style={on ? { borderColor: accent, backgroundColor: `${accent}10` } : { borderColor: '#E8E5DF' }}
             >
               <span className="block text-[13px] font-semibold" style={{ color: on ? accent : '#7A7F8C' }}>
-                {config.styles[key].label}
+                {named(text.styles, key, config.styles[key].label)}
               </span>
               <span className="block text-[11px] mt-0.5" style={{ color: on ? accent : '#A9AEB9' }}>
-                {formatUsd(alt.perPerson)}/pp
+                {formatUsd(alt.perPerson)}{text.perPersonShort}
               </span>
             </button>
           );
@@ -124,12 +128,14 @@ export default function TripCostCalculator({
       {/* internal flight toggle */}
       <label className="flex items-center justify-between px-6 pt-3 cursor-pointer select-none">
         <span className="text-sm text-gray-700">
-          Internal flight <span className="text-gray-400">(Cairo ↔ Luxor / Red Sea)</span>
+          {text.flight} <span className="text-gray-400">{text.flightRoute}</span>
         </span>
         <span
           role="switch"
+          aria-label={text.flight}
           aria-checked={flight}
           onClick={() => setFlight((f) => !f)}
+          dir="ltr"
           className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
           style={{ backgroundColor: flight ? accent : '#E2E8F0' }}
         >
@@ -142,11 +148,11 @@ export default function TripCostCalculator({
 
       {/* breakdown */}
       <div className="px-6 pt-4 space-y-2.5">
-        {BAR_LABELS.map(({ key, label }) => (
+        {BARS.map((key) => (
           <div key={key}>
             <div className="flex justify-between text-xs text-gray-500">
-              <span>{label}</span>
-              <span className="font-semibold text-gray-700">{formatUsd(r.breakdown[key])}/day</span>
+              <span>{text[key]}</span>
+              <span className="font-semibold text-gray-700">{formatUsd(r.breakdown[key])}{text.perDay}</span>
             </div>
             <div className="h-1.5 rounded-full bg-gray-100 mt-1 overflow-hidden">
               <div
@@ -157,8 +163,7 @@ export default function TripCostCalculator({
           </div>
         ))}
         <p className="text-[11px] text-gray-400 pt-1">
-          + {formatUsd(r.visa)} e-visa{r.flight ? ` + ${formatUsd(r.flightAddon)} internal flight` : ''} per person ·
-          excludes international flights
+          {fill(r.flight ? text.noteFlight : text.note, { visa: formatUsd(r.visa), flight: formatUsd(r.flightAddon) })}
         </p>
       </div>
 
@@ -166,14 +171,14 @@ export default function TripCostCalculator({
       <div className="mt-4 px-6 py-4 text-white" style={{ backgroundColor: accent }}>
         <div className="flex items-end justify-between">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider opacity-80">Estimated total</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider opacity-80">{text.total}</div>
             <div className="text-[26px] leading-8 font-extrabold tracking-tight">
               {formatUsd(r.range.low)} – {formatUsd(r.range.high)}
             </div>
           </div>
-          <div className="text-right text-xs opacity-90 leading-5">
-            ≈ {formatUsd(r.perPerson)} per person<br />
-            {r.travelers} traveller{r.travelers > 1 ? 's' : ''} · {r.days} days
+          <div className="text-end text-xs opacity-90 leading-5">
+            ≈ {formatUsd(r.perPerson)} {text.perPerson}<br />
+            {fill(r.travelers > 1 ? text.party.other : text.party.one, { n: r.travelers, days: r.days })}
           </div>
         </div>
       </div>

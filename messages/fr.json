@@ -35,7 +35,8 @@
     "askAISearch": "Demander à la recherche IA",
     "trendingTours": "Excursions populaires",
     "popularSearches": "Recherches populaires",
-    "searchResults": "Résultats de recherche"
+    "searchResults": "Résultats de recherche",
+    "blogPosts": "Articles du blog"
   },
   "currency": {
     "title": "Sélectionner une Devise"
@@ -80,7 +81,16 @@
     "readMore": "Lire la Suite",
     "showLess": "Afficher Moins",
     "somethingWentWrong": "Une erreur s'est produite",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "dismiss": "Fermer la notification",
+    "close": "Fermer",
+    "open": "Ouvrir {name}",
+    "remove": "Supprimer {name}",
+    "pageFailed": "Impossible de charger cette page. Le problème est peut-être temporaire ; veuillez réessayer.",
+    "errorId": "Référence de l’erreur : {id}",
+    "optionsShown": "{shown} options sur {total}",
+    "nothingFound": "Aucun résultat",
+    "otherWords": "Essayez d’autres mots"
   },
   "price": {
     "perBooking": "par réservation",
@@ -240,7 +250,10 @@
     "previousMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
     "loadingAvailability": "Chargement des disponibilités",
-    "closeDrawer": "Fermer la réservation"
+    "closeDrawer": "Fermer la réservation",
+    "noAddOns": "Aucun supplément n’est disponible pour cette option.",
+    "optionalExtras": "Suppléments en option",
+    "chosenExtras": "Suppléments choisis"
   },
   "offers": {
     "save": "Économisez jusqu'à 20 % sur les offres combinées et les pass ville !"
@@ -262,7 +275,9 @@
     "remove": "Retirer {title} des favoris",
     "added": "{title} a été ajouté à vos favoris.",
     "removed": "{title} a été retiré de vos favoris.",
-    "removeShort": "Retirer"
+    "removeShort": "Retirer",
+    "chooseOptions": "Choisir les options de réservation",
+    "chooseFirst": "Choisissez une date, une heure et une option pour continuer."
   },
   "footer": {
     "tagline": "Réservez votre aventure, évitez les files d'attente",
@@ -728,7 +743,8 @@
       "tourNotFound": "Tour introuvable.",
       "serverWithStatus": "Erreur serveur ({status})",
       "submitFailed": "Échec de l'envoi de l'avis",
-      "unexpected": "Une erreur inattendue est survenue. Veuillez réessayer."
+      "unexpected": "Une erreur inattendue est survenue. Veuillez réessayer.",
+      "onlyCustomers": "Seuls les clients dont la réservation est terminée peuvent laisser un avis."
     },
     "defaults": {
       "title": "Excellente expérience !"
@@ -1168,7 +1184,11 @@
       "faq": "FAQ"
     },
     "whatsIncluded": "Ce qui est inclus",
-    "whatsNotIncluded": "Ce qui n’est pas inclus"
+    "whatsNotIncluded": "Ce qui n’est pas inclus",
+    "breadcrumb": "Fil d’Ariane",
+    "viewImage": "Voir la photo {index}",
+    "photoAlt": "Photo {index} de l’excursion",
+    "mapOf": "Carte : {place}"
   },
   "routeMap": {
     "loading": "Chargement de la carte du parcours…",
@@ -1183,7 +1203,11 @@
     "note": "Les étapes numérotées suivent l’ordre du programme. Les étapes de prise en charge, en mer et à bord sont approximatives ; le lieu exact de prise en charge est confirmé après la réservation.",
     "gestureDesktop": "Ctrl + molette pour zoomer sur la carte",
     "gestureMac": "⌘ + molette pour zoomer sur la carte",
-    "gestureMobile": "Utilisez deux doigts pour déplacer la carte"
+    "gestureMobile": "Utilisez deux doigts pour déplacer la carte",
+    "region": "Itinéraire interactif en {count} étapes numérotées",
+    "map": "Carte",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière"
   },
   "checkoutPickup": {
     "question": "Où devons-nous venir vous chercher ?",

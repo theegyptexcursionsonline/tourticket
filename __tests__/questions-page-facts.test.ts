@@ -3,7 +3,7 @@ import path from 'node:path';
 import { calculateCancellationPolicy } from '@/lib/bookings/cancellationPolicy';
 
 const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
-const page = read('app/[locale]/faqs/FAQsClientPage.tsx');
+const page = read('content/pages/en.json');
 
 it('says which currency the card is charged in, as checkout does', () => {
   expect(page).toContain('Your card is charged in US dollars; the exact dollar amount is shown at checkout before you pay.');

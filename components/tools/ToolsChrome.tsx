@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import { localizedStorefrontPath, localizedToolPath } from '@/lib/tools/catalog';
+import type { PageTexts } from '@/lib/i18n/pageText';
 /* eslint-disable @next/next/no-img-element */
 
 export function ToolsHeader({
@@ -14,11 +15,13 @@ export function ToolsHeader({
   logoUrl,
   accent,
   locale = 'en',
+  text,
 }: {
   name: string;
   logoUrl: string;
   accent: string;
   locale?: string;
+  text: PageTexts['tools'];
 }) {
   return (
     <header className="border-b border-slate-100 bg-white">
@@ -29,16 +32,16 @@ export function ToolsHeader({
         </Link>
         <div className="flex shrink-0 items-center gap-5">
           <span className="hidden sm:inline text-xs font-bold tracking-widest uppercase text-slate-400">
-            Free travel tools
+            {text.headerLabel}
           </span>
           <Link
             href={localizedStorefrontPath(locale, '/tours')}
             className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:px-4"
             style={{ backgroundColor: accent }}
           >
-            <span className="hidden sm:inline">Browse tours</span>
-            <span className="sm:hidden">Tours</span>
-            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            <span className="hidden sm:inline">{text.browseTours}</span>
+            <span className="sm:hidden">{text.tours}</span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
           </Link>
         </div>
       </div>
@@ -50,22 +53,24 @@ export function ToolsFooter({
   name,
   accent,
   locale = 'en',
+  text,
 }: {
   name: string;
   accent: string;
   locale?: string;
+  text: PageTexts['tools'];
 }) {
   return (
     <footer className="border-t border-slate-100 bg-white mt-16">
       <div className="container mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <p className="text-sm text-slate-500">
-          © {new Date().getFullYear()} {name} — free tools for planning your Egypt trip.
+          © {new Date().getFullYear()} {name} — {text.footerText}
         </p>
-        <nav aria-label="Travel tools footer" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm">
-          <Link href={localizedStorefrontPath(locale, '/tours')} className="text-slate-500 hover:text-slate-800">Tours</Link>
-          <Link href={localizedStorefrontPath(locale, '/destinations')} className="text-slate-500 hover:text-slate-800">Destinations</Link>
-          <Link href={localizedStorefrontPath(locale, '/contact')} className="text-slate-500 hover:text-slate-800">Contact</Link>
-          <Link href={localizedToolPath(locale)} className="font-semibold" style={{ color: accent }}>All tools</Link>
+        <nav aria-label={text.footerLabel} className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm">
+          <Link href={localizedStorefrontPath(locale, '/tours')} className="text-slate-500 hover:text-slate-800">{text.tours}</Link>
+          <Link href={localizedStorefrontPath(locale, '/destinations')} className="text-slate-500 hover:text-slate-800">{text.destinations}</Link>
+          <Link href={localizedStorefrontPath(locale, '/contact')} className="text-slate-500 hover:text-slate-800">{text.contact}</Link>
+          <Link href={localizedToolPath(locale)} className="font-semibold" style={{ color: accent }}>{text.allTools}</Link>
         </nav>
       </div>
     </footer>

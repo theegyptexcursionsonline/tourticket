@@ -5,9 +5,10 @@ import React, { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
 import { motion } from 'framer-motion';
-import { Play, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import type { PageTexts } from '@/lib/i18n/pageText';
 
-export default function EgyptHeroClient() {
+export default function EgyptHeroClient({ text }: { text: PageTexts['egypt'] }) {
   const bgRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastScrollRef = useRef<number>(0);
@@ -51,7 +52,7 @@ export default function EgyptHeroClient() {
         >
           <Image
             src="/hero3.jpg"
-            alt="Pyramids and Nile"
+            alt={text.heroImageAlt}
             fill
             className="object-cover object-center"
             priority
@@ -74,14 +75,14 @@ export default function EgyptHeroClient() {
             transition={{ duration: 0.8 }}
           >
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-              <span className="block text-white">Discover Egypt</span>
+              <span className="block text-white">{text.heroTitle}</span>
               <span className="block text-white text-2xl sm:text-3xl font-medium mt-2">
-                Nile journeys, ancient wonders & timeless stories
+                {text.heroSubtitle}
               </span>
             </h1>
 
             <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto leading-relaxed">
-              Sail the Nile at sunset, walk among the pyramids at dawn — curated luxury experiences that blend history, culture, and comfort.
+              {text.heroText}
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -89,17 +90,10 @@ export default function EgyptHeroClient() {
                 href="/tours"
                 className="inline-flex min-h-12 items-center gap-3 rounded-full bg-red-600 px-12 py-4 font-semibold text-white shadow-2xl transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-300/50"
               >
-                <span>Explore Egypt</span>
-                <ArrowRight size={18} />
+                <span>{text.explore}</span>
+                <ArrowRight size={18} className="rtl:rotate-180" />
               </Link>
 
-              <Link
-                href="/egypt-video"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-black/45 border border-white/10 text-white font-medium shadow backdrop-blur-sm hover:bg-black/30 transition"
-              >
-                <Play size={16} />
-                <span>Watch Video</span>
-              </Link>
             </div>
           </motion.div>
         </div>
@@ -107,7 +101,7 @@ export default function EgyptHeroClient() {
 
       <noscript>
         <div className="absolute inset-0">
-          <Image src="/hero3.jpg" alt="Pyramids of Egypt" fill className="object-cover" />
+          <Image src="/hero3.jpg" alt={text.heroImageAlt} fill className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
         </div>
       </noscript>

@@ -1,5 +1,6 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
+import { notFoundTitle } from '@/lib/i18n/notFoundTitle';
 import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 import { decideForSegment } from '@/lib/content/resolveContentBySlug';
 import { legacyTenantTourUrl } from '@/lib/content/legacyTenantTourRedirect';
@@ -20,9 +21,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   requireRouteLocale(locale);
   const decision = await decideForSegment(slug, SEGMENT, locale);
   if (decision.action === 'render') {
-    return (await getContentMatchMetadata(decision.match, locale)) || { title: 'Not Found' };
+    return (await getContentMatchMetadata(decision.match, locale)) || { title: await notFoundTitle(locale) };
   }
-  return { title: 'Not Found' };
+  return { title: await notFoundTitle(locale) };
 }
 
 // Skip static generation at build time; render on-demand with ISR caching.

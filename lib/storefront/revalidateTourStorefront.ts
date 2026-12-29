@@ -27,9 +27,8 @@ export function revalidateStorefrontContent() {
     for (const [path, type] of STOREFRONT_ROOTS) {
       revalidatePath(path, type);
     }
-    revalidateTag('destination-pages', 'max');
+    revalidateTag('destination-pages', { expire: 0 });
     revalidateCategoryPages();
-    revalidateTag('tours-index', 'max');
     return true;
   } catch (error) {
     console.error('Storefront cache revalidation failed after durable write.', error);

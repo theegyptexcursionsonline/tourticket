@@ -100,9 +100,9 @@ describe('Month-2 SEO growth contracts', () => {
 
   it('keeps one semantic H1 on each priority static page', () => {
     const pages = [
-      ['app/[locale]/about/page.tsx', 'About Egypt Excursions Online'],
-      ['app/[locale]/careers/CareersClientPage.tsx', 'Join Our Team'],
-      ['app/[locale]/faqs/FAQsClientPage.tsx', 'Frequently Asked Questions'],
+      ['app/[locale]/about/page.tsx', '\\{text\\.title\\}'],
+      ['app/[locale]/careers/CareersClientPage.tsx', '\\{text\\.title\\}'],
+      ['app/[locale]/faqs/FAQsClientPage.tsx', '\\{text\\.title\\}'],
       ['app/[locale]/privacy/PrivacyClientPage.tsx', 'Privacy Policy'],
       ['app/[locale]/terms/TermsClientPage.tsx', 'Terms of Service'],
     ] as const;

@@ -6,6 +6,7 @@ import { ArrowLeft, CircleAlert, ExternalLink, ShieldCheck } from 'lucide-react'
 import AuthorityToolEmbed from '@/components/tools/AuthorityToolEmbed';
 import ToolIcon from '@/components/tools/ToolIcon';
 import { ToolsFooter, ToolsHeader } from '@/components/tools/ToolsChrome';
+import { pageText } from '@/lib/i18n/pageText';
 import { getAuthorityToolState } from '@/lib/tools/authority';
 import {
   STOREFRONT_TOOL_BRAND,
@@ -59,12 +60,12 @@ export default async function ToolPage({ params }: ToolPageProps) {
   const tool = getOfficialTool(toolId);
   if (!tool) notFound();
 
-  const state = await getAuthorityToolState(tool.id);
+  const [state, chrome] = await Promise.all([getAuthorityToolState(tool.id), pageText(locale, 'tools')]);
   const { name, logoUrl, accent } = STOREFRONT_TOOL_BRAND;
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <ToolsHeader name={name} logoUrl={logoUrl} accent={accent} locale={locale} />
+      <ToolsHeader name={name} logoUrl={logoUrl} accent={accent} locale={locale} text={chrome} />
 
       <main className="flex-grow">
         <div className="container mx-auto max-w-5xl px-4 py-8 sm:py-12">
@@ -161,7 +162,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
         </div>
       </main>
 
-      <ToolsFooter name={name} accent={accent} locale={locale} />
+      <ToolsFooter name={name} accent={accent} locale={locale} text={chrome} />
     </div>
   );
 }

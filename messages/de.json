@@ -35,7 +35,8 @@
     "askAISearch": "KI-Suche fragen",
     "trendingTours": "Beliebte Touren",
     "popularSearches": "Beliebte Suchen",
-    "searchResults": "Suchergebnisse"
+    "searchResults": "Suchergebnisse",
+    "blogPosts": "Blogartikel"
   },
   "currency": {
     "title": "Währung Auswählen"
@@ -80,7 +81,16 @@
     "readMore": "Mehr lesen",
     "showLess": "Weniger anzeigen",
     "somethingWentWrong": "Etwas ist schiefgelaufen",
-    "tryAgain": "Erneut versuchen"
+    "tryAgain": "Erneut versuchen",
+    "dismiss": "Hinweis schließen",
+    "close": "Schließen",
+    "open": "{name} öffnen",
+    "remove": "{name} entfernen",
+    "pageFailed": "Diese Seite konnte nicht geladen werden. Vielleicht ist das nur vorübergehend; bitte versuchen Sie es erneut.",
+    "errorId": "Fehlernummer: {id}",
+    "optionsShown": "{shown} von {total} Optionen",
+    "nothingFound": "Keine Ergebnisse gefunden",
+    "otherWords": "Versuchen Sie es mit anderen Suchbegriffen"
   },
   "price": {
     "perBooking": "pro Buchung",
@@ -240,7 +250,10 @@
     "previousMonth": "Vorheriger Monat",
     "nextMonth": "Nächster Monat",
     "loadingAvailability": "Verfügbarkeit wird geladen",
-    "closeDrawer": "Buchungsfenster schließen"
+    "closeDrawer": "Buchungsfenster schließen",
+    "noAddOns": "Für diese Buchungsoption gibt es keine Extras.",
+    "optionalExtras": "Optionale Extras",
+    "chosenExtras": "Gewählte Extras"
   },
   "offers": {
     "save": "Sparen Sie bis zu 20% bei Kombi-Deals und City-Passen!"
@@ -262,7 +275,9 @@
     "remove": "{title} aus den Favoriten entfernen",
     "added": "{title} wurde zu Ihren Favoriten hinzugefügt.",
     "removed": "{title} wurde aus Ihren Favoriten entfernt.",
-    "removeShort": "Entfernen"
+    "removeShort": "Entfernen",
+    "chooseOptions": "Buchungsoptionen wählen",
+    "chooseFirst": "Wählen Sie Datum, Uhrzeit und Option, um fortzufahren."
   },
   "footer": {
     "tagline": "Buchen Sie Ihr Abenteuer, überspringen Sie die Warteschlangen",
@@ -728,7 +743,8 @@
       "tourNotFound": "Tour nicht gefunden.",
       "serverWithStatus": "Serverfehler ({status})",
       "submitFailed": "Bewertung konnte nicht gesendet werden",
-      "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Bitte erneut versuchen."
+      "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Bitte erneut versuchen.",
+      "onlyCustomers": "Nur Gäste mit einer abgeschlossenen Buchung können eine Bewertung abgeben."
     },
     "defaults": {
       "title": "Tolles Erlebnis!"
@@ -1168,7 +1184,11 @@
       "faq": "FAQ"
     },
     "whatsIncluded": "Inklusive",
-    "whatsNotIncluded": "Nicht inklusive"
+    "whatsNotIncluded": "Nicht inklusive",
+    "breadcrumb": "Seitenpfad",
+    "viewImage": "Bild {index} ansehen",
+    "photoAlt": "Tourfoto {index}",
+    "mapOf": "Karte: {place}"
   },
   "routeMap": {
     "loading": "Routenkarte wird geladen …",
@@ -1183,7 +1203,11 @@
     "note": "Die nummerierten Stationen folgen dem Programm. Allgemeine Abhol-, See- und Bordstationen sind ungefähr; der genaue Abholort wird nach der Buchung bestätigt.",
     "gestureDesktop": "Strg + Scrollen zum Zoomen der Karte",
     "gestureMac": "⌘ + Scrollen zum Zoomen der Karte",
-    "gestureMobile": "Karte mit zwei Fingern bewegen"
+    "gestureMobile": "Karte mit zwei Fingern bewegen",
+    "region": "Interaktive Route mit {count} nummerierten Stationen",
+    "map": "Karte",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern"
   },
   "checkoutPickup": {
     "question": "Wo sollen wir Sie abholen?",

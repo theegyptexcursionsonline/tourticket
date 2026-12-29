@@ -8,7 +8,6 @@ import Footer from '@/components/Footer';
 import AttractionLandingPage from '@/components/AttractionLandingPage';
 import dbConnect from '@/lib/dbConnect';
 import AttractionPageModel from '@/lib/models/AttractionPage';
-import Category from '@/lib/models/Category';
 import {
   ATTRACTION_PAGE_LOCALIZED_FIELDS,
   resolveAttractionPageCards,
@@ -18,6 +17,7 @@ import { localizeParentPage, prefetchParentPage } from '@/lib/content/localizePa
 import { localizeEntityFields, localizeStructuredEntries } from '@/lib/i18n/contentLocalization';
 import { attractionPageStructuredFields } from '@/lib/i18n/translationFields';
 import { withoutTranslations } from '@/lib/content/storefrontTourPayload';
+import { joinOne, readCategoryNames } from '@/lib/content/taxonomyRead';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
@@ -27,15 +27,17 @@ type PageRecord = Record<string, unknown>;
 // The page's head and its body need the same record: one read per visit, never kept for the next.
 const readAttractionPage = cache(async (slug: string, locale: string) => {
   await dbConnect();
-  const page = await AttractionPageModel.findOne({
+  const names = readCategoryNames();
+  names.catch(() => undefined); // awaited below, with the page
+  const stored = await AttractionPageModel.findOne({
     slug,
     pageType: 'attraction',
     ...DEFAULT_TENANT_FILTER,
     ...PUBLIC_CONTENT_FILTER,
   })
-    .populate({ path: 'categoryId', model: Category, match: DEFAULT_TENANT_FILTER, select: 'name slug' })
     .lean();
-  if (!page) return null;
+  if (!stored) return null;
+  const page = { ...stored, categoryId: joinOne(await names, stored.categoryId) };
 
   const localized = localizeEntityFields(
     localizeStructuredEntries(JSON.parse(JSON.stringify(page)) as PageRecord, locale, attractionPageStructuredFields),

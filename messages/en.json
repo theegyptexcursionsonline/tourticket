@@ -35,7 +35,8 @@
     "askAISearch": "Ask AI Search",
     "trendingTours": "Trending tours",
     "popularSearches": "Popular searches",
-    "searchResults": "Search results"
+    "searchResults": "Search results",
+    "blogPosts": "Blog Posts"
   },
   "currency": {
     "title": "Select a Currency"
@@ -80,7 +81,16 @@
     "readMore": "Read More",
     "showLess": "Show Less",
     "somethingWentWrong": "Something went wrong",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "dismiss": "Dismiss notification",
+    "close": "Close",
+    "open": "Open {name}",
+    "remove": "Remove {name}",
+    "pageFailed": "We couldn't load this page. This might be a temporary issue — please try again.",
+    "errorId": "Error ID: {id}",
+    "optionsShown": "{shown} of {total} options",
+    "nothingFound": "No results found",
+    "otherWords": "Try adjusting your search terms"
   },
   "price": {
     "perBooking": "per booking",
@@ -240,7 +250,10 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "loadingAvailability": "Loading availability",
-    "closeDrawer": "Close booking drawer"
+    "closeDrawer": "Close booking drawer",
+    "noAddOns": "No add-ons are available for this booking option.",
+    "optionalExtras": "Optional extras",
+    "chosenExtras": "Tour Enhancements"
   },
   "offers": {
     "save": "Save up to 20% on combi deals and city passes!"
@@ -262,7 +275,9 @@
     "remove": "Remove {title} from favorites",
     "added": "{title} was added to your favorites.",
     "removed": "{title} was removed from your favorites.",
-    "removeShort": "Remove"
+    "removeShort": "Remove",
+    "chooseOptions": "Choose booking options",
+    "chooseFirst": "Choose a date, time and option to continue."
   },
   "footer": {
     "tagline": "Book your adventure, skip the lines",
@@ -728,7 +743,8 @@
       "tourNotFound": "Tour not found.",
       "serverWithStatus": "Server error ({status})",
       "submitFailed": "Failed to submit review",
-      "unexpected": "An unexpected error occurred. Please try again."
+      "unexpected": "An unexpected error occurred. Please try again.",
+      "onlyCustomers": "Only customers with a completed booking can leave a review."
     },
     "defaults": {
       "title": "Great experience!"
@@ -1168,7 +1184,11 @@
       "faq": "FAQ"
     },
     "whatsIncluded": "What’s included",
-    "whatsNotIncluded": "What’s not included"
+    "whatsNotIncluded": "What’s not included",
+    "breadcrumb": "Breadcrumb",
+    "viewImage": "View image {index}",
+    "photoAlt": "Tour image {index}",
+    "mapOf": "Map of {place}"
   },
   "routeMap": {
     "loading": "Loading route map…",
@@ -1183,7 +1203,11 @@
     "note": "Numbered stages follow the itinerary order. Generic pickup, sea and onboard stages are approximate; exact pickup is confirmed after booking.",
     "gestureDesktop": "Use Ctrl + scroll to zoom the map",
     "gestureMac": "Use ⌘ + scroll to zoom the map",
-    "gestureMobile": "Use two fingers to move the map"
+    "gestureMobile": "Use two fingers to move the map",
+    "region": "Interactive tour route with {count} numbered stages",
+    "map": "Map",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
   },
   "checkoutPickup": {
     "question": "Where should we pick you up?",

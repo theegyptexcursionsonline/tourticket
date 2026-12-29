@@ -3162,7 +3162,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
             <p className="text-gray-600 mb-6">{t('booking.enhanceDescription')}</p>
             <div className="space-y-5 sm:space-y-6">
               {availableAddOnGroups.map((group) => (
-                <section key={group.key} className="space-y-4" aria-label={group.title || 'Optional extras'}>
+                <section key={group.key} className="space-y-4" aria-label={group.title || t('booking.optionalExtras')}>
                   {group.title && (
                     <div className="flex items-center gap-3">
                       <div className="h-px flex-1 bg-slate-200" />
@@ -3183,7 +3183,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
               ))}
               {availableAddOns.length === 0 && (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-600">
-                  No add-ons are available for this booking option.
+                  {t('booking.noAddOns')}
                 </div>
               )}
             </div>
@@ -3216,7 +3216,7 @@ const BookingSidebar: React.FC<BookingSidebarProps> = ({ isOpen, onClose, tour, 
               <div className="bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 rounded-2xl p-4 sm:p-6">
                 <h3 className="text-lg font-bold text-purple-900 mb-4 flex items-center gap-2">
                   <Sparkles size={20} className="text-purple-600" />
-                  Tour Enhancements
+                  {t('booking.chosenExtras')}
                 </h3>
                 <div className="space-y-3">
                   {Object.entries(bookingData.selectedAddOns).map(([addOnId, quantity]) => {

@@ -159,7 +159,7 @@ const InterestCard = ({ interest }: { interest: Interest }) => {
   return (
     <Link
       href={linkUrl}
-      aria-label={`Open ${interest.name}`}
+      aria-label={interest.name}
       className="group relative block overflow-hidden rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1"
     >
       {/* Image Container */}

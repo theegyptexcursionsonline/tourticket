@@ -1,3 +1,4 @@
+import germanTexts from '@/content/pages/de.json';
 import { cleanup, render, screen } from '@testing-library/react';
 
 import ToolsIndexPage, { generateMetadata as generateCatalogMetadata } from '@/app/[locale]/tools/page';
@@ -11,6 +12,7 @@ import {
   type OfficialToolId,
 } from '@/lib/tools/catalog';
 
+const german = germanTexts.tools;
 const mockGetAuthorityToolState = jest.fn();
 
 jest.mock('@/lib/tools/authority', () => ({
@@ -43,21 +45,23 @@ describe('localized Authority tools storefront pages', () => {
     delete process.env.AUTHORITY_PUBLISHER_TOKEN;
   });
 
-  it('keeps the English-only tools catalogue on its canonical customer URLs', async () => {
+  it('shows the tools catalogue in the page language, on addresses that exist', async () => {
     const { container } = render(
       await ToolsIndexPage({ params: Promise.resolve({ locale: 'de' }) }),
     );
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Free tools for a better Egypt trip');
-    expect(screen.getByText('15 planning tools')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(german.title);
+    expect(screen.getByText(german.badge)).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(15);
 
     for (const tool of OFFICIAL_TOOLS) {
-      const href = customerToolHref('en', tool);
+      const href = customerToolHref('de', tool);
       const link = container.querySelector(`a[href="${href}"]`);
       expect(link).toBeInTheDocument();
-      expect(link).toHaveTextContent(tool.name);
-      expect(link).toHaveAttribute('href', customerToolHref('en', tool));
+      expect(link).toHaveTextContent(german.list[tool.id].name);
+      // The tools on the other host are English only: the card says so before it is opened.
+      if (href.startsWith(AUTHORITY_PUBLIC_ORIGIN)) expect(link).toHaveTextContent(german.inEnglish);
+      else expect(link).not.toHaveTextContent(german.inEnglish);
     }
 
     expect(container.querySelector('a[href="/de/tools/packing-list"]')).not.toBeInTheDocument();
@@ -69,7 +73,7 @@ describe('localized Authority tools storefront pages', () => {
     expect(schema.itemListElement).toHaveLength(15);
     expect(
       schema.itemListElement.map((item: { url: string }) => item.url),
-    ).toEqual(OFFICIAL_TOOLS.map((tool) => absoluteToolUrl('en', tool.id)));
+    ).toEqual(OFFICIAL_TOOLS.map((tool) => absoluteToolUrl('de', tool.id)));
     expect(
       schema.itemListElement.every(
         (item: { url: string }) => !/\/embed\/[a-z-]+\.html(?:[?#]|$)/.test(item.url),
@@ -121,13 +125,16 @@ describe('localized Authority tools storefront pages', () => {
     expect(unavailable.container.querySelector('script[type="application/ld+json"]')).toBeNull();
   });
 
-  it('keeps the English-only catalog canonical and noindexes dynamic tool routes', async () => {
+  it('gives the catalog its own address per language and noindexes dynamic tool routes', async () => {
     const catalogEn = await generateCatalogMetadata({ params: Promise.resolve({ locale: 'en' }) });
     const visaDe = await generateToolMetadata({
       params: Promise.resolve({ locale: 'de', tool: 'visa-checker' }),
     });
 
     expect(catalogEn.alternates?.canonical).toBe(`${STOREFRONT_TOOL_BRAND.origin}/tools`);
+    const catalogDe = await generateCatalogMetadata({ params: Promise.resolve({ locale: 'de' }) });
+    expect(catalogDe.alternates?.canonical).toBe(`${STOREFRONT_TOOL_BRAND.origin}/de/tools`);
+    expect(catalogDe.title).toBe(german.metaTitle);
     expect(visaDe.alternates).toBeUndefined();
     expect(visaDe.robots).toEqual({ index: false, follow: false });
   });

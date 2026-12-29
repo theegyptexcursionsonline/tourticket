@@ -12,9 +12,10 @@ describe('storefront cache revalidation', () => {
     expect(revalidateStorefrontContent()).toBe(true);
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
     expect(revalidatePath).toHaveBeenCalledWith('/[locale]', 'layout');
-    expect(revalidateTag).toHaveBeenCalledWith('destination-pages', 'max');
+    expect(revalidateTag).toHaveBeenCalledWith('destination-pages', { expire: 0 });
     expect(revalidateTag).toHaveBeenCalledWith('category-pages', { expire: 0 });
-    expect(revalidateTag).toHaveBeenCalledWith('tours-index', 'max');
+    // Nothing may be shown once more after the save.
+    expect(jest.mocked(revalidateTag).mock.calls.every(([, how]) => typeof how === 'object' && how?.expire === 0)).toBe(true);
   });
 
   it('does not fail a completed content write when cache purging throws', () => {

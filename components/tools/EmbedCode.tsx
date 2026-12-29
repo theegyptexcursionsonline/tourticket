@@ -7,8 +7,9 @@
 
 import React, { useState } from 'react';
 import { Copy, Check, Code2 } from 'lucide-react';
+import type { PageTexts } from '@/lib/i18n/pageText';
 
-export default function EmbedCode({ snippet, accent = '#E05D1A' }: { snippet: string; accent?: string }) {
+export default function EmbedCode({ snippet, text, accent = '#E05D1A' }: { snippet: string; text: PageTexts['embed']; accent?: string }) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -28,16 +29,16 @@ export default function EmbedCode({ snippet, accent = '#E05D1A' }: { snippet: st
           <Code2 className="w-5 h-5" />
         </span>
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Put this tool on your website — free</h2>
+          <h2 className="text-xl font-bold text-slate-900">{text.title}</h2>
           <p className="text-sm text-slate-600 mt-1">
-            One line of code. Works on WordPress, Wix, Squarespace or plain HTML — in an article or a sidebar.
+            {text.text}
           </p>
         </div>
       </div>
 
       <div className="bg-slate-900">
         <div className="flex items-center justify-between px-5 pt-3">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Embed code</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{text.code}</span>
           <button
             type="button"
             onClick={copy}
@@ -45,10 +46,10 @@ export default function EmbedCode({ snippet, accent = '#E05D1A' }: { snippet: st
             style={{ backgroundColor: copied ? '#059669' : accent }}
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied!' : 'Copy code'}
+            {copied ? text.copied : text.copy}
           </button>
         </div>
-        <div className="overflow-x-auto px-5 pb-4 pt-2">
+        <div dir="ltr" className="overflow-x-auto px-5 pb-4 pt-2">
           <code className="block w-max font-mono text-[13px] leading-relaxed text-emerald-300 whitespace-pre">
             {snippet}
           </code>
@@ -58,20 +59,20 @@ export default function EmbedCode({ snippet, accent = '#E05D1A' }: { snippet: st
       <ol className="px-6 py-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-slate-700">
         <li className="flex gap-2.5">
           <span className="font-bold" style={{ color: accent }}>1.</span>
-          Copy the code above.
+          {text.step1}
         </li>
         <li className="flex gap-2.5">
           <span className="font-bold" style={{ color: accent }}>2.</span>
-          Paste it where the calculator should appear — in your article or sidebar.
+          {text.step2}
         </li>
         <li className="flex gap-2.5">
           <span className="font-bold" style={{ color: accent }}>3.</span>
-          Done. Prices and features update automatically — nothing to maintain.
+          {text.step3}
         </li>
       </ol>
 
       <p className="px-6 pb-5 text-xs text-slate-400">
-        The widget shows a small “Free tool by …” credit line. No signup, no tracking of your visitors.
+        {text.credit}
       </p>
     </section>
   );

@@ -1,5 +1,6 @@
 import React from 'react';
 
+import type { PageTexts } from '@/lib/i18n/pageText';
 import { serializeJsonLd } from '@/lib/security/serializeJsonLd';
 import {
   OFFICIAL_TOOLS,
@@ -17,18 +18,18 @@ function JsonLd({ value }: { value: Record<string, unknown> }) {
   );
 }
 
-export function ToolsCatalogStructuredData({ locale }: { locale: string }) {
+export function ToolsCatalogStructuredData({ locale, text }: { locale: string; text: PageTexts['tools'] }) {
   return (
     <JsonLd
       value={{
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: 'Free Egypt travel planning tools',
+        name: text.title,
         numberOfItems: OFFICIAL_TOOLS.length,
         itemListElement: OFFICIAL_TOOLS.map((tool, index) => ({
           '@type': 'ListItem',
           position: index + 1,
-          name: tool.name,
+          name: text.list[tool.id].name,
           url: absoluteToolUrl(locale, tool.id),
         })),
       }}

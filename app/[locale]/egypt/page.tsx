@@ -16,7 +16,14 @@ import EgyptToursClient from './EgyptToursClient';
 import { attractionPagePath, contentPath } from '@/lib/content/contentUrl';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import type { Metadata } from 'next';
-import { englishOnlyMetadataAlternates } from '@/lib/i18n/seoAlternates';
+import { metadataAlternates } from '@/lib/i18n/seoAlternates';
+import { pageText } from '@/lib/i18n/pageText';
+import { requireRouteLocale } from '@/lib/i18n/routeLocale';
+import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
+import { localizeAttractionTours } from '@/lib/attractionPages/pageContent';
+import { attractionTourSelect, spokenFields, toAttractionTourPayload, withSharedPlaces } from '@/lib/content/storefrontTourPayload';
+import { publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
+import DestinationModel from '@/lib/models/Destination';
 
 interface EgyptAttractionSummary {
   _id: string;
@@ -37,57 +44,40 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  await params;
-  const title = 'Egypt Tours & Experiences | Egypt Excursions Online';
-  const description = 'Explore tours, attractions, and travel experiences across Egypt.';
+  const { locale } = await params;
+  requireRouteLocale(locale);
+  const { metaTitle: title, metaDescription: description } = await pageText(locale, 'egypt');
   return {
     title,
     description,
     openGraph: { title, description, type: 'website' },
-    alternates: englishOnlyMetadataAlternates('/egypt'),
+    alternates: metadataAlternates(locale, '/egypt'),
   };
 }
 
-/* ---------- Page Data ---------- */
-const FEATURES = [
-  'Sunset Nile cruises & private felucca rides',
-  'Guided pyramid tours with expert Egyptologists',
-  'Authentic cultural experiences & local cuisine',
-  'Luxury & boutique accommodation options',
-  'Private photography sessions at sunrise',
-  'VIP concierge & customizable itineraries'
-];
-
-const GALLERY = [
-  { src: '/pyramid.png', alt: 'Pyramids at sunrise' },
-  { src: '/pyramid3.png', alt: 'Traditional felucca on the Nile' },
-  { src: '/pyramid2.png', alt: 'Temple silhouette at twilight' },
-  { src: '/image.png', alt: 'Local market and cultural scene' }
-];
-
-const FAQS = [
-  { q: 'How long are the experiences?', a: 'Typical experiences are 1–3 days depending on the package; custom itineraries can be arranged.' },
-  { q: 'Are pickups included?', a: 'Some plans include transfers — check the package details or contact our concierge for tailored transport.' },
-  { q: 'Is this family friendly?', a: 'Yes — we offer family-friendly packages with activities suitable for children and seniors.' }
-];
+const GALLERY = ['/pyramid.png', '/pyramid3.png', '/pyramid2.png', '/image.png'];
 
 /* ---------- Server-side Data Fetching ---------- */
-async function fetchTours(): Promise<Tour[]> {
+async function fetchTours(locale: string): Promise<Tour[]> {
   return readForKeptPage('the trips of /egypt', async () => {
     await dbConnect();
 
     const tours = await TourModel.find({ isPublished: true, archivedAt: null, ...DEFAULT_TENANT_FILTER })
       .sort({ createdAt: -1 })
       .limit(12)
-      .lean()
-      .exec();
+      .select(attractionTourSelect(locale))
+      .populate([
+        { ...publicPlace(`name slug ${spokenFields(locale, ['name'])}`), model: DestinationModel },
+        { ...publicKinds(`name slug ${spokenFields(locale, ['name'])}`), model: CategoryModel },
+      ])
+      .lean<Record<string, unknown>[]>();
 
-    // Convert MongoDB documents to plain objects
-    return JSON.parse(JSON.stringify(tours));
+    // The cards in the page's language, and nothing the cards do not show.
+    return withSharedPlaces(JSON.parse(JSON.stringify(localizeAttractionTours(tours, locale).map(toAttractionTourPayload)))) as unknown as Tour[];
   }, []);
 }
 
-async function fetchCategories(): Promise<Category[]> {
+async function fetchCategories(locale: string): Promise<Category[]> {
   return readForKeptPage('the categories of /egypt', async () => {
     await dbConnect();
 
@@ -97,6 +87,7 @@ async function fetchCategories(): Promise<Category[]> {
       ...DEFAULT_TENANT_FILTER,
     })
       .sort({ order: 1, name: 1 })
+      .select(`name slug urlType parentPage heroImage isPublished ${spokenFields(locale, ['name'])}`)
       .lean()
       .exec();
 
@@ -107,7 +98,7 @@ async function fetchCategories(): Promise<Category[]> {
     ]);
     const countByCategory = new Map(categoryCounts.map((row) => [String(row._id), row.tourCount]));
     const categoriesWithCounts = categories.map((category) => ({
-      ...category,
+      ...localizeEntityFields(category as unknown as Record<string, unknown>, locale, ['name']),
       tourCount: countByCategory.get(String(category._id)) || 0,
     }));
 
@@ -123,7 +114,7 @@ async function fetchCategories(): Promise<Category[]> {
   }, []);
 }
 
-async function fetchAttractions(): Promise<EgyptAttractionSummary[]> {
+async function fetchAttractions(locale: string): Promise<EgyptAttractionSummary[]> {
   return readForKeptPage('the attractions of /egypt', async () => {
     await dbConnect();
     const pages = await AttractionPageModel.find({
@@ -132,24 +123,27 @@ async function fetchAttractions(): Promise<EgyptAttractionSummary[]> {
       archivedAt: null,
       ...DEFAULT_TENANT_FILTER,
     })
-      .select('_id title slug description heroImage urlType parentPage featured')
+      .select(`_id title slug description heroImage urlType parentPage featured ${spokenFields(locale, ['title', 'description'])}`)
       .sort({ featured: -1, updatedAt: -1, title: 1 })
       .limit(24)
       .lean();
 
-    return (JSON.parse(JSON.stringify(pages)) as EgyptAttractionSummary[])
+    return (JSON.parse(JSON.stringify(pages.map((page) => localizeEntityFields(page as unknown as Record<string, unknown>, locale, ['title', 'description'])))) as EgyptAttractionSummary[])
       .filter((page) => Boolean(page.heroImage))
       .slice(0, 8);
   }, []);
 }
 
 /* ---------- Server Component (Main Page) ---------- */
-export default async function AboutEgyptLanding() {
+export default async function AboutEgyptLanding({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  requireRouteLocale(locale);
   // Fetch data in parallel on the server
-  const [tours, categories, attractions] = await Promise.all([
-    fetchTours(),
-    fetchCategories(),
-    fetchAttractions(),
+  const [tours, categories, attractions, text] = await Promise.all([
+    fetchTours(locale),
+    fetchCategories(locale),
+    fetchAttractions(locale),
+    pageText(locale, 'egypt'),
   ]);
 
   return (
@@ -158,23 +152,23 @@ export default async function AboutEgyptLanding() {
 
       <main className="bg-white text-gray-800">
         {/* Hero - Client Component for interactivity */}
-        <EgyptHeroClient />
+        <EgyptHeroClient text={text} />
 
         {/* Vision */}
         <section className="py-20">
           <div className="max-w-7xl mx-auto px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">Our Vision</h2>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">{text.visionTitle}</h2>
               <p className="text-lg text-gray-600 mb-4 leading-relaxed">
-                We craft travel experiences that combine the grandeur of Egypt&apos;s ancient wonders with modern comforts and curated local encounters.
+                {text.vision1}
               </p>
               <p className="text-lg text-gray-600 leading-relaxed">
-                From private Nile cruises to exclusive after-hours temple access, our team builds tailored journeys that become lifelong memories.
+                {text.vision2}
               </p>
             </div>
 
             <div className="w-full h-80 relative rounded-2xl overflow-hidden shadow-xl">
-              <Image src="/pyramid2.jpg" alt="Pyramids of Giza" fill className="object-cover" />
+              <Image src="/pyramid2.jpg" alt={text.visionImageAlt} fill className="object-cover" />
             </div>
           </div>
         </section>
@@ -183,12 +177,12 @@ export default async function AboutEgyptLanding() {
         <section className="py-20 bg-gray-50">
           <div className="max-w-6xl mx-auto px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">What to Expect</h2>
-              <p className="text-lg text-gray-600">Experiences designed for curious travelers and discerning guests.</p>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">{text.expectTitle}</h2>
+              <p className="text-lg text-gray-600">{text.expectText}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {FEATURES.map((f, i) => (
+              {text.features.map((f, i) => (
                 <div
                   key={i}
                   className="flex items-start gap-4 bg-white p-6 rounded-xl shadow-md"
@@ -209,19 +203,19 @@ export default async function AboutEgyptLanding() {
         <section className="py-20">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Step Inside</h2>
-              <p className="text-gray-600">Moments from curated experiences — sunrise, sunset and in-between.</p>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">{text.galleryTitle}</h2>
+              <p className="text-gray-600">{text.galleryText}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {GALLERY.map((img, idx) => (
+              {GALLERY.map((src, idx) => (
                 <div
                   key={idx}
                   className="w-full h-64 relative rounded-xl overflow-hidden shadow-lg"
                 >
                   <Image
-                    src={img.src}
-                    alt={img.alt}
+                    src={src}
+                    alt={text.gallery[idx]}
                     fill
                     className="object-cover hover:scale-105 transition-transform duration-300"
                   />
@@ -235,8 +229,8 @@ export default async function AboutEgyptLanding() {
         <section className="py-20 bg-gradient-to-b from-white to-gray-50">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Explore by Category</h2>
-              <p className="text-gray-600 text-lg">Find the perfect experience tailored to your interests.</p>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">{text.categoriesTitle}</h2>
+              <p className="text-gray-600 text-lg">{text.categoriesText}</p>
             </div>
 
             {categories.length > 0 ? (
@@ -260,7 +254,7 @@ export default async function AboutEgyptLanding() {
                         {category.name}
                       </h3>
                       <p className="mt-1 text-sm font-medium text-slate-200">
-                        {category.tourCount || 0} {category.tourCount === 1 ? 'tour' : 'tours'}
+                        {category.tourCount || 0} {category.tourCount === 1 ? text.tour : text.tours}
                       </p>
                     </div>
                   </Link>
@@ -268,7 +262,7 @@ export default async function AboutEgyptLanding() {
               </div>
             ) : (
               <div className="text-center py-12">
-                <p className="text-gray-500">No categories available at the moment.</p>
+                <p className="text-gray-500">{text.categoriesNone}</p>
               </div>
             )}
           </div>
@@ -278,8 +272,8 @@ export default async function AboutEgyptLanding() {
           <section className="bg-white py-20">
             <div className="mx-auto max-w-7xl px-6 lg:px-8">
               <div className="mb-12 text-center">
-                <h2 className="text-3xl font-bold text-gray-900 md:text-4xl">Discover Top Attractions</h2>
-                <p className="mt-4 text-lg text-gray-600">Explore Egypt&apos;s landmark cities, coastlines, and cultural highlights.</p>
+                <h2 className="text-3xl font-bold text-gray-900 md:text-4xl">{text.attractionsTitle}</h2>
+                <p className="mt-4 text-lg text-gray-600">{text.attractionsText}</p>
               </div>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {attractions.map((attraction) => (
@@ -312,12 +306,12 @@ export default async function AboutEgyptLanding() {
         <section id="tours" className="scroll-mt-24 bg-white py-20">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Featured Tours & Experiences</h2>
-              <p className="text-gray-600 text-lg">Discover authentic Egyptian experiences curated for you.</p>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">{text.toursTitle}</h2>
+              <p className="text-gray-600 text-lg">{text.toursText}</p>
             </div>
 
             {/* Client Component for Tours with Booking Interaction */}
-            <EgyptToursClient tours={tours} />
+            <EgyptToursClient tours={tours} text={text} />
           </div>
         </section>
 
@@ -325,12 +319,12 @@ export default async function AboutEgyptLanding() {
         <section className="py-20">
           <div className="max-w-4xl mx-auto px-6 lg:px-8">
             <div className="text-center mb-8">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900">FAQ</h2>
-              <p className="text-gray-600">Common questions answered</p>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900">{text.faqTitle}</h2>
+              <p className="text-gray-600">{text.faqText}</p>
             </div>
 
             <div className="space-y-4">
-              {FAQS.map((f, i) => (
+              {text.faq.map((f, i) => (
                 <details key={i} className="bg-white rounded-xl p-5 shadow-md">
                   <summary className="cursor-pointer text-lg font-medium text-gray-800 list-none">
                     {f.q}
@@ -346,18 +340,18 @@ export default async function AboutEgyptLanding() {
         <section className="py-20" style={{ backgroundColor: '#2147F3' }}>
           <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
             <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight sm:text-4xl text-amber-300 mb-4">
-              Ready for a Timeless Adventure?
+              {text.ctaTitle}
             </h2>
             <p className="text-amber-100 mb-8">
-              Book now to secure your dates. Our team will tailor an experience to your wishes.
+              {text.ctaText}
             </p>
             <div>
               <Link
-                href="/experience/egypt-booking"
+                href="/tours"
                 className="inline-block font-bold py-4 px-10 rounded-full text-lg hover:opacity-95 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-xl"
                 style={{ color: '#2147F3', backgroundColor: '#FFED4F' }}
               >
-                Book Your Experience
+                {text.ctaButton}
               </Link>
             </div>
           </div>

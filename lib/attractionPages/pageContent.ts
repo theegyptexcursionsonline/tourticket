@@ -15,6 +15,7 @@ import { localizeEntityFields } from '@/lib/i18n/contentLocalization';
 import { localizeTour } from '@/lib/i18n/localizeTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER, publicKinds, publicPlace } from '@/lib/content/publicContentFilter';
+import { isPublicRecord, joinMany, joinOne, readCardNames, readCitySlugs } from '@/lib/content/taxonomyRead';
 
 export const ATTRACTION_PAGE_LOCALIZED_FIELDS = [
   'title',
@@ -32,16 +33,25 @@ export const ATTRACTION_PAGE_LOCALIZED_FIELDS = [
 
 type LeanRecord = Record<string, unknown>;
 
-/** For the cards of a page with the names in its language; without one as the public API gives them. */
-const cardReferences = (locale?: string) => (locale
-  ? [
-    { ...publicPlace(`name slug ${spokenFields(locale, ['name'])}`), model: Destination },
-    { ...publicKinds(`name slug ${spokenFields(locale, ['name'])}`), model: Category },
-  ]
-  : [
-    { ...publicPlace('name slug country image description'), model: Destination },
-    { ...publicKinds('name slug'), model: Category },
-  ]);
+/** For the public API; the pages join the names themselves (joinCardNames). */
+const apiReferences = [
+  { ...publicPlace('name slug country image description'), model: Destination },
+  { ...publicKinds('name slug'), model: Category },
+];
+
+/**
+ * What `populate(publicPlace, publicKinds)` gives, from the lists read beside the trips: a
+ * populate is one more wait for a database that is 0.12 s away. A withdrawn place is no place.
+ */
+function joinCardNames<T extends LeanRecord>(tours: T[], names: Awaited<ReturnType<typeof readCardNames>>): T[] {
+  return tours.map((tour) => ({
+    ...tour,
+    destination: joinOne(names.destinations, tour.destination, isPublicRecord),
+    category: Array.isArray(tour.category)
+      ? joinMany(names.categories, tour.category, isPublicRecord)
+      : joinOne(names.categories, tour.category, isPublicRecord),
+  }));
+}
 
 /**
  * Trip cards on attraction and catalogue pages in the visitor's language
@@ -89,21 +99,27 @@ interface PageLike {
  * `fields` keeps the read to what the caller sends on; empty reads whole records.
  */
 export async function resolveAttractionPageTours(page: PageLike, fields = '', locale?: string) {
-  const references = cardReferences(locale);
   await dbConnect();
+  const names = locale ? readCardNames(locale) : null;
+  names?.catch(() => undefined); // awaited below, with the trips
+  type Read = { select: (fields: string) => Read; populate: (references: unknown) => Read; lean: () => Promise<unknown> };
+  const cards = async (query: unknown): Promise<LeanRecord[]> => {
+    const read = (query as Read).select(fields);
+    if (!names) return await read.populate(apiReferences).lean() as LeanRecord[];
+    const [tours, known] = await Promise.all([read.lean() as Promise<LeanRecord[]>, names]);
+    return joinCardNames(tours, known);
+  };
 
   const curatedIds = (page.linkedTourIds || []).filter((id) => Types.ObjectId.isValid(String(id)));
   if (curatedIds.length > 0) {
-    const curated = await Tour.find({
+    const curated = await cards(Tour.find({
       _id: { $in: curatedIds },
       isPublished: true,
       ...DEFAULT_TENANT_FILTER,
-    })
-      .select(fields).populate(references)
-      .lean();
+    }));
     const order = new Map(curatedIds.map((id, index) => [String(id), index]));
     curated.sort((a, b) => (order.get(String(a._id)) ?? 0) - (order.get(String(b._id)) ?? 0));
-    return { tours: curated as unknown as LeanRecord[], totalTours: curated.length };
+    return { tours: curated, totalTours: curated.length };
   }
 
   if (page.pageType === 'category' && page.categoryId) {
@@ -121,10 +137,10 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '', lo
       ],
     };
     const [tours, totalTours] = await Promise.all([
-      Tour.find(filter).select(fields).populate(references).sort(TOUR_SORT).limit(60).lean(),
+      cards(Tour.find(filter).sort(TOUR_SORT).limit(60)),
       Tour.countDocuments(filter),
     ]);
-    return { tours: tours as unknown as LeanRecord[], totalTours };
+    return { tours, totalTours };
   }
 
   // Attraction pages: tours that reference this page directly.
@@ -133,14 +149,11 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '', lo
     isPublished: true,
     ...DEFAULT_TENANT_FILTER,
   };
-  const direct = await Tour.find(directFilter)
-    .select(fields).populate(references)
-    .sort(TOUR_SORT)
-    .limit(60)
-    .lean();
+  const direct = await cards(Tour.find(directFilter).sort(TOUR_SORT).limit(60));
   if (direct.length > 0) {
-    const totalTours = await Tour.countDocuments(directFilter);
-    return { tours: direct as unknown as LeanRecord[], totalTours };
+    // Fewer than the limit is all there are: no need to go back and count.
+    const totalTours = direct.length < 60 ? direct.length : await Tour.countDocuments(directFilter);
+    return { tours: direct, totalTours };
   }
 
   // Keyword fallback.
@@ -157,29 +170,25 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '', lo
     }
   }
   if (searchQueries.length > 0) {
-    const matched = await Tour.find({
+    const matched = await cards(Tour.find({
       $and: [{ isPublished: true }, DEFAULT_TENANT_FILTER, { $or: searchQueries }],
     })
-      .select(fields).populate(references)
       .sort(TOUR_SORT)
-      .limit(50)
-      .lean();
+      .limit(50));
     if (matched.length > 0) {
-      return { tours: matched as unknown as LeanRecord[], totalTours: matched.length };
+      return { tours: matched, totalTours: matched.length };
     }
   }
 
   // Featured fallback so the page never renders empty.
-  const featured = await Tour.find({
+  const featured = await cards(Tour.find({
     isPublished: true,
     isFeatured: true,
     ...DEFAULT_TENANT_FILTER,
   })
-    .select(fields).populate(references)
     .sort({ rating: -1, bookings: -1 })
-    .limit(20)
-    .lean();
-  return { tours: featured as unknown as LeanRecord[], totalTours: featured.length };
+    .limit(20));
+  return { tours: featured, totalTours: featured.length };
 }
 
 export interface LinkedPageCard {
@@ -206,7 +215,8 @@ export async function resolveLinkedPageCards(page: {
   const categoryIds = (page.linkedCategoryIds || []).filter((id) => Types.ObjectId.isValid(String(id)));
   if (pageIds.length === 0 && categoryIds.length === 0) return [];
 
-  const [pages, categories] = await Promise.all([
+  const [cities, pages, categories] = await Promise.all([
+    readCitySlugs(),
     pageIds.length
       ? AttractionPage.find({
           ...DEFAULT_TENANT_FILTER,
@@ -214,7 +224,6 @@ export async function resolveLinkedPageCards(page: {
           _id: { $in: pageIds },
         })
           .select(`title slug description heroImage pageType urlType cityDestination parentPage ${spokenFields(locale, ['title', 'description'])}`)
-          .populate('cityDestination', 'slug')
           .lean()
       : [],
     categoryIds.length
@@ -224,7 +233,6 @@ export async function resolveLinkedPageCards(page: {
           _id: { $in: categoryIds },
         })
           .select(`name slug description heroImage urlType cityDestination parentPage ${spokenFields(locale, ['name', 'description'])}`)
-          .populate('cityDestination', 'slug')
           .lean()
       : [],
   ]);
@@ -242,7 +250,7 @@ export async function resolveLinkedPageCards(page: {
         String(doc.slug),
         doc.pageType as string | undefined,
         doc.urlType as string | undefined,
-        (doc.cityDestination as { slug?: string } | undefined)?.slug,
+        joinOne(cities, doc.cityDestination)?.slug,
         (doc.parentPage as { slug?: string } | undefined)?.slug,
       ),
       kind: 'page',
@@ -260,7 +268,7 @@ export async function resolveLinkedPageCards(page: {
         'category',
         String(doc.slug),
         doc.urlType as string | undefined,
-        (doc.cityDestination as { slug?: string } | undefined)?.slug,
+        joinOne(cities, doc.cityDestination)?.slug,
         (doc.parentPage as { slug?: string } | undefined)?.slug,
       ),
       kind: 'category',

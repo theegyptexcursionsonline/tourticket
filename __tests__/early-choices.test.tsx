@@ -16,7 +16,7 @@ const replace = jest.fn();
 const push = jest.fn();
 const router = { replace, push };
 let locale = 'en';
-jest.mock('next-intl', () => ({ useLocale: () => locale }));
+jest.mock('next-intl', () => ({ useLocale: () => locale, useTranslations: () => (key: string) => key }));
 jest.mock('@/i18n/routing', () => ({
   routing: { locales: ['en', 'ar', 'es', 'fr', 'de'], defaultLocale: 'en' },
   usePathname: () => '/tours',

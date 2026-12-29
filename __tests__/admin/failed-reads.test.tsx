@@ -34,7 +34,8 @@ import Dashboard from '@/app/admin/AdminDashboardClient';
 import EditTour from '@/app/admin/tours/edit/[slug]/page';
 import CategoryForm from '@/components/admin/CategoryForm';
 import AttractionPageForm from '@/components/admin/AttractionPageForm';
-import VerifyBooking from '@/app/[locale]/booking/verify/[reference]/page';
+import BookingCheckClient from '@/app/[locale]/booking/verify/[reference]/BookingCheckClient';
+import pageTexts from '@/content/pages/en.json';
 
 const failure = { ok: false, status: 500, json: async () => ({ success: false, error: 'No connection' }) };
 let answer: (url: string) => unknown;
@@ -105,7 +106,7 @@ it('availability: a month that could not be read is never drawn as one without a
 });
 
 it('a booking is "not found" only when the answer says so', async () => {
-  const first = render(<VerifyBooking />);
+  const first = render(<BookingCheckClient reference="EEO-1" text={pageTexts.check} />);
   await screen.findByText('Could Not Check This Booking');
   expect(document.body.textContent).not.toMatch(/Not Found/i);
   answer = () => ({ ok: false, status: 404, json: async () => ({}) });

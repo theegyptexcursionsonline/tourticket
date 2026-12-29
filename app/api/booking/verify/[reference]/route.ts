@@ -68,13 +68,14 @@ export async function GET(
     }
 
     // Transform booking data for frontend
-    const tour = booking.tour as unknown as PopulatedBookingTour;
+    // A trip that has since been removed must not make a real booking unreadable.
+    const tour = booking.tour as unknown as PopulatedBookingTour | null;
     const transformedBooking = {
       bookingReference: booking.bookingReference,
       tour: {
-        title: tour.title,
-        image: tour.image,
-        duration: tour.duration,
+        title: tour?.title ?? '',
+        image: tour?.image,
+        duration: tour?.duration,
       },
       date: booking.date,
       time: booking.time,

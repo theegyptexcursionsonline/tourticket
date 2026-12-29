@@ -19,9 +19,8 @@ export function revalidatePricingPaths() {
   if (process.env.NODE_ENV !== 'production' && process.env.REVENUEPILOT_SKIP_CACHE_REVALIDATION === 'true') return true;
   try {
     for (const [path, type] of PRICING_PATHS) revalidatePath(path, type);
-    revalidateTag('destination-pages', 'max');
+    revalidateTag('destination-pages', { expire: 0 });
     revalidateCategoryPages();
-    revalidateTag('tours-index', 'max');
     return true;
   } catch (error) {
     console.error('Pricing cache revalidation failed after durable write.', error);

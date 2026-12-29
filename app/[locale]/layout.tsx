@@ -13,6 +13,7 @@ import { NavDataProvider } from "@/contexts/NavDataContext";
 import { withoutTranslations } from "@/lib/content/storefrontTourPayload";
 import CartSidebar from "@/components/CartSidebar";
 import WishlistSidebar from "@/components/WishlistSidebar";
+import { pageText } from '@/lib/i18n/pageText';
 import AppToaster from '@/components/ui/AppToaster';
 import dbConnect from "@/lib/dbConnect";
 import { unstable_noStore as noStore } from 'next/cache';
@@ -69,7 +70,14 @@ const ROOT_METADATA: Metadata = {
 // This layout wraps public and private routes. Keep route-specific canonical
 // and hreflang metadata out of it so login/checkout/user pages cannot inherit
 // the homepage URL. The actual homepage owns its alternates in page.tsx.
-export const metadata: Metadata = ROOT_METADATA;
+// A page without a title of its own (the way back from the card page, a ticket check) still
+// shows one in the visitor's language.
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  if (locale === routing.defaultLocale) return ROOT_METADATA;
+  const text = await pageText(locale, 'site');
+  return { ...ROOT_METADATA, title: text.title, description: text.description };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -248,7 +256,7 @@ export default async function LocaleLayout({
                     {children}
                     <CartSidebar />
                     <WishlistSidebar />
-                    <AppToaster direction={dir} />
+                    <AppToaster direction={dir} dismissLabel={messages.common.dismiss} />
                     <EEOSearchConcierge />
                     <EEOVoiceConcierge />
                   </NavDataProvider>
