@@ -38,7 +38,7 @@ export const FALLBACK_CONFIG: TripCostConfig = {
     shoulder: { label: 'Shoulder (May & Sep)', mult: 1.0 },
     summer: { label: 'Summer (Jun–Aug)', mult: 0.85 },
   },
-  visaPerPerson: 25,
+  visaPerPerson: 30,
   flightAddon: 110,
   links: [{ name: 'Hurghada Excursions Online', url: 'https://hurghadaexcursionsonline.com' }],
   embedBase: 'https://egypt-excursionsonline.com',

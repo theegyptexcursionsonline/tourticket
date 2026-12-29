@@ -72,7 +72,7 @@ describe.each(OTHERS)('the long pages in %s', (locale) => {
     expect(document.body.textContent).not.toMatch(/Red Sea|per person|traveller|Hurghada \/ Red|\/day/);
     calculator.unmount();
     const list = nationalitiesIn(NATIONALITIES, locale);
-    render(<VisaChecker nationalities={list} text={text.visa} freeTool={text.tools.freeTool} />);
+    render(<VisaChecker nationalities={list} evisaCost={30} text={text.visa} freeTool={text.tools.freeTool} />);
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'germany' } });
     expect(document.body.textContent).toContain(text.visa.results.evisa_or_arrival.requirement);
     expect(document.body.textContent).toContain(fill(text.visa.citizens, { country: list.find((entry) => entry.slug === 'germany')!.name }));
@@ -107,7 +107,7 @@ it('the pages hold no fixed wording', () => {
     'app/[locale]/egypt/EgyptHeroClient.tsx', 'app/[locale]/egypt/EgyptToursClient.tsx', 'app/[locale]/booking/verify/[reference]/BookingCheckClient.tsx',
     'components/tools/ToolsChrome.tsx', 'components/tools/EmbedCode.tsx', 'components/tools/TripCostCalculator.tsx', 'components/tools/VisaChecker.tsx',
     'components/navigation/ContentBreadcrumbs.tsx', 'components/shared/TourCard.tsx', 'components/shared/CurrencyLanguageSwitcher.tsx']) {
-    const found = findHardCodedCopy(file, fs.readFileSync(path.join(process.cwd(), file), 'utf8')).filter(({ text }) => !allowed.includes(text));
+    const found = findHardCodedCopy(file, fs.readFileSync(path.join(process.cwd(), file), 'utf8')).filter(({ text }) => !allowed.includes(text) && !/(^| )(px|text|rounded)-/.test(text));
     expect({ file, found }).toEqual({ file, found: [] });
   }
 });

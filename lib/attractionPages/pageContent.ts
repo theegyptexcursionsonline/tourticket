@@ -149,13 +149,6 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '', lo
     isPublished: true,
     ...DEFAULT_TENANT_FILTER,
   };
-  const direct = await cards(Tour.find(directFilter).sort(TOUR_SORT).limit(60));
-  if (direct.length > 0) {
-    // Fewer than the limit is all there are: no need to go back and count.
-    const totalTours = direct.length < 60 ? direct.length : await Tour.countDocuments(directFilter);
-    return { tours: direct, totalTours };
-  }
-
   // Keyword fallback.
   const searchQueries: LeanRecord[] = [];
   if (page.title) {
@@ -169,25 +162,37 @@ export async function resolveAttractionPageTours(page: PageLike, fields = '', lo
       searchQueries.push({ title: { $regex: pattern } });
     }
   }
-  if (searchQueries.length > 0) {
-    const matched = await cards(Tour.find({
+  // Asked for together: more than half of these pages have no trip of their own, and one
+  // question after the other made them wait for the database three times.
+  const directCards = cards(Tour.find(directFilter).sort(TOUR_SORT).limit(60));
+  const matchedCards = searchQueries.length > 0
+    ? cards(Tour.find({
       $and: [{ isPublished: true }, DEFAULT_TENANT_FILTER, { $or: searchQueries }],
     })
       .sort(TOUR_SORT)
-      .limit(50));
-    if (matched.length > 0) {
-      return { tours: matched, totalTours: matched.length };
-    }
-  }
-
+      .limit(50))
+    : Promise.resolve([]);
   // Featured fallback so the page never renders empty.
-  const featured = await cards(Tour.find({
+  const featuredCards = cards(Tour.find({
     isPublished: true,
     isFeatured: true,
     ...DEFAULT_TENANT_FILTER,
   })
     .sort({ rating: -1, bookings: -1 })
     .limit(20));
+  // Each is awaited only when the one before it is empty; a failure then still counts.
+  matchedCards.catch(() => undefined);
+  featuredCards.catch(() => undefined);
+
+  const direct = await directCards;
+  if (direct.length > 0) {
+    // Fewer than the limit is all there are: no need to go back and count.
+    const totalTours = direct.length < 60 ? direct.length : await Tour.countDocuments(directFilter);
+    return { tours: direct, totalTours };
+  }
+  const matched = await matchedCards;
+  if (matched.length > 0) return { tours: matched, totalTours: matched.length };
+  const featured = await featuredCards;
   return { tours: featured, totalTours: featured.length };
 }
 

@@ -5,6 +5,7 @@ import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 import { decideForSegment } from '@/lib/content/resolveContentBySlug';
 import { legacyTenantTourUrl } from '@/lib/content/legacyTenantTourRedirect';
 import { getTourBySlug } from './TourDetailContent';
+import { prefetchAttractionPage } from '@/app/[locale]/attraction/[slug]/AttractionDetailContent';
 import { renderContentMatch, getContentMatchMetadata } from '@/lib/content/renderContentMatch';
 
 interface PageProps {
@@ -36,7 +37,10 @@ export default async function RootDetailPage({ params }: PageProps) {
   requireRouteLocale(locale);
   // Most addresses here are trips: read it beside the lookup instead of after it. The same
   // read serves the page below; its error, if any, is raised there.
-  if (!legacyTenantTourUrl(slug, locale)) getTourBySlug(slug, locale).catch(() => undefined);
+  if (!legacyTenantTourUrl(slug, locale)) {
+    getTourBySlug(slug, locale).catch(() => undefined);
+    prefetchAttractionPage(slug, locale); // the rest are attraction pages
+  }
   const decision = await decideForSegment(slug, SEGMENT, locale);
 
   if (decision.action === 'redirect') {

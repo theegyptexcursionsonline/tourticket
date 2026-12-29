@@ -56,7 +56,7 @@ export default async function VisaCheckerPage({ params }: { params: Promise<{ lo
           {/* the widget */}
           <div className="flex justify-center mt-10">
             <div className="flex flex-col items-center">
-              <VisaChecker nationalities={nationalitiesIn(config.nationalities, locale)} text={text} freeTool={chrome.freeTool} accent={ACCENT} />
+              <VisaChecker nationalities={nationalitiesIn(config.nationalities, locale)} evisaCost={config.evisaCost} text={text} freeTool={chrome.freeTool} accent={ACCENT} />
               <p className="text-xs text-slate-500 mt-3 text-center">
                 ⚡ {chrome.freeToolBy}{' '}
                 {config.links.map((l, i) => (

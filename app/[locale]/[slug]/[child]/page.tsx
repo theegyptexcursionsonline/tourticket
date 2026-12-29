@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import { notFoundTitle } from '@/lib/i18n/notFoundTitle';
 import { requireRouteLocale } from '@/lib/i18n/routeLocale';
 import { decideForCityPath } from '@/lib/content/resolveContentBySlug';
+import { prefetchAttractionPage } from '@/app/[locale]/attraction/[slug]/AttractionDetailContent';
 import { renderContentMatch, getContentMatchMetadata } from '@/lib/content/renderContentMatch';
 
 interface PageProps {
@@ -31,6 +32,7 @@ export async function generateStaticParams() {
 export default async function CityDetailPage({ params }: PageProps) {
   const { slug: city, child, locale } = await params;
   requireRouteLocale(locale);
+  prefetchAttractionPage(child, locale);
   const decision = await decideForCityPath(city, child, locale);
 
   if (decision.action === 'redirect') {

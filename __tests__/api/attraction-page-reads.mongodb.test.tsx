@@ -101,4 +101,44 @@ describe.each(kinds)('%s page', (_kind, slug, render, metadata, prop) => {
     jest.spyOn(Tour, 'find').mockImplementation((() => { throw new Error('away'); }) as never);
     await expect(render(slug, 'en')).rejects.toThrow('away');
   });
+
+  it('a withdrawn place or kind is not named on a card (29 Dec: the names are joined here, not by populate)', async () => {
+    await Destination.collection.updateMany({}, { $set: { isPublished: false } });
+    await Category.collection.updateMany({}, { $set: { archivedAt: new Date() } });
+    nextVisit();
+    const page = await sent(render, slug, 'en', prop);
+    expect(page.tours).toHaveLength(2);
+    for (const tour of page.tours) expect(tour).toMatchObject({ destination: null, category: [] });
+  });
+});
+
+describe('an attraction page without trips of its own', () => {
+  const show = async () => { nextVisit(); return (await sent(renderAttractionDetail, 'pyramids', 'en', 'attraction')); };
+  beforeEach(async () => { await Tour.collection.updateMany({}, { $set: { attractions: [] } }); });
+
+  it('shows trips that name it, else the featured ones, else none', async () => {
+    expect(await show()).toMatchObject({ tours: [], totalTours: 0 });
+    await Tour.collection.updateOne({ slug: 'trip-4' }, { $set: { isFeatured: true } });
+    expect((await show()).tours.map((tour) => tour.slug)).toEqual(['trip-4']);
+    await Tour.collection.updateOne({ slug: 'trip-5' }, { $set: { title: 'Pyramids at dawn' } });
+    expect(await show()).toMatchObject({ totalTours: 1, tours: [{ slug: 'trip-5' }] });
+  });
+
+  it('asks for all three at once instead of waiting three times', async () => {
+    let asked = 0;
+    const answers: Array<() => void> = [];
+    const real = Tour.find.bind(Tour);
+    jest.spyOn(Tour, 'find').mockImplementation(((...args: Parameters<typeof Tour.find>) => {
+      asked += 1;
+      const query = real(...args) as unknown as { lean: () => Promise<unknown> };
+      const lean = query.lean.bind(query);
+      query.lean = (() => new Promise((resolve, reject) => { answers.push(() => { lean().then(resolve, reject); }); })) as never;
+      return query;
+    }) as never);
+    const page = show();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(asked).toBe(3);
+    answers.forEach((answer) => answer());
+    expect((await page).tours).toEqual([]);
+  });
 });

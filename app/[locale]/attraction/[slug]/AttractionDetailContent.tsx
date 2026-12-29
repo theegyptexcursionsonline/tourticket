@@ -47,6 +47,12 @@ const readAttractionPage = cache(async (slug: string, locale: string) => {
   return { page, localized };
 });
 
+/** Most addresses below a city are attraction pages: their record is read beside the address lookup. */
+export function prefetchAttractionPage(slug: string, locale: string): void {
+  // The same read serves the page; its error, if any, is raised there.
+  readAttractionPage(slug, locale).catch(() => undefined);
+}
+
 async function getAttractionPageData(slug: string, locale: string, parentSlug?: string) {
   try {
     // The parent read runs alongside the page read, not after it.

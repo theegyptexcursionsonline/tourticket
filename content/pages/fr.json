@@ -523,66 +523,44 @@
   "visa": {
     "metaTitle": "Visa pour l’Égypte : en ai-je besoin ? | Egypt Excursions Online",
     "title": "Visa pour l’Égypte",
-    "intro": "Faut-il un visa pour l’Égypte ? Choisissez votre nationalité pour voir les indications actuelles : e-visa, visa à l’arrivée ou sans visa, avec coût et durée du séjour. Utilisez l’outil ici ou ajoutez-le gratuitement à votre site.",
+    "intro": "Faut-il un visa pour l’Égypte ? Choisissez votre nationalité pour voir les indications actuelles et le prix de l’e-visa. Utilisez l’outil ici ou ajoutez-le gratuitement à votre site.",
     "question": "Ai-je besoin d’un visa pour l’Égypte ?",
     "pick": "Choisissez votre nationalité pour voir les indications actuelles.",
     "nationality": "Votre nationalité",
     "select": "Choisissez votre pays…",
     "unlisted": "Mon pays n’est pas dans la liste",
-    "badgeFree": "Pas de visa nécessaire",
     "badgeEvisa": "E-visa disponible",
     "badgeCheck": "Vérifier l’éligibilité",
     "citizens": "Nationalité : {country}",
     "yourCountry": "votre pays",
-    "cost": "Coût",
-    "free": "Gratuit",
-    "stay": "Séjour",
-    "stayDays": "{days} jours",
+    "cost": "Prix de l’e-visa",
     "entry": "Entrée",
     "portal": "Portail officiel de l’e-visa",
-    "disclaimer": "À titre indicatif : les règles changent. Vérifiez toujours sur le portail officiel avant de réserver.",
+    "disclaimer": "À titre indicatif : les règles peuvent changer et la décision finale revient aux autorités frontalières. Vérifiez toujours sur le portail officiel avant de réserver ou de partir.",
     "why2Title": "Répond à une question essentielle",
     "why2Text": "« Ai-je besoin d’un visa pour l’Égypte ? » est l’une des premières recherches des voyageurs : répondez-y sur votre page.",
     "why3Title": "Toujours à jour",
     "why3Text": "Indications tenues à jour de façon centrale, avec un lien vers le portail officiel ; votre intégration se met à jour toute seule.",
     "results": {
-      "visa_free": {
-        "requirement": "Pas de visa nécessaire",
-        "entries": "unique ou multiple selon les accords bilatéraux",
-        "steps": [
-          "Passeport valable au moins 6 mois après l’arrivée",
-          "Un justificatif de retour ou de poursuite du voyage peut être demandé"
-        ]
-      },
       "evisa_or_arrival": {
         "requirement": "E-visa en ligne ou visa à l’arrivée",
         "entries": "entrée unique",
         "steps": [
-          "Demande sur https://visa2egypt.gov.eg ; accord en général sous une semaine",
-          "Ou payer environ 25 $ en espèces au guichet bancaire des arrivées, avant l’immigration",
+          "Faites la demande sur https://visa2egypt.gov.eg/eVisa/Home au moins 7 jours avant le départ",
+          "Si vous y avez droit, vérifiez le tarif en vigueur avant de payer au guichet bancaire des arrivées",
           "Passeport valable 6 mois et plus ; gardez l’e-visa imprimé ou le tampon d’entrée"
-        ]
-      },
-      "evisa_only": {
-        "requirement": "E-visa en ligne (à demander à l’avance)",
-        "entries": "entrée unique",
-        "steps": [
-          "Faites la demande sur https://visa2egypt.gov.eg au moins 1 à 2 semaines avant le voyage",
-          "Téléchargez la page d’identité du passeport et payez les frais en ligne",
-          "Emportez une copie imprimée de l’e-visa accordé"
         ]
       },
       "embassy": {
         "requirement": "Vérifier l’éligibilité ou passer par l’ambassade",
-        "entries": "",
         "steps": [
-          "Consultez la liste des pays éligibles à l’e-visa sur https://visa2egypt.gov.eg",
+          "Consultez la liste des pays éligibles à l’e-visa sur https://visa2egypt.gov.eg/eVisa/Home",
           "Sinon, adressez-vous à une ambassade ou un consulat d’Égypte",
           "Prévoyez un délai supplémentaire pour le traitement"
         ]
       }
     },
-    "metaDescription": "Vérifiez en quelques secondes les conditions d’entrée en Égypte selon votre nationalité : e-visa, visa à l’arrivée ou sans visa, avec coût et durée. Gratuit et intégrable à votre site.",
+    "metaDescription": "Vérifiez en quelques secondes les conditions d’entrée en Égypte selon votre nationalité : e-visa ou visa à l’arrivée, avec le prix actuel de l’e-visa. Gratuit et intégrable à votre site.",
     "ogTitle": "Visa pour l’Égypte | Egypt Excursions Online",
     "ogDescription": "Faut-il un visa pour l’Égypte ? Vérification gratuite selon la nationalité, ici ou sur votre site."
   }

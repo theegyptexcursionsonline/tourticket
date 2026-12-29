@@ -523,66 +523,44 @@
   "visa": {
     "metaTitle": "Visumcheck für Ägypten: Brauche ich ein Visum? | Egypt Excursions Online",
     "title": "Visumcheck für Ägypten",
-    "intro": "Brauchen Sie ein Visum für Ägypten? Wählen Sie Ihre Staatsangehörigkeit und sehen Sie die aktuellen Einreisehinweise: E-Visum, Visum bei Ankunft oder visumfrei, mit Kosten und Aufenthaltsdauer. Hier nutzen oder kostenlos auf Ihrer Website einbinden.",
+    "intro": "Brauchen Sie ein Visum für Ägypten? Wählen Sie Ihre Staatsangehörigkeit und sehen Sie die aktuellen Einreisehinweise und die Gebühr für das E-Visum. Hier nutzen oder kostenlos auf Ihrer Website einbinden.",
     "question": "Brauche ich ein Visum für Ägypten?",
     "pick": "Wählen Sie Ihre Staatsangehörigkeit für die aktuellen Einreisehinweise.",
     "nationality": "Ihre Staatsangehörigkeit",
     "select": "Land auswählen…",
     "unlisted": "Mein Land ist nicht aufgeführt",
-    "badgeFree": "Kein Visum erforderlich",
     "badgeEvisa": "E-Visum möglich",
     "badgeCheck": "Berechtigung prüfen",
     "citizens": "Staatsangehörige: {country}",
     "yourCountry": "Ihr Land",
-    "cost": "Kosten",
-    "free": "Kostenlos",
-    "stay": "Aufenthalt",
-    "stayDays": "{days} Tage",
+    "cost": "Gebühr E-Visum",
     "entry": "Einreise",
     "portal": "Offizielles E-Visum-Portal",
-    "disclaimer": "Nur zur Orientierung: Visumregeln ändern sich. Prüfen Sie vor der Buchung immer das offizielle Portal.",
+    "disclaimer": "Nur zur Orientierung: Visumregeln können sich ändern, und die Grenzbehörden entscheiden endgültig. Prüfen Sie vor Buchung und Flug immer das offizielle Portal.",
     "why2Title": "Beantwortet eine der häufigsten Reisefragen",
     "why2Text": "„Brauche ich ein Visum für Ägypten?“ gehört zu den ersten Suchanfragen; beantworten Sie sie auf Ihrer Seite.",
     "why3Title": "Immer aktuell",
     "why3Text": "Zentral gepflegte Hinweise mit Link zum offiziellen Portal; Ihre Einbindung aktualisiert sich automatisch.",
     "results": {
-      "visa_free": {
-        "requirement": "Kein Visum erforderlich",
-        "entries": "einmalig/mehrmalig je nach Abkommen",
-        "steps": [
-          "Reisepass mindestens 6 Monate über die Ankunft hinaus gültig",
-          "Ein Nachweis der Weiter- oder Rückreise kann verlangt werden"
-        ]
-      },
       "evisa_or_arrival": {
         "requirement": "E-Visum online oder Visum bei Ankunft",
         "entries": "einmalige Einreise",
         "steps": [
-          "Antrag auf https://visa2egypt.gov.eg stellen; die Genehmigung kommt meist innerhalb einer Woche",
-          "Oder etwa 25 $ in bar am Bankschalter in der Ankunftshalle vor der Passkontrolle zahlen",
+          "Mindestens 7 Tage vor Abreise auf https://visa2egypt.gov.eg/eVisa/Home beantragen",
+          "Falls möglich, vor dem Bezahlen am Bankschalter in der Ankunftshalle die aktuelle Gebühr erfragen",
           "Reisepass 6+ Monate gültig; E-Visum ausgedruckt bzw. Einreisestempel aufbewahren"
-        ]
-      },
-      "evisa_only": {
-        "requirement": "E-Visum online (vorab beantragen)",
-        "entries": "einmalige Einreise",
-        "steps": [
-          "Mindestens 1–2 Wochen vor der Reise auf https://visa2egypt.gov.eg beantragen",
-          "Datenseite des Reisepasses hochladen und Gebühr online zahlen",
-          "Genehmigtes E-Visum ausgedruckt mitführen"
         ]
       },
       "embassy": {
         "requirement": "Berechtigung prüfen oder bei der Botschaft beantragen",
-        "entries": "",
         "steps": [
-          "Aktuelle Länderliste für das E-Visum auf https://visa2egypt.gov.eg prüfen",
+          "Aktuelle Länderliste für das E-Visum auf https://visa2egypt.gov.eg/eVisa/Home prüfen",
           "Falls online nicht möglich, bei einer ägyptischen Botschaft oder einem Konsulat beantragen",
           "Zusätzliche Zeit für die Bearbeitung einplanen"
         ]
       }
     },
-    "metaDescription": "Prüfen Sie in Sekunden die Einreisebestimmungen für Ägypten nach Staatsangehörigkeit: E-Visum, Visum bei Ankunft oder visumfrei, mit Kosten und Dauer. Kostenlos und einbindbar.",
+    "metaDescription": "Prüfen Sie in Sekunden die Einreisebestimmungen für Ägypten nach Staatsangehörigkeit: E-Visum oder Visum bei Ankunft, mit der aktuellen Gebühr für das E-Visum. Kostenlos und einbindbar.",
     "ogTitle": "Visumcheck für Ägypten | Egypt Excursions Online",
     "ogDescription": "Brauchen Sie ein Visum für Ägypten? Kostenloser Check nach Staatsangehörigkeit, hier oder auf Ihrer Website."
   }

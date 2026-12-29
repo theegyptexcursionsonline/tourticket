@@ -1,37 +1,36 @@
-import { checkVisa, NATIONALITIES, normSlug, EVISA_COST } from '@/lib/tools/visa';
+import { checkVisa, EVISA_COST, getVisaConfig, NATIONALITIES } from '@/lib/tools/visa';
+import { FALLBACK_CONFIG } from '@/lib/toolsApi';
+import texts from '@/content/pages/en.json';
 
-describe('visa checker — local model', () => {
-  it('maps well-known nationalities to the right category', () => {
-    expect(checkVisa('united-states').category).toBe('evisa_or_arrival');
-    expect(checkVisa('United States').cost).toBe(EVISA_COST);
-    expect(checkVisa('Saudi Arabia').category).toBe('visa_free');
-    expect(checkVisa('india').category).toBe('evisa_only');
+const realFetch = global.fetch;
+afterEach(() => { global.fetch = realFetch; });
+const answer = (body: unknown, ok = true) => { global.fetch = jest.fn(async () => ({ ok, json: async () => body })) as unknown as typeof fetch; };
+
+describe('visa checker', () => {
+  it('sends a listed nationality to the e-visa and any other to the official list or an embassy', () => {
+    for (const slug of ['united-states', 'germany', 'india', 'qatar', 'saudi-arabia']) expect(checkVisa(slug)).toBe('evisa_or_arrival');
+    for (const slug of ['atlantis', '__other', '']) expect(checkVisa(slug)).toBe('embassy');
+    expect(NATIONALITIES).toHaveLength(78);
+    expect(NATIONALITIES.map(({ name }) => name)).toEqual([...NATIONALITIES.map(({ name }) => name)].sort((a, b) => a.localeCompare(b)));
   });
 
-  it('falls back to embassy guidance for unknown nationalities', () => {
-    const r = checkVisa('atlantis');
-    expect(r.category).toBe('embassy');
-    expect(r.known).toBe(false);
-    expect(r.cost).toBeNull();
+  it('claims nothing the official sources do not state: no visa-free stay, no days, no arrival fee', () => {
+    const shown = JSON.stringify(texts.visa);
+    expect(shown).not.toMatch(/visa-free|No visa required|\b(30|90) days|\$\d/i);
+    expect(texts.visa.disclaimer).toMatch(/guidance only/i);
+    expect(texts.visa.results.evisa_or_arrival.steps[0]).toContain('https://visa2egypt.gov.eg/eVisa/Home');
   });
 
-  it('every result carries steps, official portal link and a disclaimer', () => {
-    const r = checkVisa('germany');
-    expect(r.steps.length).toBeGreaterThan(0);
-    expect(r.official).toContain('visa2egypt');
-    expect(r.disclaimer).toMatch(/guidance only/i);
-  });
-
-  it('visa-free gives a 90-day stay at no cost', () => {
-    const r = checkVisa('uae');
-    expect(r.cost).toBe(0);
-    expect(r.stayDays).toBe(90);
-    expect(r.requirement).toMatch(/no visa/i);
-  });
-
-  it('normalises free-text and exposes a sorted nationality list', () => {
-    expect(normSlug('  United   Kingdom! ')).toBe('united-kingdom');
-    expect(NATIONALITIES.length).toBeGreaterThan(30);
-    expect(NATIONALITIES[0].name.localeCompare(NATIONALITIES[1].name)).toBeLessThanOrEqual(0);
+  it('takes the reviewed fee and list from the central service, and its own copy when that cannot be read', async () => {
+    answer({ evisaCost: 35, nationalities: [{ slug: 'peru', name: 'Peru' }] });
+    expect(await getVisaConfig('x')).toMatchObject({ evisaCost: 35, nationalities: [{ slug: 'peru' }] });
+    answer({ evisaCost: null, nationalities: [] });
+    expect(await getVisaConfig('x')).toMatchObject({ evisaCost: EVISA_COST, nationalities: NATIONALITIES });
+    answer({}, false);
+    expect((await getVisaConfig('x')).evisaCost).toBe(EVISA_COST);
+    global.fetch = jest.fn(async () => { throw new Error('away'); }) as unknown as typeof fetch;
+    expect((await getVisaConfig('x')).nationalities).toBe(NATIONALITIES);
+    // The two tools must not name two different fees.
+    expect(FALLBACK_CONFIG.visaPerPerson).toBe(EVISA_COST);
   });
 });

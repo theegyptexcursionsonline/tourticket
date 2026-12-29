@@ -523,66 +523,44 @@
   "visa": {
     "metaTitle": "Egypt Visa Checker — Do I Need a Visa for Egypt? | Egypt Excursions Online",
     "title": "Egypt Visa Checker",
-    "intro": "Do you need a visa for Egypt? Pick your nationality for current entry guidance — e-visa, visa on arrival or visa-free, with cost and stay length. Use it here, or add it to your own website for free.",
+    "intro": "Do you need a visa for Egypt? Pick your nationality for current entry guidance and the e-visa fee. Use it here, or add it to your own website for free.",
     "question": "Do I need a visa for Egypt?",
     "pick": "Pick your nationality for current entry guidance.",
     "nationality": "Your nationality",
     "select": "Select your country…",
     "unlisted": "My country isn't listed",
-    "badgeFree": "No visa required",
     "badgeEvisa": "e-Visa available",
     "badgeCheck": "Check eligibility",
     "citizens": "{country} citizens",
     "yourCountry": "your country",
-    "cost": "Cost",
-    "free": "Free",
-    "stay": "Stay",
-    "stayDays": "{days} days",
+    "cost": "e-Visa fee",
     "entry": "Entry",
     "portal": "Official e-visa portal",
-    "disclaimer": "Guidance only — visa rules change. Always confirm on the official portal before you book.",
+    "disclaimer": "Guidance only — visa rules and eligibility can change, and border authorities make the final decision. Always confirm on the official portal before you book or fly.",
     "why2Title": "Answers a top travel question",
     "why2Text": "“Do I need a visa for Egypt?” is one of the first things every visitor searches — answer it on your page.",
     "why3Title": "Always current",
     "why3Text": "Guidance maintained centrally with a link to the official portal — your embed updates automatically.",
     "results": {
-      "visa_free": {
-        "requirement": "No visa required",
-        "entries": "single/multiple per bilateral terms",
-        "steps": [
-          "Passport valid at least 6 months beyond arrival",
-          "Proof of onward/return travel may be requested"
-        ]
-      },
       "evisa_or_arrival": {
         "requirement": "e-Visa online or visa on arrival",
         "entries": "single entry",
         "steps": [
-          "Apply on https://visa2egypt.gov.eg — approval usually within a week",
-          "Or pay ~$25 in cash at the arrival visa bank desk before immigration",
+          "Apply on https://visa2egypt.gov.eg/eVisa/Home at least 7 days before departure",
+          "If eligible, confirm the current fee before paying at the arrival visa bank desk",
           "Passport valid 6+ months; keep a printed e-visa / entry stamp"
-        ]
-      },
-      "evisa_only": {
-        "requirement": "e-Visa online (apply in advance)",
-        "entries": "single entry",
-        "steps": [
-          "Apply on https://visa2egypt.gov.eg at least 1–2 weeks before travel",
-          "Upload passport bio page and pay the e-visa fee online",
-          "Carry a printed copy of the approved e-visa"
         ]
       },
       "embassy": {
         "requirement": "Check eligibility / apply via embassy",
-        "entries": "",
         "steps": [
-          "Check the current e-visa eligibility list on https://visa2egypt.gov.eg",
+          "Check the current e-visa eligibility list on https://visa2egypt.gov.eg/eVisa/Home",
           "If not eligible online, apply at an Egyptian embassy/consulate",
           "Allow extra time for embassy processing"
         ]
       }
     },
-    "metaDescription": "Check Egypt entry requirements by nationality in seconds — e-visa, visa on arrival or visa-free, with cost and stay length. Free, and embeddable on your own site.",
+    "metaDescription": "Check Egypt entry requirements by nationality in seconds — e-visa or visa on arrival, with the current e-visa fee. Free, and embeddable on your own site.",
     "ogTitle": "Egypt Visa Checker | Egypt Excursions Online",
     "ogDescription": "Do you need a visa for Egypt? Free checker by nationality — use it here or embed it on your own site."
   }

@@ -523,66 +523,44 @@
   "visa": {
     "metaTitle": "Visado para Egipto: ¿lo necesito? | Egypt Excursions Online",
     "title": "Visado para Egipto",
-    "intro": "¿Necesitas visado para Egipto? Elige tu nacionalidad y consulta la orientación actual: visado electrónico, a la llegada o sin visado, con coste y duración. Úsala aquí o añádela gratis a tu web.",
+    "intro": "¿Necesitas visado para Egipto? Elige tu nacionalidad y consulta la orientación actual y el precio del visado electrónico. Úsala aquí o añádela gratis a tu web.",
     "question": "¿Necesito visado para Egipto?",
     "pick": "Elige tu nacionalidad para ver la orientación actual.",
     "nationality": "Tu nacionalidad",
     "select": "Selecciona tu país…",
     "unlisted": "Mi país no aparece",
-    "badgeFree": "No se necesita visado",
     "badgeEvisa": "Visado electrónico disponible",
     "badgeCheck": "Comprobar requisitos",
     "citizens": "Nacionalidad: {country}",
     "yourCountry": "tu país",
-    "cost": "Coste",
-    "free": "Gratis",
-    "stay": "Estancia",
-    "stayDays": "{days} días",
+    "cost": "Tasa del visado electrónico",
     "entry": "Entrada",
     "portal": "Portal oficial del visado electrónico",
-    "disclaimer": "Solo orientativo: las normas cambian. Confírmalo siempre en el portal oficial antes de reservar.",
+    "disclaimer": "Solo orientativo: las normas pueden cambiar y la decisión final es de las autoridades fronterizas. Confírmalo siempre en el portal oficial antes de reservar o volar.",
     "why2Title": "Responde a una gran pregunta",
     "why2Text": "«¿Necesito visado para Egipto?» es una de las primeras búsquedas de los viajeros: respóndela en tu página.",
     "why3Title": "Siempre al día",
     "why3Text": "Orientación mantenida de forma centralizada, con enlace al portal oficial; tu integración se actualiza sola.",
     "results": {
-      "visa_free": {
-        "requirement": "No se necesita visado",
-        "entries": "única o múltiple según los acuerdos bilaterales",
-        "steps": [
-          "Pasaporte válido al menos 6 meses después de la llegada",
-          "Pueden pedir un justificante de regreso o de continuación del viaje"
-        ]
-      },
       "evisa_or_arrival": {
         "requirement": "Visado electrónico o visado a la llegada",
         "entries": "entrada única",
         "steps": [
-          "Solicítalo en https://visa2egypt.gov.eg; la aprobación suele tardar menos de una semana",
-          "O paga unos 25 $ en efectivo en la ventanilla del banco en llegadas, antes de inmigración",
+          "Solicítalo en https://visa2egypt.gov.eg/eVisa/Home al menos 7 días antes de la salida",
+          "Si puedes pedirlo a la llegada, confirma la tasa vigente antes de pagar en la ventanilla del banco",
           "Pasaporte válido 6 meses o más; conserva el visado impreso o el sello de entrada"
-        ]
-      },
-      "evisa_only": {
-        "requirement": "Visado electrónico (solicitar con antelación)",
-        "entries": "entrada única",
-        "steps": [
-          "Solicítalo en https://visa2egypt.gov.eg al menos 1 o 2 semanas antes del viaje",
-          "Sube la página de datos del pasaporte y paga la tasa en línea",
-          "Lleva una copia impresa del visado aprobado"
         ]
       },
       "embassy": {
         "requirement": "Comprueba los requisitos o solicítalo en la embajada",
-        "entries": "",
         "steps": [
-          "Consulta la lista actual de países admitidos en https://visa2egypt.gov.eg",
+          "Consulta la lista actual de países admitidos en https://visa2egypt.gov.eg/eVisa/Home",
           "Si no puedes hacerlo en línea, solicítalo en una embajada o consulado de Egipto",
           "Reserva más tiempo para la tramitación"
         ]
       }
     },
-    "metaDescription": "Consulta en segundos los requisitos de entrada a Egipto según tu nacionalidad: visado electrónico, a la llegada o sin visado, con coste y duración. Gratis e integrable en tu web.",
+    "metaDescription": "Consulta en segundos los requisitos de entrada a Egipto según tu nacionalidad: visado electrónico o a la llegada, con el precio actual del visado electrónico. Gratis e integrable en tu web.",
     "ogTitle": "Visado para Egipto | Egypt Excursions Online",
     "ogDescription": "¿Necesitas visado para Egipto? Consulta gratuita por nacionalidad, aquí o en tu web."
   }

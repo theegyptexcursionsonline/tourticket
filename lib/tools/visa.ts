@@ -1,155 +1,119 @@
-// lib/tools/visa.ts
-// Client + local model for the Egypt Visa Checker tool. Nationality → entry
-// guidance is computed locally (so the tool works instantly and even if the
-// central tools API is down); the API is used to pull the rotated credit
-// backlink for this host and, optionally, a refreshed nationality list.
-// Mirrors foxes-tools-api/lib/visaChecker.js — keep the two in sync.
+// Egypt visa guidance: which nationalities the official sources list for the e-visa or a visa on
+// arrival, and the e-visa fee. The central tools service reviews both against the official
+// portal every few weeks; this file is its copy for the minutes that service cannot be read.
+//
+// Until 29 Dec 2026 this was an older copy with rules of its own: a fee of 25 dollars instead of
+// 30, "no visa required, 90 days" for seven nationalities and fixed stay lengths, none of which
+// the official sources state today. Whatever they do not state is not claimed here.
 
 const TOOLS_API_URL = (process.env.TOOLS_API_URL || 'https://foxes-tools-api-production.up.railway.app').replace(/\/+$/, '');
 
 // Where third-party sites load the embeddable widget iframe from.
 export const VISA_EMBED_SRC = `${TOOLS_API_URL}/embed/visa-checker.html`;
 
-export const OFFICIAL_URL = 'https://visa2egypt.gov.eg';
-export const EVISA_COST = 25;
-export const EVISA_VALIDITY_DAYS = 30;
-export const EVISA_VALID_FROM_ISSUE_DAYS = 90;
+export const OFFICIAL_URL = 'https://visa2egypt.gov.eg/eVisa/Home';
+/** US dollars, single entry, official portal; used only when the central figure cannot be read. */
+export const EVISA_COST = 30;
 
-export type VisaCategory = 'visa_free' | 'evisa_or_arrival' | 'evisa_only' | 'embassy';
+export type VisaCategory = 'evisa_or_arrival' | 'embassy';
 
 export interface Nationality { slug: string; name: string }
 export interface CreditLink { name: string; url: string }
 
-export interface VisaResult {
-  nationality: string;
-  slug: string | null;
-  known: boolean;
-  category: VisaCategory;
-  requirement: string;
-  cost: number | null;
-  stayDays: number | null;
-  entries: string | null;
-  action: string;
-  steps: string[];
-  official: string;
-  validFromIssueDays: number;
-  disclaimer: string;
-}
-
 export interface VisaConfig {
   nationalities: Nationality[];
   links: CreditLink[];
-  official: string;
   evisaCost: number;
-  stayDays: number;
   embedSrc: string;
 }
 
-const VISA_FREE: [string, string][] = [
-  ['bahrain', 'Bahrain'], ['kuwait', 'Kuwait'], ['oman', 'Oman'],
-  ['saudi-arabia', 'Saudi Arabia'], ['uae', 'United Arab Emirates'],
-  ['hong-kong', 'Hong Kong'], ['macau', 'Macau'],
+/** Listed by the official sources for the e-visa and the visa on arrival, with the ISO code of the country. */
+const LISTED: ReadonlyArray<Nationality & { code: string }> = [
+  { slug: 'albania', name: 'Albania', code: 'AL' },
+  { slug: 'armenia', name: 'Armenia', code: 'AM' },
+  { slug: 'azerbaijan', name: 'Azerbaijan', code: 'AZ' },
+  { slug: 'bahrain', name: 'Bahrain', code: 'BH' },
+  { slug: 'belarus', name: 'Belarus', code: 'BY' },
+  { slug: 'bolivia', name: 'Bolivia', code: 'BO' },
+  { slug: 'bosnia-and-herzegovina', name: 'Bosnia and Herzegovina', code: 'BA' },
+  { slug: 'bulgaria', name: 'Bulgaria', code: 'BG' },
+  { slug: 'chile', name: 'Chile', code: 'CL' },
+  { slug: 'colombia', name: 'Colombia', code: 'CO' },
+  { slug: 'cyprus', name: 'Cyprus', code: 'CY' },
+  { slug: 'ecuador', name: 'Ecuador', code: 'EC' },
+  { slug: 'estonia', name: 'Estonia', code: 'EE' },
+  { slug: 'iceland', name: 'Iceland', code: 'IS' },
+  { slug: 'iraq', name: 'Iraq', code: 'IQ' },
+  { slug: 'latvia', name: 'Latvia', code: 'LV' },
+  { slug: 'lithuania', name: 'Lithuania', code: 'LT' },
+  { slug: 'luxembourg', name: 'Luxembourg', code: 'LU' },
+  { slug: 'macedonia', name: 'North Macedonia', code: 'MK' },
+  { slug: 'malta', name: 'Malta', code: 'MT' },
+  { slug: 'moldova', name: 'Moldova', code: 'MD' },
+  { slug: 'monaco', name: 'Monaco', code: 'MC' },
+  { slug: 'montenegro', name: 'Montenegro', code: 'ME' },
+  { slug: 'paraguay', name: 'Paraguay', code: 'PY' },
+  { slug: 'peru', name: 'Peru', code: 'PE' },
+  { slug: 'qatar', name: 'Qatar', code: 'QA' },
+  { slug: 'kosovo', name: 'Republic of Kosovo', code: 'XK' },
+  { slug: 'san-marino', name: 'San Marino', code: 'SM' },
+  { slug: 'singapore', name: 'Singapore', code: 'SG' },
+  { slug: 'slovakia', name: 'Slovakia', code: 'SK' },
+  { slug: 'slovenia', name: 'Slovenia', code: 'SI' },
+  { slug: 'uruguay', name: 'Uruguay', code: 'UY' },
+  { slug: 'vatican', name: 'Vatican City', code: 'VA' },
+  { slug: 'venezuela', name: 'Venezuela', code: 'VE' },
+  { slug: 'vietnam', name: 'Vietnam', code: 'VN' },
+  { slug: 'taiwan', name: 'Taiwan', code: 'TW' },
+  { slug: 'united-states', name: 'United States', code: 'US' },
+  { slug: 'canada', name: 'Canada', code: 'CA' },
+  { slug: 'united-kingdom', name: 'United Kingdom', code: 'GB' },
+  { slug: 'ireland', name: 'Ireland', code: 'IE' },
+  { slug: 'germany', name: 'Germany', code: 'DE' },
+  { slug: 'france', name: 'France', code: 'FR' },
+  { slug: 'italy', name: 'Italy', code: 'IT' },
+  { slug: 'spain', name: 'Spain', code: 'ES' },
+  { slug: 'netherlands', name: 'Netherlands', code: 'NL' },
+  { slug: 'belgium', name: 'Belgium', code: 'BE' },
+  { slug: 'austria', name: 'Austria', code: 'AT' },
+  { slug: 'switzerland', name: 'Switzerland', code: 'CH' },
+  { slug: 'portugal', name: 'Portugal', code: 'PT' },
+  { slug: 'greece', name: 'Greece', code: 'GR' },
+  { slug: 'poland', name: 'Poland', code: 'PL' },
+  { slug: 'sweden', name: 'Sweden', code: 'SE' },
+  { slug: 'norway', name: 'Norway', code: 'NO' },
+  { slug: 'denmark', name: 'Denmark', code: 'DK' },
+  { slug: 'finland', name: 'Finland', code: 'FI' },
+  { slug: 'czechia', name: 'Czech Republic', code: 'CZ' },
+  { slug: 'hungary', name: 'Hungary', code: 'HU' },
+  { slug: 'romania', name: 'Romania', code: 'RO' },
+  { slug: 'croatia', name: 'Croatia', code: 'HR' },
+  { slug: 'australia', name: 'Australia', code: 'AU' },
+  { slug: 'new-zealand', name: 'New Zealand', code: 'NZ' },
+  { slug: 'japan', name: 'Japan', code: 'JP' },
+  { slug: 'south-korea', name: 'South Korea', code: 'KR' },
+  { slug: 'kuwait', name: 'Kuwait', code: 'KW' },
+  { slug: 'oman', name: 'Oman', code: 'OM' },
+  { slug: 'russia', name: 'Russia', code: 'RU' },
+  { slug: 'ukraine', name: 'Ukraine', code: 'UA' },
+  { slug: 'serbia', name: 'Serbia', code: 'RS' },
+  { slug: 'georgia', name: 'Georgia', code: 'GE' },
+  { slug: 'china', name: 'China', code: 'CN' },
+  { slug: 'india', name: 'India', code: 'IN' },
+  { slug: 'south-africa', name: 'South Africa', code: 'ZA' },
+  { slug: 'brazil', name: 'Brazil', code: 'BR' },
+  { slug: 'argentina', name: 'Argentina', code: 'AR' },
+  { slug: 'mexico', name: 'Mexico', code: 'MX' },
+  { slug: 'saudi-arabia', name: 'Saudi Arabia', code: 'SA' },
+  { slug: 'uae', name: 'United Arab Emirates', code: 'AE' },
+  { slug: 'malaysia', name: 'Malaysia', code: 'MY' },
 ];
 
-const EVISA_OR_ARRIVAL: [string, string][] = [
-  ['united-states', 'United States'], ['canada', 'Canada'],
-  ['united-kingdom', 'United Kingdom'], ['ireland', 'Ireland'],
-  ['germany', 'Germany'], ['france', 'France'], ['italy', 'Italy'],
-  ['spain', 'Spain'], ['netherlands', 'Netherlands'], ['belgium', 'Belgium'],
-  ['austria', 'Austria'], ['switzerland', 'Switzerland'], ['portugal', 'Portugal'],
-  ['greece', 'Greece'], ['poland', 'Poland'], ['sweden', 'Sweden'],
-  ['norway', 'Norway'], ['denmark', 'Denmark'], ['finland', 'Finland'],
-  ['czechia', 'Czech Republic'], ['hungary', 'Hungary'], ['romania', 'Romania'],
-  ['croatia', 'Croatia'], ['australia', 'Australia'], ['new-zealand', 'New Zealand'],
-  ['japan', 'Japan'], ['south-korea', 'South Korea'], ['russia', 'Russia'],
-  ['ukraine', 'Ukraine'], ['serbia', 'Serbia'], ['georgia', 'Georgia'],
-];
+const CODE = new Map(LISTED.map(({ slug, code }) => [slug, code]));
 
-const EVISA_ONLY: [string, string][] = [
-  ['china', 'China'], ['india', 'India'], ['south-africa', 'South Africa'],
-  ['brazil', 'Brazil'], ['argentina', 'Argentina'], ['mexico', 'Mexico'],
-  ['philippines', 'Philippines'], ['thailand', 'Thailand'], ['malaysia', 'Malaysia'],
-];
-
-type Template = Omit<VisaResult, 'nationality' | 'slug' | 'known' | 'validFromIssueDays' | 'disclaimer'>;
-
-const TEMPLATES: Record<VisaCategory, () => Template> = {
-  visa_free: () => ({
-    category: 'visa_free',
-    requirement: 'No visa required',
-    cost: 0,
-    stayDays: 90,
-    entries: 'single/multiple per bilateral terms',
-    action: 'Travel on a passport valid 6+ months. No visa needed for tourism.',
-    steps: ['Passport valid at least 6 months beyond arrival', 'Proof of onward/return travel may be requested'],
-    official: OFFICIAL_URL,
-  }),
-  evisa_or_arrival: () => ({
-    category: 'evisa_or_arrival',
-    requirement: 'e-Visa online or visa on arrival',
-    cost: EVISA_COST,
-    stayDays: EVISA_VALIDITY_DAYS,
-    entries: 'single entry (multiple-entry e-visa also available)',
-    action: `Apply online at ${OFFICIAL_URL} (recommended) or buy a visa on arrival at the airport for about $${EVISA_COST}.`,
-    steps: [
-      `Apply on ${OFFICIAL_URL} — approval usually within a week`,
-      'Or pay ~$25 in cash at the arrival visa bank desk before immigration',
-      'Passport valid 6+ months; keep a printed e-visa / entry stamp',
-    ],
-    official: OFFICIAL_URL,
-  }),
-  evisa_only: () => ({
-    category: 'evisa_only',
-    requirement: 'e-Visa online (apply in advance)',
-    cost: EVISA_COST,
-    stayDays: EVISA_VALIDITY_DAYS,
-    entries: 'single entry (multiple-entry e-visa also available)',
-    action: `Apply for the tourist e-visa online at ${OFFICIAL_URL} before you fly.`,
-    steps: [
-      `Apply on ${OFFICIAL_URL} at least 1–2 weeks before travel`,
-      'Upload passport bio page and pay the e-visa fee online',
-      'Carry a printed copy of the approved e-visa',
-    ],
-    official: OFFICIAL_URL,
-  }),
-  embassy: () => ({
-    category: 'embassy',
-    requirement: 'Check eligibility / apply via embassy',
-    cost: null,
-    stayDays: null,
-    entries: null,
-    action: `Confirm whether your nationality is e-visa eligible on ${OFFICIAL_URL}; otherwise apply at the nearest Egyptian embassy or consulate.`,
-    steps: [
-      `Check the current e-visa eligibility list on ${OFFICIAL_URL}`,
-      'If not eligible online, apply at an Egyptian embassy/consulate',
-      'Allow extra time for embassy processing',
-    ],
-    official: OFFICIAL_URL,
-  }),
-};
-
-const INDEX: Record<string, { name: string; category: VisaCategory }> = {};
-function register(list: [string, string][], category: VisaCategory) {
-  for (const [slug, name] of list) INDEX[slug] = { name, category };
-}
-register(VISA_FREE, 'visa_free');
-register(EVISA_OR_ARRIVAL, 'evisa_or_arrival');
-register(EVISA_ONLY, 'evisa_only');
-
-export const NATIONALITIES: Nationality[] = Object.entries(INDEX)
-  .map(([slug, v]) => ({ slug, name: v.name }))
+export const NATIONALITIES: Nationality[] = LISTED
+  .map(({ slug, name }) => ({ slug, name }))
   .sort((a, b) => a.name.localeCompare(b.name));
-
-/** Two-letter codes of the listed countries: from these every country's name is known in every language. */
-const COUNTRY_CODES: Record<string, string> = {
-  bahrain: 'BH', kuwait: 'KW', oman: 'OM', 'saudi-arabia': 'SA', uae: 'AE', 'hong-kong': 'HK', macau: 'MO',
-  'united-states': 'US', canada: 'CA', 'united-kingdom': 'GB', ireland: 'IE', germany: 'DE', france: 'FR',
-  italy: 'IT', spain: 'ES', netherlands: 'NL', belgium: 'BE', austria: 'AT', switzerland: 'CH', portugal: 'PT',
-  greece: 'GR', poland: 'PL', sweden: 'SE', norway: 'NO', denmark: 'DK', finland: 'FI', czechia: 'CZ',
-  hungary: 'HU', romania: 'RO', croatia: 'HR', australia: 'AU', 'new-zealand': 'NZ', japan: 'JP',
-  'south-korea': 'KR', russia: 'RU', ukraine: 'UA', serbia: 'RS', georgia: 'GE', china: 'CN', india: 'IN',
-  'south-africa': 'ZA', brazil: 'BR', argentina: 'AR', mexico: 'MX', philippines: 'PH', thailand: 'TH', malaysia: 'MY',
-};
 
 /**
  * The list in the visitor's language and its alphabet; a country without a code keeps its
@@ -158,47 +122,28 @@ const COUNTRY_CODES: Record<string, string> = {
 export function nationalitiesIn(list: Nationality[], locale: string): Nationality[] {
   if (locale === 'en') return list;
   const names = new Intl.DisplayNames([locale], { type: 'region' });
-  const short = new Intl.DisplayNames([locale], { type: 'region', style: 'short' });
   return list
     .map(({ slug, name }) => {
-      const code = COUNTRY_CODES[slug];
-      if (!code) return { slug, name };
-      // The long form of these two is "Special Administrative Region of ...".
-      return { slug, name: (code === 'HK' || code === 'MO' ? short : names).of(code) ?? name };
+      const code = CODE.get(slug);
+      return { slug, name: (code && names.of(code)) || name };
     })
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 }
 
-export function normSlug(input: string): string {
-  return String(input || '').toLowerCase().trim().replace(/[^a-z]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-export function checkVisa(input: string): VisaResult {
-  const slug = normSlug(input);
-  const hit = INDEX[slug];
-  const category: VisaCategory = hit ? hit.category : 'embassy';
-  const name = hit ? hit.name : (input ? String(input).trim() : 'your country');
-  return {
-    nationality: name,
-    slug: hit ? slug : null,
-    known: !!hit,
-    validFromIssueDays: EVISA_VALID_FROM_ISSUE_DAYS,
-    disclaimer: 'Guidance only — visa rules change. Always confirm on the official portal before you book.',
-    ...TEMPLATES[category](),
-  };
+/** A listed nationality can use the e-visa; any other is sent to the official list or an embassy. */
+export function checkVisa(slug: string, listed: Nationality[] = NATIONALITIES): VisaCategory {
+  return listed.some((entry) => entry.slug === slug) ? 'evisa_or_arrival' : 'embassy';
 }
 
 const FALLBACK_LINK: CreditLink = { name: 'Egypt Excursions Online', url: 'https://egypt-excursionsonline.com' };
 
-// Server-side: pull the rotated backlink (+ any refreshed nationality list) for
-// this host. Falls back to the local list/link if the API is unreachable.
+// Server-side: the reviewed list and fee, and the credit link for this host. Falls back to the
+// copy above if the central service is unreachable.
 export async function getVisaConfig(host: string): Promise<VisaConfig> {
   const base: VisaConfig = {
     nationalities: NATIONALITIES,
     links: [FALLBACK_LINK],
-    official: OFFICIAL_URL,
     evisaCost: EVISA_COST,
-    stayDays: EVISA_VALIDITY_DAYS,
     embedSrc: VISA_EMBED_SRC,
   };
   try {
@@ -212,6 +157,7 @@ export async function getVisaConfig(host: string): Promise<VisaConfig> {
       ...base,
       nationalities: Array.isArray(data.nationalities) && data.nationalities.length ? data.nationalities : base.nationalities,
       links: Array.isArray(data.links) && data.links.length ? data.links : base.links,
+      evisaCost: typeof data.evisaCost === 'number' && data.evisaCost > 0 ? data.evisaCost : base.evisaCost,
     };
   } catch {
     return base;

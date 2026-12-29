@@ -1,36 +1,35 @@
 'use client';
 
 // components/tools/VisaChecker.tsx
-// Egypt visa checker — pick a nationality, get entry guidance (requirement,
-// cost, stay, steps). All logic runs locally from the shared model; the credit
-// backlink + nationality list come from the central tools API (server-fetched).
+// Egypt visa checker: pick a nationality, get entry guidance (requirement, fee, steps). The
+// reviewed list and fee come from the central tools service, read on the server.
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
-import { checkVisa, type Nationality } from '@/lib/tools/visa';
+import { checkVisa, OFFICIAL_URL, type Nationality } from '@/lib/tools/visa';
 import { fill } from '@/lib/i18n/fill';
 import type { PageTexts } from '@/lib/i18n/pageText';
 
 export default function VisaChecker({
   nationalities,
+  evisaCost,
   text,
   freeTool,
   accent = '#E05D1A',
 }: {
   nationalities: Nationality[];
+  evisaCost: number;
   text: PageTexts['visa'];
   freeTool: string;
   accent?: string;
 }) {
   const [slug, setSlug] = useState('');
-  const result = useMemo(() => (slug ? checkVisa(slug === '__other' ? 'unlisted' : slug) : null), [slug]);
+  const category = slug ? checkVisa(slug, nationalities) : null;
+  const words = category ? text.results[category] : null;
+  const ok = category === 'evisa_or_arrival';
 
   const selectCls =
     'w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-800 outline-none focus:border-gray-400';
-  const words = result ? text.results[result.category] : null;
-  const isFree = result?.category === 'visa_free';
-  const isEmbassy = result?.category === 'embassy';
-  const ok = !isEmbassy;
 
   return (
     <div className="bg-white border border-gray-200 rounded-2xl shadow-[0_18px_50px_-20px_rgba(20,24,40,0.25)] overflow-hidden w-full max-w-md">
@@ -61,7 +60,7 @@ export default function VisaChecker({
       </div>
 
       {/* result */}
-      {result && words && (
+      {words && (
         <div className="px-6 pt-5 pb-6">
           <div className="border border-gray-200 rounded-xl p-4">
             <span
@@ -73,36 +72,22 @@ export default function VisaChecker({
               }
             >
               {ok ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-              {isFree ? text.badgeFree : ok ? text.badgeEvisa : text.badgeCheck}
+              {ok ? text.badgeEvisa : text.badgeCheck}
             </span>
 
             <div className="text-xl font-extrabold text-gray-900 mt-3 tracking-tight">{words.requirement}</div>
             <div className="text-sm text-gray-600">{fill(text.citizens, { country: nationalities.find((entry) => entry.slug === slug)?.name ?? text.yourCountry })}</div>
 
-            {(result.cost !== null || result.stayDays) && (
+            {ok && (
               <div className="flex flex-wrap gap-x-6 gap-y-2 my-3 py-3 border-y border-gray-100">
-                {result.cost !== null && (
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">{text.cost}</div>
-                    <div className="text-base font-bold" style={{ color: '#4F4D4F' }}>
-                      {result.cost === 0 ? text.free : `$${result.cost}`}
-                    </div>
-                  </div>
-                )}
-                {result.stayDays && (
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">{text.stay}</div>
-                    <div className="text-base font-bold" style={{ color: '#4F4D4F' }}>{fill(text.stayDays, { days: result.stayDays })}</div>
-                  </div>
-                )}
-                {words.entries && (
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">{text.entry}</div>
-                    <div className="text-[13px] font-bold pt-0.5" style={{ color: '#4F4D4F' }}>
-                      {words.entries}
-                    </div>
-                  </div>
-                )}
+                <div>
+                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">{text.cost}</div>
+                  <div className="text-base font-bold text-gray-700">${evisaCost}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">{text.entry}</div>
+                  <div className="text-[13px] font-bold pt-0.5 text-gray-700">{text.results.evisa_or_arrival.entries}</div>
+                </div>
               </div>
             )}
 
@@ -113,7 +98,7 @@ export default function VisaChecker({
             </ol>
 
             <a
-              href={result.official}
+              href={OFFICIAL_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 mt-3 text-sm font-bold"
