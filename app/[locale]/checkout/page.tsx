@@ -876,7 +876,7 @@ const handleDownloadReceipt = async () => {
                 <div>
                   <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{t('checkout.guests')}</p>
                   <p className="font-bold text-sm text-slate-900">
-                    {orderedItems.reduce((sum, item) => sum + (item.quantity || 0) + (item.childQuantity || 0) + (item.infantQuantity || 0), 0)} Total
+                    {orderedItems.reduce((sum, item) => sum + (item.quantity || 0) + (item.childQuantity || 0) + (item.infantQuantity || 0), 0)}
                   </p>
                 </div>
                 <div>
@@ -892,23 +892,23 @@ const handleDownloadReceipt = async () => {
               {timeUntil && !timeUntil.isPast && (
                 <div className="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-4 mb-6">
                   <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-3 text-center">{t('checkout.countdown')}</p>
-                  <div className="flex justify-center items-center gap-3 flex-wrap sm:flex-nowrap">
-                    <div className="text-center min-w-[70px]">
+                  <div className="flex justify-center items-center gap-1 sm:gap-3">
+                    <div className="text-center flex-1 sm:flex-none sm:min-w-[70px]">
                       <div className="text-3xl sm:text-4xl font-black text-white leading-none">{timeUntil.days}</div>
                       <div className="text-[10px] text-slate-400 uppercase tracking-wider mt-1">{t('checkout.days')}</div>
                     </div>
-                    <div className="text-2xl font-light text-slate-600 hidden xs:block">:</div>
-                    <div className="text-center min-w-[70px]">
+                    <div className="text-2xl font-light text-slate-600 hidden sm:block">:</div>
+                    <div className="text-center flex-1 sm:flex-none sm:min-w-[70px]">
                       <div className="text-3xl sm:text-4xl font-black text-white leading-none">{formatTimerUnit(timeUntil.hours)}</div>
                       <div className="text-[10px] text-slate-400 uppercase tracking-wider mt-1">{t('checkout.hours')}</div>
                     </div>
-                    <div className="text-2xl font-light text-slate-600 hidden xs:block">:</div>
-                    <div className="text-center min-w-[70px]">
+                    <div className="text-2xl font-light text-slate-600 hidden sm:block">:</div>
+                    <div className="text-center flex-1 sm:flex-none sm:min-w-[70px]">
                       <div className="text-3xl sm:text-4xl font-black text-white leading-none">{formatTimerUnit(timeUntil.minutes)}</div>
                       <div className="text-[10px] text-slate-400 uppercase tracking-wider mt-1">{t('checkout.mins')}</div>
                     </div>
-                    <div className="text-2xl font-light text-slate-600 hidden xs:block">:</div>
-                    <div className="text-center min-w-[70px]">
+                    <div className="text-2xl font-light text-slate-600 hidden sm:block">:</div>
+                    <div className="text-center flex-1 sm:flex-none sm:min-w-[70px]">
                       <div className="text-3xl sm:text-4xl font-black text-white leading-none">{formatTimerUnit(timeUntil.seconds)}</div>
                       <div className="text-[10px] text-slate-400 uppercase tracking-wider mt-1">{t('checkout.secs')}</div>
                     </div>
