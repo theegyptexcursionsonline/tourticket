@@ -239,6 +239,10 @@ describe('what the pages do', () => {
 
   it('a booking date reads as the same day in every time zone', () => {
     expect(bookingDay('2026-11-26T00:00:00.000Z', 'en')).toBe('Thursday, November 26, 2026');
+    // Midnight in Cairo, winter and summer time, as bookings without a separate day keep it.
+    expect(bookingDay('2026-11-25T22:00:00.000Z', 'en')).toBe('Thursday, November 26, 2026');
+    expect(bookingDay('2025-09-21T21:00:00.000Z', 'en')).toBe('Monday, September 22, 2025');
+    expect(bookingDay('2026-11-26T12:00:00.000Z', 'en')).toBe('Thursday, November 26, 2026');
     expect(bookingDay('2026-11-26', 'ar')).toMatch(/26/);
     for (const nothing of ['', null, undefined, 'soon']) expect(bookingDay(nothing, 'en')).toBe('');
   });

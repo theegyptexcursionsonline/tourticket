@@ -181,7 +181,8 @@ const CustomerTypeSelector = ({
   );
 };
 
-const SummaryItem: React.FC<{ item: CartItem }> = ({ item }) => {
+/** `locked`: a payment is under way or received, so the order can no longer change. */
+const SummaryItem: React.FC<{ item: CartItem; locked: boolean }> = ({ item, locked }) => {
   const t = useTranslations();
   const locale = useLocale();
   const { formatPrice } = useSettings();
@@ -249,7 +250,8 @@ const SummaryItem: React.FC<{ item: CartItem }> = ({ item }) => {
         <p className="font-bold text-base sm:text-lg text-slate-800">{formatPrice(itemTotal)}</p>
         <button
           onClick={() => removeFromCart(item.uniqueId!)}
-          className="text-slate-400 hover:text-red-500 transition-colors mt-2"
+          disabled={locked}
+          className="text-slate-400 hover:text-red-500 transition-colors mt-2 disabled:invisible"
           aria-label={t('checkout.removeItem')}
         >
           <Trash2 size={14} className="sm:w-4 sm:h-4" />
@@ -282,7 +284,7 @@ const BookingSummary = ({ pricing, promoCode, setPromoCode, applyPromoCode, isPr
       <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4">{t('checkout.summaryTitle')}</h3>
       <div className="divide-y divide-slate-200">
         {cart.map((item, index) => (
-          <SummaryItem key={`${item._id ?? item.uniqueId}-${index}`} item={item} />
+          <SummaryItem key={`${item._id ?? item.uniqueId}-${index}`} item={item} locked={isProcessing} />
         ))}
       </div>
 
@@ -1234,7 +1236,7 @@ export default function CheckoutPage() {
   };
 
   // Handler that accepts payment intent ID directly to avoid race conditions
-  const handlePaymentProcessWithIntent = async (intentId: string) => {
+  const handlePaymentProcessWithIntent = async (intentId: string, quiet = false) => {
     if (reconciliationFlightRef.current) return;
     reconciliationFlightRef.current = true;
     setIsProcessing(true);
@@ -1310,7 +1312,7 @@ export default function CheckoutPage() {
         setIsConfirmed(true);
 
         toast.success(t('checkout.bookingConfirmedToast'), { duration: 5000 });
-      } else {
+      } else if (!quiet) {
         // The card may already be charged here, so an unrecognised failure in
         // another language must never read as "try paying again".
         toast.error(checkoutErrorMessage({
@@ -1320,7 +1322,7 @@ export default function CheckoutPage() {
       }
     } catch (error) {
       console.error('Payment process error:', error);
-      toast.error(t('checkout.somethingWrong'));
+      if (!quiet) toast.error(t('checkout.somethingWrong'));
     } finally {
       reconciliationFlightRef.current = false;
       setIsProcessing(false);
@@ -1376,7 +1378,7 @@ export default function CheckoutPage() {
       <main className={`min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 pt-20 sm:pt-24 ${showMobileStickyCTA ? 'pb-56' : 'pb-40'} lg:pb-16`}>
         <div className="container mx-auto px-4 sm:px-6 max-w-7xl">
           {paymentReconciliation && !isConfirmed && (
-            <PaymentReconciliationNotice checking={isProcessing} onRetry={() => handlePaymentProcessWithIntent(paidRequestRef.current?.intentId || paymentIntentId)} />
+            <PaymentReconciliationNotice checking={isProcessing} onRetry={(quiet) => handlePaymentProcessWithIntent(paidRequestRef.current?.intentId || paymentIntentId, quiet)} />
           )}
           <AnimatePresence mode="wait">
             <motion.div 

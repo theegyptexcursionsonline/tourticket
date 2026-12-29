@@ -40,7 +40,7 @@ export default function BookingCheckClient({ reference, text }: { reference: str
       setLoading(true);
       setFailed(false);
       try {
-        const response = await fetch(`/api/booking/verify/${encodeURIComponent(reference)}`);
+        const response = await fetch(`/api/booking/verify/${encodeURIComponent(reference)}?locale=${locale}`);
         if (left) return;
         // "Not found" only when the answer says so: a ticket is not invalid because a read failed.
         // 400: too short or too long to be a reference, so there is no such booking either.
@@ -55,7 +55,7 @@ export default function BookingCheckClient({ reference, text }: { reference: str
       }
     })();
     return () => { left = true; };
-  }, [reference, attempt]);
+  }, [reference, attempt, locale]);
 
   if (loading) {
     return (

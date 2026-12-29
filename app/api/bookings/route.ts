@@ -6,7 +6,7 @@ import dbConnect from '@/lib/dbConnect';
 import Booking from '@/lib/models/Booking';
 import User from '@/lib/models/user';
 import { requireAdminAuth } from '@/lib/auth/adminAuth';
-import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
+import { bookingLocale, customerOption, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 import type { PopulatedBookingUser } from '@/lib/types/populatedBooking';
@@ -77,6 +77,7 @@ export async function GET(request: NextRequest) {
         participants: booking.guests,
         // A booking outlives its tour: the customer still sees what they paid for.
         tour: customerTour(booking.tour, locale),
+        selectedBookingOption: customerOption(booking.selectedBookingOption, booking.tour, locale),
         user: user ? {
           ...user,
           id: user._id,

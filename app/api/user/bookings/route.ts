@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Booking from '@/lib/models/Booking';
 import mongoose from 'mongoose';
-import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
+import { bookingLocale, customerOption, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
 import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
@@ -46,6 +46,7 @@ export async function GET(request: NextRequest) {
         bookingTime: booking.time,
         participants: booking.guests,
         tour: customerTour(booking.tour, locale),
+        selectedBookingOption: customerOption(booking.selectedBookingOption, booking.tour, locale),
       };
     });
 

@@ -5,7 +5,7 @@ import dbConnect from '@/lib/dbConnect';
 import Booking from '@/lib/models/Booking';
 import User from '@/lib/models/user';
 import { authenticateCustomerSession } from '@/lib/auth/customerSession';
-import { bookingLocale, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
+import { bookingLocale, customerOption, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import type { PopulatedBookingUser } from '@/lib/types/populatedBooking';
 import { bookingsVisibleTo } from '@/lib/bookings/addressOwner';
@@ -61,6 +61,7 @@ export async function GET(
       bookingTime: booking.time,
       participants: booking.guests,
       tour: customerTour(booking.tour, locale),
+      selectedBookingOption: customerOption(booking.selectedBookingOption, booking.tour, locale),
       user: bookingUser ? {
         ...bookingUser,
         id: bookingUser._id,

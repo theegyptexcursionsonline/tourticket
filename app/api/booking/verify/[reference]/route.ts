@@ -2,9 +2,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Booking from '@/lib/models/Booking';
-import Tour from '@/lib/models/Tour';
+import { bookingLocale, customerOption, customerTour, customerTourPopulate } from '@/lib/bookings/customerTour';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
-import type { PopulatedBookingTour } from '@/lib/types/populatedBooking';
 import { enforcePublicActionLimits } from '@/lib/security/distributedAbuseLimit';
 
 const VERIFICATION_WINDOW_MS = 15 * 60 * 1_000;
@@ -48,16 +47,13 @@ export async function GET(
       );
     }
 
+    const locale = bookingLocale(request);
     // Find booking by reference
     const booking = await Booking.findOne({
       bookingReference: reference,
       ...DEFAULT_TENANT_FILTER,
     })
-      .populate({
-        path: 'tour',
-        model: Tour,
-        select: 'title slug image duration rating',
-      })
+      .populate(customerTourPopulate(locale))
       .lean();
 
     if (!booking) {
@@ -69,7 +65,7 @@ export async function GET(
 
     // Transform booking data for frontend
     // A trip that has since been removed must not make a real booking unreadable.
-    const tour = booking.tour as unknown as PopulatedBookingTour | null;
+    const tour = customerTour(booking.tour, locale);
     const transformedBooking = {
       bookingReference: booking.bookingReference,
       tour: {
@@ -78,11 +74,13 @@ export async function GET(
         duration: tour?.duration,
       },
       date: booking.date,
+      // The day as it was booked: `date` alone is a moment and can fall on the day before.
+      dateString: booking.dateString,
       time: booking.time,
       guests: booking.guests,
       status: booking.status,
       selectedBookingOption: booking.selectedBookingOption
-        ? { title: booking.selectedBookingOption.title }
+        ? { title: customerOption(booking.selectedBookingOption, booking.tour, locale).title }
         : undefined,
     };
 

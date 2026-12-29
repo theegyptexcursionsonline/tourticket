@@ -356,6 +356,7 @@ describe('API Route Handlers', () => {
         tour: { title: 'Tour', image: 'image.jpg', duration: '2h' },
         user: { firstName: 'Private', lastName: 'Guest', email: 'private@example.com' },
         date: new Date('2026-07-20T00:00:00.000Z'),
+        dateString: '2026-07-20',
         time: '09:00',
         guests: 2,
         totalPrice: 200,
@@ -374,7 +375,8 @@ describe('API Route Handlers', () => {
 
       expect(response.status).toBe(200);
       expect(Object.keys(data.booking).sort()).toEqual([
-        'bookingReference', 'date', 'guests', 'selectedBookingOption', 'status', 'time', 'tour',
+        // dateString: the same day as `date`, as it was booked. Nothing about the guest.
+        'bookingReference', 'date', 'dateString', 'guests', 'selectedBookingOption', 'status', 'time', 'tour',
       ]);
       expect(data.booking).not.toHaveProperty('user');
       expect(data.booking).not.toHaveProperty('totalPrice');
