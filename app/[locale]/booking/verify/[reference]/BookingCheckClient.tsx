@@ -88,8 +88,8 @@ export default function BookingCheckClient({ reference, text }: { reference: str
               {text.tryAgain}
             </button>
           )}
-          <Link 
-            href="/" 
+          <Link
+            href="/"
             className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             {text.home}
@@ -138,7 +138,7 @@ export default function BookingCheckClient({ reference, text }: { reference: str
           {booking.tour.image && (
             <div className="h-48 bg-gradient-to-r from-blue-600 to-purple-600 relative overflow-hidden">
               <Image
-                src={booking.tour.image} 
+                src={booking.tour.image}
                 alt={booking.tour.title}
                 fill
                 sizes="(max-width: 896px) 100vw, 896px"
@@ -222,8 +222,8 @@ export default function BookingCheckClient({ reference, text }: { reference: str
           <h3 className="text-xl font-bold mb-2">{text.helpTitle}</h3>
           <p className="mb-4 opacity-90">{text.helpText}</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a 
-              href="mailto:booking@egypt-excursionsonline.com" 
+            <a
+              href="mailto:booking@egypt-excursionsonline.com"
               className="inline-flex items-center px-6 py-3 bg-white text-blue-600 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
             >
               <svg className="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -231,9 +231,9 @@ export default function BookingCheckClient({ reference, text }: { reference: str
               </svg>
               {text.email}
             </a>
-            <a 
-              href="https://wa.me/201142255624" 
-              target="_blank" 
+            <a
+              href="https://wa.me/201142255624"
+              target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
             >
@@ -247,8 +247,8 @@ export default function BookingCheckClient({ reference, text }: { reference: str
 
         {/* Back to Home */}
         <div className="text-center mt-8">
-          <Link 
-            href="/" 
+          <Link
+            href="/"
             className="inline-flex items-center text-blue-600 hover:text-blue-700 font-medium transition-colors"
           >
             <svg className="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
