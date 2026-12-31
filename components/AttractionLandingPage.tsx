@@ -128,7 +128,9 @@ const ExpandableDescription = ({ attraction }: { attraction: AttractionData }) =
 
   return (
     <div className="max-w-4xl">
-      <AnimatePresence mode="wait">
+      {/* initial={false}: the introduction is visible in the initial HTML.
+          It used to arrive with opacity 0 and show only after scripts ran. */}
+      <AnimatePresence mode="wait" initial={false}>
         {!isExpanded ? (
           <motion.div
             key="short"
@@ -456,6 +458,7 @@ const AttractionLandingPage: React.FC<AttractionLandingPageProps> = ({ attractio
             fill
             className={`object-cover ${pageTemplate === 'immersive' ? 'opacity-70' : pageTemplate === 'editorial' ? 'opacity-55 lg:object-[70%_center]' : 'opacity-40'}`}
             priority
+            fetchPriority="high"
             sizes="100vw"
           />
         </div>

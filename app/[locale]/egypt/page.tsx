@@ -55,7 +55,10 @@ export async function generateMetadata({
   };
 }
 
-const GALLERY = ['/pyramid.png', '/pyramid3.png', '/pyramid2.png', '/image.png'];
+// Gallery tiles are at most a phone's width: the same four photos, saved at
+// 800px instead of the full-size originals (one of which was over 10 MB).
+const GALLERY = ['/egypt/gallery-1.jpg', '/egypt/gallery-2.jpg', '/egypt/gallery-3.jpg', '/egypt/gallery-4.jpg'];
+const GALLERY_SIZES = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw';
 
 /* ---------- Server-side Data Fetching ---------- */
 async function fetchTours(locale: string): Promise<Tour[]> {
@@ -168,7 +171,7 @@ export default async function AboutEgyptLanding({ params }: { params: Promise<{ 
             </div>
 
             <div className="w-full h-80 relative rounded-2xl overflow-hidden shadow-xl">
-              <Image src="/pyramid2.jpg" alt={text.visionImageAlt} fill className="object-cover" />
+              <Image src="/pyramid2.jpg" alt={text.visionImageAlt} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
             </div>
           </div>
         </section>
@@ -217,6 +220,7 @@ export default async function AboutEgyptLanding({ params }: { params: Promise<{ 
                     src={src}
                     alt={text.gallery[idx]}
                     fill
+                    sizes={GALLERY_SIZES}
                     className="object-cover hover:scale-105 transition-transform duration-300"
                   />
                 </div>

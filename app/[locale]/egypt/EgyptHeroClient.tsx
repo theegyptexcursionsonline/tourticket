@@ -7,6 +7,11 @@ import { Link } from '@/i18n/routing';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import type { PageTexts } from '@/lib/i18n/pageText';
+import { EGYPT_HERO_VARIANTS, staticImageVariantLoader } from '@/lib/ui/staticImageVariants';
+
+// The hero is the largest element of the first screen. Phones get a copy sized
+// for their screen instead of the full-size file.
+const heroLoader = staticImageVariantLoader(EGYPT_HERO_VARIANTS);
 
 export default function EgyptHeroClient({ text }: { text: PageTexts['egypt'] }) {
   const bgRef = useRef<HTMLDivElement | null>(null);
@@ -54,9 +59,11 @@ export default function EgyptHeroClient({ text }: { text: PageTexts['egypt'] }) 
             src="/hero3.jpg"
             alt={text.heroImageAlt}
             fill
+            loader={heroLoader}
             className="object-cover object-center"
             priority
-            sizes="(min-width:1024px) 1200px, 100vw"
+            fetchPriority="high"
+            sizes="100vw"
           />
 
           {/* cinematic overlays */}
@@ -101,7 +108,7 @@ export default function EgyptHeroClient({ text }: { text: PageTexts['egypt'] }) 
 
       <noscript>
         <div className="absolute inset-0">
-          <Image src="/hero3.jpg" alt={text.heroImageAlt} fill className="object-cover" />
+          <Image src="/hero3.jpg" alt={text.heroImageAlt} fill loader={heroLoader} sizes="100vw" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
         </div>
       </noscript>

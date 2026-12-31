@@ -25,6 +25,7 @@ import { localizeHtmlLinks } from '@/lib/i18n/localizeHtmlLinks';
 import type { Review as ReviewData } from '@/types';
 import TourSchema from '@/components/schema/TourSchema';
 import ContextualDiscoveryLinks from '@/components/seo/ContextualDiscoveryLinks';
+import { titleWithoutPastYear } from '@/lib/seo/titleYear';
 import { localizedContentPath } from '@/lib/content/contentUrl';
 import { isPublicRecord, joinMany, joinOne, readTaxonomy } from '@/lib/content/taxonomyRead';
 
@@ -131,7 +132,7 @@ export async function getTourMetadata(slug: string, locale: string, canonicalPat
     : null;
 
   return {
-    title: localizedTour.metaTitle || `${localizedTour.title} | ${destination?.name || 'Travel'} Tours`,
+    title: titleWithoutPastYear(localizedTour.metaTitle || `${localizedTour.title} | ${destination?.name || 'Travel'} Tours`),
     description: localizedTour.metaDescription || localizedTour.description,
     keywords: localizedTour.keywords || [localizedTour.title, destination?.name].filter((keyword): keyword is string => Boolean(keyword)),
     alternates: metadataAlternates(

@@ -12,6 +12,7 @@ import CollectionSchema from '@/components/schema/CollectionSchema';
 import { localizeEntityFields, localizeStructuredEntries } from '@/lib/i18n/contentLocalization';
 import { categoryStructuredFields } from '@/lib/i18n/translationFields';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
+import { titleWithoutPastYear } from '@/lib/seo/titleYear';
 import {
   selectLocalizedTaxonomyEntries,
   selectLocalizedTours,
@@ -79,7 +80,7 @@ export async function loadCategoryMetadata(slug: string, locale: string, canonic
   const categoryDescription = String(category.description || '');
 
   return {
-    title: String(category.metaTitle || `${categoryName} Tours | Egypt Excursions Online`),
+    title: titleWithoutPastYear(String(category.metaTitle || `${categoryName} Tours | Egypt Excursions Online`)),
     description: String(category.metaDescription || categoryDescription.substring(0, 160) || `Explore ${categoryName} tours and activities`),
     keywords: Array.isArray(category.keywords) ? category.keywords.map(String).join(', ') : undefined,
     ...(canonicalPath ? {

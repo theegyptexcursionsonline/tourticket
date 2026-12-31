@@ -83,6 +83,22 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# The previous site's sitemap address is still on file with search engines.
+# Answer it with one permanent redirect to the current sitemap. The www rule
+# comes first so that host reaches the sitemap in a single hop; both must stay
+# above the general www rule, because the first matching rule wins.
+[[redirects]]
+  from = "https://www.egypt-excursionsonline.com/page-sitemap.xml"
+  to = "https://egypt-excursionsonline.com/sitemap.xml"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/page-sitemap.xml"
+  to = "/sitemap.xml"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "https://www.egypt-excursionsonline.com/*"
   to = "https://egypt-excursionsonline.com/*"

@@ -22,6 +22,7 @@ import { joinOne, readCategoryNames } from '@/lib/content/taxonomyRead';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
+import { titleWithoutPastYear } from '@/lib/seo/titleYear';
 
 // The page's head and its body need the same record: one read per visit, never kept for the next.
 const readCataloguePage = cache(async (slug: string, locale: string) => {
@@ -104,12 +105,13 @@ export async function getCataloguePageMetadata(
   const page = (await readCataloguePage(slug, locale))?.localized as unknown as CategoryPageData | undefined;
   if (!page) return null;
 
+  const title = titleWithoutPastYear(page.metaTitle || page.title);
   return {
-    title: page.metaTitle || page.title,
+    title,
     description: page.metaDescription || page.description,
     keywords: page.keywords?.join(', '),
     openGraph: {
-      title: page.metaTitle || page.title,
+      title,
       description: page.metaDescription || page.description,
       images: [page.heroImage],
       type: 'website',

@@ -21,6 +21,7 @@ import { joinOne, readCategoryNames } from '@/lib/content/taxonomyRead';
 import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
+import { titleWithoutPastYear } from '@/lib/seo/titleYear';
 
 type PageRecord = Record<string, unknown>;
 
@@ -115,7 +116,7 @@ export async function getAttractionMetadata(
   const page = (await readAttractionPage(slug, locale))?.localized;
   if (!page) return null;
 
-  const title = (page.metaTitle as string) || `${page.title} | Egypt Excursions Online`;
+  const title = titleWithoutPastYear((page.metaTitle as string) || `${page.title} | Egypt Excursions Online`);
   const description = (page.metaDescription as string) || (page.description as string);
   const heroImage = page.heroImage as string | undefined;
   const canonical = canonicalPath || `/attraction/${page.slug}`;

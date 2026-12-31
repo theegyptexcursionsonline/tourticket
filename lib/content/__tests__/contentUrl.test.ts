@@ -71,6 +71,34 @@ describe('contentUrl helper', () => {
       expect(localizedRoutePath('/blog/cairo-guide', 'fr')).toBe('/fr/blog/cairo-guide');
       expect(localizedRoutePath('blog/cairo-guide', 'de')).toBe('/de/blog/cairo-guide');
     });
+
+    it('never repeats a language the path already carries', () => {
+      expect(localizedRoutePath('/es/cairo-tour', 'es')).toBe('/es/cairo-tour');
+      expect(localizedRoutePath('/es', 'es')).toBe('/es');
+      expect(localizedRoutePath('es/cairo-tour', 'es')).toBe('/es/cairo-tour');
+      expect(localizedRoutePath(localizedRoutePath('/blog/cairo-guide', 'fr'), 'fr')).toBe('/fr/blog/cairo-guide');
+    });
+
+    it('keeps an explicit link to another language instead of stacking a second prefix', () => {
+      expect(localizedRoutePath('/fr/cairo-tour', 'es')).toBe('/fr/cairo-tour');
+      expect(localizedRoutePath('/ar', 'de')).toBe('/ar');
+      expect(localizedRoutePath('/en/about', 'es')).toBe('/en/about');
+      expect(localizedRoutePath('/es/cairo-tour', 'en')).toBe('/es/cairo-tour');
+    });
+
+    it('reads the language up to a query or hash boundary', () => {
+      expect(localizedRoutePath('/es?ref=mail', 'es')).toBe('/es?ref=mail');
+      expect(localizedRoutePath('/es#tours', 'es')).toBe('/es#tours');
+      expect(localizedRoutePath('/fr?ref=mail', 'es')).toBe('/fr?ref=mail');
+      expect(localizedRoutePath('/de/cairo?date=2027-01-05#book', 'de')).toBe('/de/cairo?date=2027-01-05#book');
+      expect(localizedRoutePath('/cairo?lang=es', 'de')).toBe('/de/cairo?lang=es');
+    });
+
+    it('still prefixes paths whose first segment only starts like a language code', () => {
+      expect(localizedRoutePath('/essaouira-tour', 'es')).toBe('/es/essaouira-tour');
+      expect(localizedRoutePath('/de-luxe-nile-cruise', 'de')).toBe('/de/de-luxe-nile-cruise');
+      expect(localizedRoutePath('/arabian-nights', 'ar')).toBe('/ar/arabian-nights');
+    });
   });
 
   // Client sheet 02.08: catalogue pages join urlType routing (N1) and every

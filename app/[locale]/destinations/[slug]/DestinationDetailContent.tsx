@@ -19,6 +19,7 @@ import { DEFAULT_TENANT_FILTER } from '@/lib/tenant/defaultTenantFilter';
 import { PUBLIC_CONTENT_FILTER } from '@/lib/content/publicContentFilter';
 import { destinationStructuredFields } from '@/lib/i18n/translationFields';
 import { explicitContentLocales, metadataAlternates } from '@/lib/i18n/seoAlternates';
+import { titleWithoutPastYear } from '@/lib/seo/titleYear';
 import { localizeHtmlLinks } from '@/lib/i18n/localizeHtmlLinks';
 import { buildContentBreadcrumbs } from '@/lib/content/breadcrumbs';
 import { contentPath, localizedContentPath } from '@/lib/content/contentUrl';
@@ -51,9 +52,9 @@ export async function getDestinationMetadata(slug: string, locale: string, canon
   const namePart = destination.country
     ? `${destination.name}, ${destination.country}`
     : String(destination.name);
-  const title = destination.metaTitle
+  const title = titleWithoutPastYear(destination.metaTitle
     ? String(destination.metaTitle)
-    : `${namePart} - Tours & Activities | Egypt Excursions Online`;
+    : `${namePart} - Tours & Activities | Egypt Excursions Online`);
   const description =
     typeof destination.metaDescription === 'string'
       ? destination.metaDescription

@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
 import { NextRequest, NextResponse } from 'next/server';
 import { isInvitationAcceptPath } from './lib/routing/invitationRoute';
+import { legacySeoRedirectPath } from './lib/routing/legacySeoRedirects';
 import {
   EDGE_VISITOR_HEADER,
   edgeConnectionAddress,
@@ -99,6 +100,20 @@ export async function proxy(request: NextRequest) {
   if (!isDashboardSubdomain && legacyTourMatch) {
     const url = request.nextUrl.clone();
     url.pathname = `/${legacyTourMatch[1]}`;
+    return NextResponse.redirect(url, 308);
+  }
+
+  // Retired public addresses (the old sitemap, a language prefix written
+  // twice, renamed pages) answer with one permanent redirect to the page that
+  // replaced them. The CDN rules in netlify.toml cover the sitemap first; this
+  // keeps the same answer on every runtime.
+  // Storefront page reads only: a form post or an API-style call to one of
+  // these paths is answered as before, never turned into a redirect.
+  const isPageRead = request.method === 'GET' || request.method === 'HEAD';
+  const legacySeoPath = isDashboardSubdomain || !isPageRead ? null : legacySeoRedirectPath(pathname);
+  if (legacySeoPath) {
+    const url = request.nextUrl.clone();
+    url.pathname = legacySeoPath;
     return NextResponse.redirect(url, 308);
   }
 

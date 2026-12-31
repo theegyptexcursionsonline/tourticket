@@ -6,7 +6,7 @@
 // urlType) → public path, so routing, sitemap, canonical tags and internal
 // links all agree.
 
-import { defaultLocale } from '@/i18n/config';
+import { defaultLocale, locales } from '@/i18n/config';
 
 export type ContentType = 'tour' | 'destination' | 'category' | 'page';
 
@@ -148,7 +148,14 @@ export function localizedTourContentPath(tour: TourPathSource, locale: string): 
 /** Add the active locale to an already-canonical locale-less public route. */
 export function localizedRoutePath(path: string, locale: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return locale && locale !== defaultLocale ? `/${locale}${normalizedPath}` : normalizedPath;
+  if (!locale || locale === defaultLocale) return normalizedPath;
+  // A path that already names a language keeps it: the same one is not added
+  // twice (/es/es/...), and a different one is an explicit link to that
+  // language, not something to stack another prefix on (/es/fr/...). The first
+  // segment ends at "/", "?" or "#", so "/es?ref=x" and "/es#top" count too.
+  const firstSegment = normalizedPath.slice(1).split(/[/?#]/, 1)[0];
+  if ((locales as readonly string[]).includes(firstSegment)) return normalizedPath;
+  return `/${locale}${normalizedPath}`;
 }
 
 // Full public path including locale prefix. The default locale is un-prefixed
