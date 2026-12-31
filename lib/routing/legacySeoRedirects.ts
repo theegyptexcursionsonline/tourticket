@@ -13,8 +13,16 @@ export const CANONICAL_SITEMAP_PATH = '/sitemap.xml';
 // Pages that were renamed. Keys and values are locale-less paths.
 // A future page published at one of these keys would be shadowed, so add only
 // addresses the old site really served.
+//
+// Each entry is one old address and the one page that is the same subject
+// today, checked on the live page. A page that merely resembles an old one
+// (another tour of the same place, a category) does not belong here.
 const RENAMED_PAGES: Readonly<Record<string, string>> = {
   '/about-us': '/about',
+  // Attraction pages whose address was shortened; same attraction, same city.
+  '/hurghada-attractions/careless-reef-hurghada': '/hurghada-attractions/careless-reef',
+  // The round Greek Orthodox church of St George in Coptic Cairo.
+  '/cairo-attractions/church-of-st-george-greek-orthodox-in-coptic-cairo': '/cairo-attractions/church-of-st-george',
 };
 
 const isLocale = (segment: string | undefined): boolean =>

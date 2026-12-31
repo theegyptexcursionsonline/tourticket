@@ -77,6 +77,53 @@ describe('legacySeoRedirectPath', () => {
     expect(legacySeoRedirectPath('/about-us/team')).toBeNull();
   });
 
+  it('sends a shortened attraction address to the same attraction in the same language', () => {
+    const renamed: Array<[string, string]> = [
+      ['/hurghada-attractions/careless-reef-hurghada', '/hurghada-attractions/careless-reef'],
+      [
+        '/cairo-attractions/church-of-st-george-greek-orthodox-in-coptic-cairo',
+        '/cairo-attractions/church-of-st-george',
+      ],
+    ];
+    for (const [from, to] of renamed) {
+      expect(legacySeoRedirectPath(from)).toBe(to);
+      for (const locale of ['ar', 'es', 'fr', 'de']) {
+        expect(legacySeoRedirectPath(`/${locale}${from}`)).toBe(`/${locale}${to}`);
+      }
+      // The default language has no prefix on this site.
+      expect(legacySeoRedirectPath(`/en${from}`)).toBe(to);
+      // The current address is never redirected again.
+      expect(legacySeoRedirectPath(to)).toBeNull();
+      expect(legacySeoRedirectPath(`/es${to}`)).toBeNull();
+    }
+  });
+
+  it('matches a renamed attraction by its whole address only', () => {
+    for (const other of [
+      // the old name under another city, or with no city
+      '/cairo-attractions/careless-reef-hurghada',
+      '/careless-reef-hurghada',
+      '/es/careless-reef-hurghada',
+      '/hurghada-tours/careless-reef-hurghada',
+      '/church-of-st-george-greek-orthodox-in-coptic-cairo',
+      '/giza-attractions/church-of-st-george-greek-orthodox-in-coptic-cairo',
+      // longer, shorter or deeper than the old address
+      '/hurghada-attractions/careless-reef-hurghada-tour',
+      '/hurghada-attractions/careless-reef-hurghada/reviews',
+      '/hurghada-attractions/careless-reef-hurgha',
+      '/cairo-attractions/church-of-st-george-greek-orthodox',
+      '/cairo-attractions/church-of-st-george-in-coptic-cairo',
+      // two different languages stay ambiguous
+      '/ar/fr/hurghada-attractions/careless-reef-hurghada',
+      // other old addresses that only resemble a current page
+      '/makadi-bay-snorkelling-diving-island-trip',
+      '/es/tour/sharm-el-sheikh-glass-bottom-boat-tour-private-transfer',
+      '/fr/hurghada-giftun-island-snorkeling-cruise',
+    ]) {
+      expect(legacySeoRedirectPath(other)).toBeNull();
+    }
+  });
+
   it('leaves every ordinary public path alone', () => {
     for (const valid of [
       '/', '/es', '/egypt', '/ar/cairo-attractions/egyptian-geology-museum', '/es/cairo-coptic-islamic-heritage-tour',
@@ -93,6 +140,35 @@ describe('retired public addresses at the proxy', () => {
     const response = await proxy(requestFor(`${SITE}/page-sitemap.xml?from=console`));
     expect(response.status).toBe(308);
     expect(response.headers.get('location')).toBe(`${SITE}/sitemap.xml?from=console`);
+  });
+
+  it('redirects a renamed attraction once, keeping the language and the query', async () => {
+    const spanish = await proxy(
+      requestFor(`${SITE}/es/hurghada-attractions/careless-reef-hurghada?utm_source=google&date=2027-01-05`),
+    );
+    expect(spanish.status).toBe(308);
+    expect(spanish.headers.get('location')).toBe(
+      `${SITE}/es/hurghada-attractions/careless-reef?utm_source=google&date=2027-01-05`,
+    );
+
+    const english = await proxy(
+      requestFor(`${SITE}/cairo-attractions/church-of-st-george-greek-orthodox-in-coptic-cairo`, 'HEAD'),
+    );
+    expect(english.status).toBe(308);
+    expect(english.headers.get('location')).toBe(`${SITE}/cairo-attractions/church-of-st-george`);
+
+    // The page it lands on is served, not redirected again.
+    const landed = await proxy(requestFor(`${SITE}/es/hurghada-attractions/careless-reef`));
+    expect(landed.headers.get('location')).toBeNull();
+  });
+
+  it('does not redirect a renamed attraction for a non-read request or on the dashboard hosts', async () => {
+    const posted = await proxy(requestFor(`${SITE}/es/hurghada-attractions/careless-reef-hurghada`, 'POST'));
+    expect(posted.headers.get('location')).toBeNull();
+    const dashboard = await proxy(
+      requestFor('https://dashboard2.egypt-excursionsonline.com/hurghada-attractions/careless-reef-hurghada'),
+    );
+    expect(dashboard.headers.get('location')).toBeNull();
   });
 
   it('answers HEAD the same way as GET', async () => {
